@@ -109,3 +109,15 @@ def test_salary_in_prose_needs_a_pay_word():
 def test_salary_ignores_bare_commas():
     assert extract.parse_salary("Budget: $, to be discussed", structured=False) is None
     assert extract.parse_salary("₹, - ₹,") is None
+
+
+def test_a_remote_role_in_one_named_country_is_not_worldwide():
+    # Found applying for a real user: "Kyiv, Remote (Ukraine)" was shown as remote worldwide because of a perk line.
+    perk = "We offer a flexible schedule and the opportunity to collaborate remotely from anywhere in the world or from one of our corporate hubs."
+    s = extract.remote_scope("Kyiv, Remote (Ukraine)", perk)
+    assert (s.india_eligible, s.scope) == (False, "country")
+    assert extract.remote_scope("Remote - Germany", "").scope == "country"
+    assert extract.remote_scope("Remote", perk).scope == ""                       # a perk says nothing about who can be hired
+    assert extract.remote_scope("Remote (US or India)", "").scope == "india"      # India among the countries still counts
+    assert extract.remote_scope("Remote - Worldwide", "").scope == "worldwide"
+    assert extract.remote_scope("Remote", "We hire remotely from anywhere in the world.").scope == "worldwide"
