@@ -6,8 +6,8 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ### Propelo Desktop 0.1.0 (in progress, `feature/propelo-desktop`)
 
-- A desktop app for macOS and Windows: a Tauri 2 shell, plain web pages and a local Python runtime packaged into
-  one program. Chat with streaming, Stop and Try again; set up Anthropic, OpenAI, Google Gemini, OpenRouter or
+- A desktop app for macOS and Windows: a Tauri 2 shell, plain web pages and a local Python runtime packaged inside
+  the app. Chat with streaming, Stop and Try again; set up Anthropic, OpenAI, Google Gemini, OpenRouter or
   Ollama with your own key, checked without spending tokens; a global shortcut for a quick question; token counts
   and a monthly limit you set; export and delete everything.
 - Keys are kept in the system credential store. The runtime listens on 127.0.0.1 only, needs a per-launch token,

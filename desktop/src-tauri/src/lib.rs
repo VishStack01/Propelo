@@ -60,7 +60,7 @@ fn new_token() -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
-fn runtime_command() -> Result<Command, String> {
+fn runtime_command(app: &AppHandle) -> Result<Command, String> {
     // Development only: run the runtime from source, e.g. PROPELO_RUNTIME_DEV="python3 -m propelo.desktop".
     #[cfg(debug_assertions)]
     if let Ok(dev) = std::env::var("PROPELO_RUNTIME_DEV") {
@@ -69,20 +69,28 @@ fn runtime_command() -> Result<Command, String> {
         c.args(parts);
         return Ok(c);
     }
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    // The runtime ships as a folder inside the app (runtime/), next to the files it needs. Nothing is unpacked or
+    // downloaded when the app starts.
     let name = if cfg!(windows) { "propelo-runtime.exe" } else { "propelo-runtime" };
-    let path = exe.parent().ok_or("no folder for the app")?.join(name);
-    if !path.is_file() {
-        return Err(format!("the runtime is missing from the app ({})", path.display()));
+    let mut places = Vec::new();
+    if let Ok(res) = app.path().resource_dir() {
+        places.push(res.join("runtime").join(name));
     }
-    Ok(Command::new(path))
+    if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) {
+        places.push(dir.join("runtime").join(name));
+        places.push(dir.join("..").join("Resources").join("runtime").join(name));
+    }
+    match places.iter().find(|p| p.is_file()) {
+        Some(path) => Ok(Command::new(path)),
+        None => Err(format!("the runtime is missing from the app ({})", places.first().map(|p| p.display().to_string()).unwrap_or_default())),
+    }
 }
 
 fn start_runtime(app: &AppHandle) -> Result<(), String> {
     let state: State<Rt> = app.state();
     let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&data_dir).map_err(|e| e.to_string())?;
-    let mut cmd = runtime_command()?;
+    let mut cmd = runtime_command(app)?;
     cmd.arg("--data-dir").arg(&data_dir).env("PROPELO_DESKTOP_TOKEN", &state.token)
         // The runtime watches this pipe: when the shell goes away, for any reason, the pipe closes and it stops.
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());

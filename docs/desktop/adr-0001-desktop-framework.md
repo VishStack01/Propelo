@@ -38,7 +38,7 @@ The same pages in both shells. Memory is what each process alone holds (USS), ei
 
 | | Tauri 2 (this app, with its runtime) | Electron 45 (a bare window on the same pages, no runtime) |
 |---|---|---|
-| Shell program size | 5.0 MB, plus the 20 MB packaged runtime | 274 MB unpacked |
+| Shell program size | 5.0 MB, plus the packaged runtime (53 MB unpacked on Linux) | 274 MB unpacked |
 | Time to a working window | 0.9 to 1.3 s (window drawn and connected to the runtime) | 4.2 s (page loaded) |
 | Idle memory | 291 MB: web view 190, shell 55, runtime 43 | 133 MB |
 | Idle CPU | 0 to 1% | not measured |
@@ -72,8 +72,16 @@ on both systems.
 
 ## The runtime
 
-Python, packaged with PyInstaller into one program the shell starts. It uses the standard library plus `keyring`,
-not FastAPI: the packaged file stays near 20 MB and starts in about 0.4 s. It listens on 127.0.0.1 on a port the
+Python, packaged with PyInstaller as a folder inside the app (`runtime/`): the program the shell starts and the
+files it needs beside it. It uses the standard library plus `keyring`, not FastAPI, and starts in about 0.4 s on
+Linux.
+
+It was first packaged as one self-unpacking file. The first builds on real machines showed why that is wrong for
+a desktop app: the file unpacks itself on every start and the system checks the fresh copies each time, so the
+runtime took 6.6 s to come up on Windows on a first start and 36 s on an Intel Mac on every start (workflow run
+46760580696). A folder is unpacked once, at install time.
+
+It listens on 127.0.0.1 on a port the
 system picks, requires a token the shell creates for each launch (passed in the environment, not on the command
 line), refuses requests whose Host header isn't loopback, sends no cross-origin headers, and exits when the
 shell's end of its standard input closes.

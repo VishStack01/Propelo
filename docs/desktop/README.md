@@ -24,7 +24,7 @@ cannot hear you, see your screen, read files or act on your computer, and it say
  Propelo.app / Propelo.exe  (desktop/src-tauri, Rust, Tauri 2)
    ├─ windows: main workspace, quick window (global shortcut), tray menu
    ├─ shows the pages in desktop/ui (plain HTML, CSS and JavaScript, no build step)
-   └─ starts and owns  propelo-runtime  (propelo/desktop, Python, packaged into one program)
+   └─ starts and owns  propelo-runtime  (propelo/desktop, Python, packaged as a folder inside the app)
          ├─ listens on 127.0.0.1 only, answers only with this launch's token
          ├─ keeps chats in a SQLite file in the app's data folder
          ├─ keeps API keys in the macOS Keychain / Windows Credential Manager

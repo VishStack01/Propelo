@@ -7,6 +7,7 @@ Nothing is ticked on behalf of a system it wasn't run on.
       measurements are inside the budgets in [requirements.md](requirements.md).
 - [ ] [compatibility.md](compatibility.md) has this version's numbers and links to the workflow run.
 - [ ] macOS builds are signed with the Developer ID certificate and notarized; `spctl -a -vv Propelo.app` accepts them.
+- [ ] Every program file in the app's `runtime/` folder is signed with the same certificate (set `PROPELO_CODESIGN_IDENTITY` when running `desktop/build_runtime.py`). Not yet exercised: no certificate exists.
 - [ ] The Windows installer is signed; SmartScreen shows the publisher.
 - [ ] A person installed it from the DMG and from the setup program on a clean account, set up a provider with a
       real key, chatted, stopped a reply, quit, reopened and found the chat.
