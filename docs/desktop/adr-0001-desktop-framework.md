@@ -48,14 +48,15 @@ than Electron's Chromium. Linux is not a target for V1, and macOS and Windows us
 numbers that matter come from the `desktop` workflow's measurements on those systems
 ([compatibility.md](compatibility.md)).
 
-Those are now in (workflow run 46763236579, 2 December 2026), for the whole app with its runtime:
+Those are now in (workflow runs 46763236579, 46766364063 and 46769709858, 2 December 2026), for the whole app
+with its runtime:
 
 | | macOS, Apple Silicon | macOS, Intel | Windows (Server 2025) |
 |---|---|---|---|
-| Installer | 16.5 MB | 17.6 MB | 10.6 MB |
-| Idle memory | 184 MB | 140 MB | 170 MB |
-| Idle CPU | 0.2% | 0.1% | 0.0% |
-| First start, then second | 2.3 s, 1.9 s | 5.8 to 9.2 s, 1.1 to 1.3 s | 6.6 to 11.3 s, 1.1 to 2.4 s |
+| Installer | 17.3 MB | 18.5 MB | 11.1 MB |
+| Idle memory | 183 MB | 139 MB | 170 MB |
+| Idle CPU | 0.2% | 0.1% | 0.8% |
+| First start, then second | 2.3 to 2.7 s, 1.5 to 1.9 s | 2.9 to 9.2 s, 1.1 to 1.3 s | 6.6 to 11.3 s, 1.1 to 2.4 s |
 
 Electron was not built on macOS or Windows, so there is still no like-for-like comparison there, and "Tauri uses
 less memory than Electron" is still not something this project may say. What can be said is that the app is

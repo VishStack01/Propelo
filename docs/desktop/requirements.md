@@ -41,7 +41,7 @@ A change that touches a Done row must update the row, its test and, if the row h
 | DSK-INST-2 | Installers signed, and notarized on macOS, so they open without a warning | Installer | | Code signing | | Blocked |
 | DSK-UPD-2 | Updates download and install themselves, and are refused unless their signature is valid; a failed update leaves the old version working | Shell | | Update signature | | Blocked |
 | DSK-INST-3 | Uninstalling removes the app and, if the user agrees, its data; verified on each system by hand | Installer | | | | Planned |
-| DSK-PERF-4 | The very first start after installing: a working window within 3 s. Not met. Measured on build machines: 2.3 s on Apple Silicon, 5.8 and 9.2 s on the Intel Mac, 6.6 and 11.3 s on Windows. The system checks a new program once and the runtime waits for that; the window opens at once and says it is starting. The build fails above 30 s (`first_start_within_limit`). To try next: signed builds, a smaller runtime | Shell | | | | Planned |
+| DSK-PERF-4 | The very first start after installing: a working window within 3 s. Not met. Measured on build machines over three runs: 2.3 to 2.7 s on Apple Silicon, 2.9 to 9.2 s on the Intel Mac, 6.6 to 11.3 s on Windows. The system checks a new program once and the runtime waits for that; the window opens at once and says it is starting. The build fails above 30 s (`first_start_within_limit`). To try next: signed builds, a smaller runtime | Shell | | | | Planned |
 
 Blocked rows wait for: an Apple Developer ID certificate and an app-specific password (macOS signing and
 notarization), a Windows code-signing certificate, and a decision to create the update-signing key (its private

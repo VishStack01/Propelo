@@ -8,9 +8,9 @@ A row may say Verified only with a link or a dated note saying where the evidenc
 
 | System | Build | Starts and chats | Start-up, first then second | Idle memory | Idle CPU | Nothing left after kill | Signed | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
-| macOS 15.8, Apple Silicon | Yes | Yes | 2.3 s, then 1.9 s | 184 MB | 0.2% | Yes | No | Verified | [Workflow run 46763236579](https://github.com/VishStack01/Propelo/actions/runs/46763236579), 2 December 2026 |
-| macOS 15.7, Intel | Yes | Yes | 5.8 to 9.2 s, then 1.1 to 1.3 s | 140 MB | 0.1% | Yes | No | Verified | [Workflow run 46763236579](https://github.com/VishStack01/Propelo/actions/runs/46763236579), 2 December 2026 |
-| Windows Server 2025 (x64) | Yes | Yes | 6.6 to 11.3 s, then 1.1 to 2.4 s | 170 MB | 0.0% | Yes | No | Verified | [Workflow run 46763236579](https://github.com/VishStack01/Propelo/actions/runs/46763236579), 2 December 2026 |
+| macOS 15.8, Apple Silicon | Yes | Yes | 2.3 to 2.7 s, then 1.5 to 1.9 s | 183 MB | 0.2% | Yes | No | Verified | [Workflow run 46769709858](https://github.com/VishStack01/Propelo/actions/runs/46769709858), 2 December 2026; start-up ranges also use runs 46763236579 and 46766364063 |
+| macOS 15.7, Intel | Yes | Yes | 2.9 to 9.2 s, then 1.1 to 1.3 s | 139 MB | 0.1% | Yes | No | Verified | [Workflow run 46769709858](https://github.com/VishStack01/Propelo/actions/runs/46769709858), 2 December 2026; start-up ranges also use runs 46763236579 and 46766364063 |
+| Windows Server 2025 (x64) | Yes | Yes | 6.6 to 11.3 s, then 1.1 to 2.4 s | 170 MB | 0.8% | Yes | No | Verified | [Workflow run 46769709858](https://github.com/VishStack01/Propelo/actions/runs/46769709858), 2 December 2026; start-up ranges also use runs 46763236579 and 46766364063 |
 | Windows 10 | | | | | | | No | Not verified | No machine to run it on |
 | Windows 11 | | | | | | | No | Not verified | No machine to run it on. Windows Server 2025 shares its base, but that is not the same as testing it |
 | Linux x86-64 (Ubuntu 24.04, virtual display) | Yes | Yes | 1.1 s, then 1.0 s | 290 MB | 0 to 1% | Yes | n/a | Verified | Run by hand on the build machine, 2 December 2026; also: shortcut opens and hides the quick window, closing the main window leaves no process |
@@ -22,14 +22,14 @@ What these rows do and do not say:
 - Start-up is the time from the app's first instruction to a drawn window that has reached the runtime. The first
   start on a machine is slower because the system checks a new program once. The target for a user's computer is
   3 s: the second start meets it on every system, the first start does not on Windows or the Intel Mac, and it
-  varies a lot between runs of the same build (Windows 6.6 s in run 46763236579 and 11.3 s in run 46766364063;
-  Intel Mac 5.8 s and 9.2 s). The build therefore judges the budget on the second start and fails the first start
+  varies a lot between runs of the same packaging (Windows 6.6, 11.3 and 8.0 s; Intel Mac 5.8, 9.2 and 2.9 s; in
+  runs 46763236579, 46766364063 and 46769709858). The build therefore judges the budget on the second start and fails the first start
   only above 30 s; the 3 s first-start target is requirement DSK-PERF-4 and is not met. No user's computer has
   been measured.
 - On macOS the memory figure adds the web view helper processes that appeared after the app started, because
   the system runs them outside the app's own process tree.
-- Installer sizes from that run: 16.5 MB (macOS Apple Silicon DMG), 17.6 MB (macOS Intel DMG), 10.6 MB (Windows
-  setup program).
+- Installer sizes: 17.3 MB (macOS Apple Silicon DMG), 18.5 MB (macOS Intel DMG), 11.1 MB (Windows setup program).
+- Memory and CPU are from the latest run; start-up is the range over three runs of the same packaging.
 - The global shortcut registered on all four systems. Pressing it was tested on Linux only.
 
 ## What the first builds on real machines found
