@@ -37,11 +37,34 @@ IDLE_CPU = 5.0           # percent of one core, summed over the app's processes,
 LEFTOVER_WAIT_S = 6
 
 
-def tree_mem(pid: int) -> tuple[float, list[str]]:
+def webview_helpers() -> set[int]:
+    """macOS runs the web view in helper processes that the system starts, so they are not the app's children.
+
+    Counting only the app's own process tree would leave out most of its memory there. The caller takes the helpers
+    that appeared after the app started; on a build machine nothing else is opening web views at that moment.
+    """
+    if platform.system() != "Darwin":
+        return set()
+    return {p.pid for p in psutil.process_iter(["name"]) if (p.info["name"] or "").startswith("com.apple.WebKit")}
+
+
+def app_processes(pid: int, extra: set[int]) -> list[psutil.Process]:
     try:
         root = psutil.Process(pid)
         procs = [root] + root.children(recursive=True)
     except psutil.NoSuchProcess:
+        return []
+    for e in extra:
+        try:
+            procs.append(psutil.Process(e))
+        except psutil.NoSuchProcess:
+            pass
+    return procs
+
+
+def tree_mem(pid: int, extra: set[int] = frozenset()) -> tuple[float, list[str]]:
+    procs = app_processes(pid, set(extra))
+    if not procs:
         return 0.0, []
     total, names = 0, []
     for p in procs:
@@ -73,6 +96,7 @@ def main() -> int:
     a = ap.parse_args()
     report = {"platform": platform.platform(), "machine": platform.machine(), "app": a.app, "checks": {}}
     before = set(runtimes())
+    helpers_before = webview_helpers()
     marker = Path(tempfile.mkdtemp()) / "smoke.json"
     t0 = time.time()
     up = ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
@@ -92,9 +116,24 @@ def main() -> int:
             report["checks"]["chat_streams_through_the_shell"] = (report["chat"] or {}).get("text") == "Hello there" and (report["chat"] or {}).get("status") == "done"
             report["checks"]["startup_within_budget"] = (report["startupMs"] or 10**9) <= STARTUP_MS
             time.sleep(8)                                   # let it settle, then measure it idle
-            mb, names = tree_mem(proc.pid)
+            helpers = webview_helpers() - helpers_before
+            mb, names = tree_mem(proc.pid, helpers)
             report["idleMemoryMb"], report["processes"] = round(mb, 1), sorted(names)
-            report["idleCpuPercent"] = round(sum(p.cpu_percent(interval=1.0) for p in [psutil.Process(proc.pid)] + psutil.Process(proc.pid).children(recursive=True)), 1)
+            report["webviewHelpersCounted"] = len(helpers)
+            procs = app_processes(proc.pid, helpers)
+            for p in procs:
+                try:
+                    p.cpu_percent(None)                     # first call only sets the starting point
+                except psutil.Error:
+                    pass
+            time.sleep(2.0)
+            cpu = 0.0
+            for p in procs:
+                try:
+                    cpu += p.cpu_percent(None)
+                except psutil.Error:
+                    pass
+            report["idleCpuPercent"] = round(cpu, 1)
             report["checks"]["idle_memory_within_budget"] = 0 < mb <= IDLE_MB
             report["checks"]["idle_cpu_within_budget"] = report["idleCpuPercent"] <= IDLE_CPU
             report["checks"]["runtime_running"] = len(set(runtimes()) - before) >= 1
