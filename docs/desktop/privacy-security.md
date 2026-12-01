@@ -1,0 +1,56 @@
+# Propelo Desktop: privacy and security
+
+This describes version 0.1 as built. It makes no claim of certification or outside audit; there has been none.
+
+## What stays on your computer
+
+| Data | Where | How to remove it |
+|---|---|---|
+| Chats, settings, token counts | One SQLite file in the app's data folder | Delete a chat, or Settings → Delete all |
+| API keys | macOS Keychain or Windows Credential Manager, under "Propelo Desktop" | Remove key, or Delete all |
+| Exports you make | Your Downloads folder | Delete the file |
+
+The chat file is not encrypted by Propelo; it is protected by your user account like your other documents.
+If a computer has no credential store Propelo can use, keys are kept only in memory until the app closes, and
+Settings says so.
+
+## What leaves your computer
+
+| What | To whom | When |
+|---|---|---|
+| The messages of the chat you are in | The AI provider you picked for that chat | When you press Send |
+| Your API key | That provider, as the sign-in for each request | With each request |
+| A request for the list of releases | GitHub | Only when you press Check for updates |
+
+Nothing is sent to Propelo. There is no account, no analytics and no crash reporting in this version. With
+Ollama, nothing leaves the computer at all.
+
+This version cannot use the microphone, the screen, the clipboard, your files or other apps. There is no code
+for it and no permission for it in the shell.
+
+## How the parts are kept apart
+
+| Risk | Control | Checked by |
+|---|---|---|
+| A web page or another program on the computer calling the runtime | It listens on 127.0.0.1 only; every request needs a random token made at launch and passed in the environment; requests with a non-loopback Host header are refused; no cross-origin headers are ever sent | test_nothing_answers_without_the_launch_token |
+| The page leaking a key | The page never receives a key after you paste it: the runtime returns only its last four characters. The page never holds the runtime's token or address; it asks the shell | test_a_key_is_checked_for_free_and_never_shown_again |
+| Injected content in a model's reply running as code | Replies are shown as text; only code blocks, inline code, bold and lists get markup, built from escaped text. The content security policy allows scripts only from the app itself | test_first_run_to_first_answer_then_stop_and_restart (no script errors), the policy in `tauri.conf.json` |
+| The page doing more than chat | The shell exposes seven commands and no file, shell, network or clipboard plugin (`capabilities/default.json`) | Review of that file |
+| The runtime outliving the app | It exits when the shell's end of its input closes | test_the_runtime_announces_itself_and_stops_with_its_parent, and the build check on each system |
+| A model's instructions causing actions | This version takes no actions. The model is told so, so it doesn't claim to | n/a until V1.3 |
+| Spending more than intended | Token counts on every reply, a monthly limit you set, no automatic change of model | test_the_monthly_limit_the_user_set_is_kept_and_nothing_is_sent_past_it |
+
+## Known gaps
+
+- Builds are not code-signed, so the operating system cannot confirm who made them.
+- Updates are not installed automatically, so a security fix needs a manual download.
+- The chat file is not encrypted at rest.
+- Another program running as you can read the chat file and, with your approval on macOS, the saved keys. That
+  is true of any desktop app.
+
+## Later versions
+
+Voice, screen, files, agents and automations each add a permission. The rule for all of them is already written
+in [requirements.md](requirements.md): nothing is captured without a user action or a policy the user set, the
+app shows when it is capturing and where it sends it, and sending messages, submitting forms, paying, deleting
+and changing security settings always ask first.

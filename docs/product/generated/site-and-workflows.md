@@ -13,6 +13,7 @@
 ## GitHub workflows
 
 - `codeql.yml`: codeql: schedule 17 3 * * 1, push, pull_request
+- `desktop.yml`: desktop: push, pull_request, workflow_dispatch
 - `extension.yml`: extension: push, workflow_dispatch
 - `mobile.yml`: mobile: workflow_dispatch
 - `pages.yml`: pages: push, workflow_dispatch

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Propelo</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#composer">Skip to message box</a>
+<p id="starting" class="starting" role="status" hidden>Starting Propelo…</p>
+<div id="app" class="app" hidden>
+  <aside class="side" aria-label="Chats">
+    <div class="brand" data-drag><span class="mark" aria-hidden="true">P</span><span>Propelo</span></div>
+    <button class="btn solid wide" id="new-chat" type="button">New chat</button>
+    <label class="vh" for="search">Search chats</label>
+    <input id="search" type="search" placeholder="Search chats…" autocomplete="off" spellcheck="false">
+    <nav id="chats" class="chats" aria-label="Your chats"></nav>
+    <button class="btn ghost wide" id="open-settings" type="button">Settings</button>
+  </aside>
+
+  <main class="main" id="view-chat">
+    <header class="top" data-drag>
+      <h1 id="chat-title">New chat</h1>
+      <div class="top-act">
+        <label class="vh" for="model">AI model for this chat</label>
+        <select id="model"></select>
+        <button class="btn sm ghost" id="chat-export" type="button">Export</button>
+        <button class="btn sm ghost" id="chat-rename" type="button">Rename</button>
+        <button class="btn sm ghost danger" id="chat-delete" type="button">Delete</button>
+      </div>
+    </header>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <section id="thread" class="thread" aria-label="Conversation" tabindex="-1"></section>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <form id="composer-form" class="composer">
+      <label class="vh" for="composer">Message</label>
+      <textarea id="composer" rows="1" placeholder="Ask anything…" autocomplete="off"></textarea>
+      <button class="btn solid" id="send" type="submit">Send</button>
+      <button class="btn stop" id="stop" type="button" hidden>Stop</button>
+    </form>
+  </main>
+
+  <main class="main" id="view-settings" hidden>
+    <header class="top" data-drag><h1>Settings</h1><div class="top-act"><button class="btn sm" id="close-settings" type="button">Back to chat</button></div></header>
+    <div class="settings">
+      <section aria-labelledby="s-prov">
+        <h2 id="s-prov">AI providers</h2>
+        <p class="muted">Propelo uses your own account with the provider you choose. Keys are saved in this computer's credential store<span id="keys-note"></span>, and the provider bills you directly.</p>
+        <div id="providers"></div>
+      </section>
+      <section aria-labelledby="s-use">
+        <h2 id="s-use">Usage and limit</h2>
+        <p id="usage" class="muted"></p>
+        <form id="limit-form" class="row">
+          <label for="limit">Monthly token limit (0 for none)</label>
+          <input id="limit" type="number" min="0" step="1" inputmode="numeric" autocomplete="off">
+          <button class="btn sm" type="submit">Save limit</button>
+        </form>
+        <p class="muted">When the limit is reached Propelo stops sending, and tells you. It never switches to another model by itself.</p>
+      </section>
+      <section aria-labelledby="s-look">
+        <h2 id="s-look">Appearance</h2>
+        <div class="row"><label for="theme">Theme</label>
+          <select id="theme"><option value="system">Match this computer</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+      </section>
+      <section aria-labelledby="s-priv">
+        <h2 id="s-priv">Privacy and your data</h2>
+        <p class="muted">Chats are kept in a file on this computer. A message goes only to the provider you chose for that chat. This version cannot see your screen, hear you, read files or act on your computer.</p>
+        <div class="row"><button class="btn sm" id="export-all" type="button">Export all chats</button>
+          <button class="btn sm danger" id="delete-all" type="button">Delete all chats and saved keys</button></div>
+      </section>
+      <section aria-labelledby="s-about">
+        <h2 id="s-about">About</h2>
+        <p id="about" class="muted"></p>
+        <div class="row"><button class="btn sm" id="check-update" type="button">Check for updates</button><span id="update-note" class="muted" role="status"></span></div>
+        <h3>Not built yet</h3>
+        <p class="muted">Voice input, memory across chats, file uploads, screen help, agents and automations are planned for later releases. Nothing here pretends to do them.</p>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="quick" class="quick" hidden>
+  <form id="quick-form" class="quick-bar" data-drag>
+    <span class="mark" aria-hidden="true">P</span>
+    <label class="vh" for="quick-input">Ask Propelo</label>
+    <input id="quick-input" type="text" placeholder="Ask Propelo…" autocomplete="off">
+    <button class="btn sm stop" id="quick-stop" type="button" hidden>Stop</button>
+    <button class="btn sm ghost" id="quick-open" type="button">Open app</button>
+  </form>
+  <div id="quick-answer" class="quick-answer" aria-live="polite"></div>
+</div>
+
+<dialog id="dialog"><form method="dialog" id="dialog-form">
+  <h2 id="dialog-title"></h2><p id="dialog-text" class="muted"></p>
+  <label class="vh" for="dialog-input">Value</label><input id="dialog-input" type="text" autocomplete="off" hidden>
+  <div class="row end"><button class="btn sm ghost" value="cancel" type="submit">Cancel</button><button class="btn sm solid" id="dialog-ok" value="ok" type="submit">OK</button></div>
+</form></dialog>
+<script src="app.js"></script>
+</body>
+</html>
