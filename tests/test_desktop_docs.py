@@ -65,7 +65,9 @@ def test_one_version_everywhere_and_the_page_can_reach_only_the_shell():
 
 
 def test_nothing_is_called_verified_without_evidence():
-    rows = [[c.strip() for c in line.strip().strip("|").split("|")] for line in (DOCS / "compatibility.md").read_text(encoding="utf-8").splitlines()
+    text = (DOCS / "compatibility.md").read_text(encoding="utf-8")
+    table = text[text.index("| System |"):].split("\n\n", 1)[0]      # the systems table only; later tables are notes
+    rows = [[c.strip() for c in line.strip().strip("|").split("|")] for line in table.splitlines()
             if line.startswith("| ") and not line.startswith("| System") and not line.startswith("|---")]
     assert len(rows) >= 6
     for r in rows:

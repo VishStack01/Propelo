@@ -5,14 +5,37 @@ starts, its window reaches the runtime, a chat streams through the shell, it mee
 budgets, and no runtime process is left when it is killed. Anything else is not verified, whatever the code says.
 A row may say Verified only with a link or a dated note saying where the evidence is.
 
-| System | Build | Starts and chats | Start-up | Idle memory | Idle CPU | Nothing left after kill | Signed | Status | Evidence |
+| System | Build | Starts and chats | Start-up, first then second | Idle memory | Idle CPU | Nothing left after kill | Signed | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
-| macOS 15, Apple Silicon | pending | pending | pending | pending | pending | pending | No | Not verified | The `desktop` workflow has not finished for this system yet |
-| macOS 15, Intel | pending | pending | pending | pending | pending | pending | No | Not verified | The `desktop` workflow has not finished for this system yet |
-| Windows Server 2022 (x64) | pending | pending | pending | pending | pending | pending | No | Not verified | The `desktop` workflow has not finished for this system yet |
+| macOS 15.8, Apple Silicon | Yes | Yes | 2.3 s, then 1.9 s | 184 MB | 0.2% | Yes | No | Verified | [Workflow run 46763236579](https://github.com/VishStack01/Propelo/actions/runs/46763236579), 2 December 2026 |
+| macOS 15.7, Intel | Yes | Yes | 5.8 s, then 1.1 s | 140 MB | 0.1% | Yes | No | Verified | [Workflow run 46763236579](https://github.com/VishStack01/Propelo/actions/runs/46763236579), 2 December 2026 |
+| Windows Server 2025 (x64) | Yes | Yes | 6.6 s, then 2.4 s | 170 MB | 0.0% | Yes | No | Verified | [Workflow run 46763236579](https://github.com/VishStack01/Propelo/actions/runs/46763236579), 2 December 2026 |
 | Windows 10 | | | | | | | No | Not verified | No machine to run it on |
-| Windows 11 | | | | | | | No | Not verified | No machine to run it on |
-| Linux x86-64 (Ubuntu 24.04, virtual display) | Yes | Yes | 0.9 to 1.3 s | 291 MB | 0 to 1% | Yes | n/a | Verified | Run by hand on the build machine, 2 December 2026; also: shortcut opens and hides the quick window, closing the main window leaves no process |
+| Windows 11 | | | | | | | No | Not verified | No machine to run it on. Windows Server 2025 shares its base, but that is not the same as testing it |
+| Linux x86-64 (Ubuntu 24.04, virtual display) | Yes | Yes | 1.1 s, then 1.0 s | 290 MB | 0 to 1% | Yes | n/a | Verified | Run by hand on the build machine, 2 December 2026; also: shortcut opens and hides the quick window, closing the main window leaves no process |
+
+What these rows do and do not say:
+
+- The program inside the built app was started straight from the build folder on a shared build machine. The
+  installer itself (opening the DMG, running the setup program) was built but not run.
+- Start-up is the time from the app's first instruction to a drawn window that has reached the runtime. The first
+  start on a machine is slower because the system checks a new program once. The target for a user's computer is
+  3 s: the second start meets it on every system, the first start does not on Windows (6.6 s) or the Intel Mac
+  (5.8 s). No user's computer has been measured.
+- On macOS the memory figure adds the web view helper processes that appeared after the app started, because
+  the system runs them outside the app's own process tree.
+- Installer sizes from that run: 16.5 MB (macOS Apple Silicon DMG), 17.6 MB (macOS Intel DMG), 10.6 MB (Windows
+  setup program).
+- The global shortcut registered on all four systems. Pressing it was tested on Linux only.
+
+## What the first builds on real machines found
+
+| Found | Where | Cause | Fix | Before, after |
+|---|---|---|---|---|
+| The runtime took 36 s to come up, on every start | macOS Intel | It was packaged as one self-unpacking file; the system re-checked the unpacked copies each time | Packaged as a folder inside the app | 36.6 s, then 5.8 s (first start); 36.0 s, then 1.1 s (second start) |
+| The window gave up waiting after about 15 s and stayed blank | macOS Intel | The page stopped polling the runtime | It waits while the runtime is starting, says so on screen, and stops only if the runtime has exited or 2 minutes pass | Never ready, then ready |
+| One start-up number mixed start-up with the build check's test chat | All | The ready report was sent after the test chat | Start-up, runtime ready time and a second start are recorded separately | 8.1 s reported on Windows, 6.6 s actual |
+| The Apple Silicon build never started | Workflow | The `macos-14` machine type is not offered to this repository | Builds on `macos-15` | |
 
 ## Not verified anywhere yet
 

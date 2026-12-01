@@ -46,8 +46,20 @@ The same pages in both shells. Memory is what each process alone holds (USS), ei
 **The memory result goes against the usual claim.** On Linux, WebKitGTK with software drawing used more memory
 than Electron's Chromium. Linux is not a target for V1, and macOS and Windows use different web views, so the
 numbers that matter come from the `desktop` workflow's measurements on those systems
-([compatibility.md](compatibility.md)). Until they are in, "Tauri uses less memory" is not something this
-project may say.
+([compatibility.md](compatibility.md)).
+
+Those are now in (workflow run 46763236579, 2 December 2026), for the whole app with its runtime:
+
+| | macOS, Apple Silicon | macOS, Intel | Windows (Server 2025) |
+|---|---|---|---|
+| Installer | 16.5 MB | 17.6 MB | 10.6 MB |
+| Idle memory | 184 MB | 140 MB | 170 MB |
+| Idle CPU | 0.2% | 0.1% | 0.0% |
+| First start, then second | 2.3 s, 1.9 s | 5.8 s, 1.1 s | 6.6 s, 2.4 s |
+
+Electron was not built on macOS or Windows, so there is still no like-for-like comparison there, and "Tauri uses
+less memory than Electron" is still not something this project may say. What can be said is that the app is
+inside its own memory budget (400 MB) on every system it was measured on.
 
 ## Decision
 

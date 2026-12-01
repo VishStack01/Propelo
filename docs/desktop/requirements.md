@@ -33,7 +33,7 @@ A change that touches a Done row must update the row, its test and, if the row h
 | DSK-A11Y-1 | Light and dark themes, keyboard use throughout, every field labelled, a narrow window doesn't scroll sideways | All | | | test_dark_theme_narrow_window_and_keyboard_only | Done |
 | DSK-REL-1 | No Propelo process outlives the app, including after a crash | Runtime | | Standard-input watch | test_the_runtime_announces_itself_and_stops_with_its_parent | Done |
 | DSK-REL-2 | A reply cut off by closing the app is marked Stopped next time, never left spinning | Chat | | | test_chats_survive_a_restart_and_delete_everything_removes_them_and_the_keys | Done |
-| DSK-PERF-1 | Start-up: a working window within 3 s on a user's computer (8 s allowed on shared build machines) | Shell | | | smoke: startup_within_budget | Done |
+| DSK-PERF-1 | Start-up: a working window within 3 s on a user's computer (8 s allowed on shared build machines). Measured on build machines: second start 1.1 to 2.4 s; first start 2.3 s (Apple Silicon), 5.8 s (Intel Mac), 6.6 s (Windows). Not measured on a user's computer | Shell | | | smoke: startup_within_budget | Done |
 | DSK-PERF-2 | Idle memory at most 400 MB for the app and everything it starts | All | | | smoke: idle_memory_within_budget | Done |
 | DSK-PERF-3 | Idle CPU at most 5% of one core | All | | | smoke: idle_cpu_within_budget | Done |
 | DSK-UPD-1 | "Check for updates" tells the user if a newer desktop release exists, only when pressed | Settings | `GET /v1/update` | | test_update_check_reads_only_desktop_releases | Done |
