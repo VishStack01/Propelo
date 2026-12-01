@@ -2,7 +2,7 @@
 
 | What you see | What it means | What to do |
 |---|---|---|
-| "Propelo's local service didn't start" | The runtime inside the app didn't come up within 15 seconds | Close Propelo and open it again. Antivirus software sometimes holds a new program back the first time; allow `propelo-runtime` if asked |
+| "Propelo's local service didn't start" | The runtime inside the app stopped before it was ready, or didn't come up within 2 minutes | Close Propelo and open it again. Antivirus software sometimes holds a new program back the first time; allow `propelo-runtime` if asked |
 | "Check your API key" | The provider refused the key | Paste it again without spaces. Check on the provider's site that the key is active |
 | "Rate limited or out of credit" | The provider is limiting you or the account has no credit | Wait, or add credit with the provider. Propelo will not switch to another model for you |
 | "Couldn't reach the provider" | No internet, or the address in Settings is wrong | Check the connection. For Ollama, check it is running and a model is pulled |

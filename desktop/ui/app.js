@@ -241,12 +241,24 @@ function wireQuick(){
 
 async function boot(){
   if (T) document.querySelectorAll('[data-drag]').forEach(el => el.setAttribute('data-tauri-drag-region', ''));
-  let tries = 0;
-  for (;;){   // the runtime starts a moment after the window
+  // The runtime starts a moment after the window. The first start on a computer can take much longer (the system
+  // checks a new program before letting it run), so wait while it is still starting and stop only if it has failed.
+  const began = Date.now(), starting = $('#starting');
+  for (let tries = 1; ; tries++){
     try { const h = await api('GET', '/v1/health'); if (h.status === 200) break; } catch (e){ /* not up yet */ }
-    if (++tries > 100){ document.body.innerHTML = '<p class="welcome">Propelo\'s local service didn\'t start. Close the app and open it again. If it keeps happening, see Troubleshooting in the help.</p>'; return; }
+    const waited = Date.now() - began;
+    let state = 'starting';
+    if (T && tries % 7 === 0) try { state = (await T.core.invoke('app_info')).runtime; } catch (e){ /* keep waiting */ }
+    if (waited > 120000 || state === 'exited' || state === 'missing'){
+      starting.hidden = false;
+      starting.textContent = "Propelo's local service didn't start. Close the app and open it again. If it keeps happening, see Troubleshooting in the help.";
+      return;
+    }
+    if (waited > 1200) starting.hidden = false;
+    if (waited > 8000) starting.textContent = 'Starting Propelo… the first start on a computer can take a little longer.';
     await new Promise(r => setTimeout(r, 150));
   }
+  starting.hidden = true;
   await loadCore();
   if (QUICK){ document.body.classList.add('is-quick'); $('#quick').hidden = false; wireQuick(); }
   else {
@@ -255,9 +267,13 @@ async function boot(){
     if (ready().length) $('#composer').focus();
   }
   if (T){
-    let report = null;
-    if (!QUICK) try { const info = await T.core.invoke('app_info'); if (info.smokeUpstream) report = await selfCheck(info.smokeUpstream); } catch (e){ report = {error: String(e)}; }
-    T.core.invoke('ui_ready', {quick: QUICK, report}).catch(() => {});
+    let report = null, readyMs = null;
+    if (!QUICK) try {
+      await new Promise(r => requestAnimationFrame(() => r()));   // the window has drawn by the next frame
+      const info = await T.core.invoke('app_info'); readyMs = info.elapsedMs;
+      if (info.smokeUpstream) report = await selfCheck(info.smokeUpstream);
+    } catch (e){ report = {error: String(e)}; }
+    T.core.invoke('ui_ready', {quick: QUICK, report, readyMs}).catch(() => {});
   }
 }
 /* The build check only (the shell passes an address when PROPELO_SMOKE_UPSTREAM is set): one real streamed chat

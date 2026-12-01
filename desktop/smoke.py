@@ -35,6 +35,7 @@ STARTUP_MS = 8000        # cold start on a shared build machine; the target on a
 IDLE_MB = 400
 IDLE_CPU = 5.0           # percent of one core, summed over the app's processes, while nothing is happening
 LEFTOVER_WAIT_S = 6
+READY_WAIT_S = 150       # how long the check waits for the app at all; start-up is judged against STARTUP_MS
 
 
 def webview_helpers() -> set[int]:
@@ -81,6 +82,20 @@ def tree_mem(pid: int, extra: set[int] = frozenset()) -> tuple[float, list[str]]
     return total / 1e6, names
 
 
+def describe_propelo() -> list[str]:
+    """Every Propelo process with its age and CPU time, for a report on a start that didn't finish."""
+    out = []
+    for p in psutil.process_iter(["name", "create_time", "status"]):
+        name = (p.info["name"] or "")
+        if name.lower().startswith("propelo"):
+            try:
+                cpu = sum(p.cpu_times()[:2])
+            except psutil.Error:
+                cpu = -1
+            out.append(f"{name} pid {p.pid} {p.info['status']} age {time.time() - (p.info['create_time'] or 0):.0f}s cpu {cpu:.1f}s")
+    return out
+
+
 def runtimes() -> list[int]:
     out = []
     for p in psutil.process_iter(["name"]):
@@ -101,9 +116,11 @@ def main() -> int:
     t0 = time.time()
     up = ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
     threading.Thread(target=up.serve_forever, daemon=True).start()
-    proc = subprocess.Popen([a.app], env={**os.environ, "PROPELO_SMOKE_FILE": str(marker), "PROPELO_SMOKE_UPSTREAM": f"http://127.0.0.1:{up.server_address[1]}"})
+    errlog = marker.with_name("app-stderr.txt")
+    proc = subprocess.Popen([a.app], stderr=errlog.open("wb"),
+                            env={**os.environ, "PROPELO_SMOKE_FILE": str(marker), "PROPELO_SMOKE_UPSTREAM": f"http://127.0.0.1:{up.server_address[1]}"})
     try:
-        while time.time() - t0 < 60 and not marker.exists() and proc.poll() is None:
+        while time.time() - t0 < READY_WAIT_S and not marker.exists() and proc.poll() is None:
             time.sleep(0.1)
         started = marker.exists()
         report["checks"]["starts_and_window_reaches_runtime"] = started
@@ -111,6 +128,8 @@ def main() -> int:
             time.sleep(0.3)
             app_report = json.loads(marker.read_text() or "{}")
             report["startupMs"] = app_report.get("startupMs")
+            report["runtimeReadyMs"] = app_report.get("runtimeReadyMs")
+            report["afterTestChatMs"] = app_report.get("afterTestChatMs")
             report["shortcutRegistered"] = app_report.get("shortcutOk")
             report["chat"] = app_report.get("chat")
             report["checks"]["chat_streams_through_the_shell"] = (report["chat"] or {}).get("text") == "Hello there" and (report["chat"] or {}).get("status") == "done"
@@ -138,7 +157,11 @@ def main() -> int:
             report["checks"]["idle_cpu_within_budget"] = report["idleCpuPercent"] <= IDLE_CPU
             report["checks"]["runtime_running"] = len(set(runtimes()) - before) >= 1
         else:
-            report["note"] = f"the app exited with code {proc.poll()}" if proc.poll() is not None else "the app never reported ready within 60 s"
+            report["note"] = f"the app exited with code {proc.poll()}" if proc.poll() is not None else f"the app never reported ready within {READY_WAIT_S} s"
+            rt_marker = Path(str(marker) + ".runtime")
+            report["runtimeReadyMs"] = int(rt_marker.read_text()) if rt_marker.exists() else None
+            report["propeloProcesses"] = describe_propelo()
+            report["appStderr"] = errlog.read_text(errors="replace")[-1500:] if errlog.exists() else ""
     finally:
         if proc.poll() is None:
             proc.kill()                                     # as in a crash: nothing gets to clean up
@@ -149,6 +172,36 @@ def main() -> int:
         time.sleep(0.2)
         left = set(runtimes()) - before
     report["checks"]["no_runtime_left_after_kill"] = not left
+    if left:                                                # failed already; find out whether it was slow or stuck
+        t_left = time.time()
+        report["leftover"] = describe_propelo()
+        while left and time.time() - t_left < 90:
+            time.sleep(0.5)
+            left = set(runtimes()) - before
+        report["leftoverGoneAfterS"] = None if left else round(LEFTOVER_WAIT_S + time.time() - t_left, 1)
+    if started and not report.get("leftover"):
+        # A second start, for comparison: the first one includes everything the system does once for a new program
+        # (unpacking, virus scanning, creating the web view's profile). Reported, not judged.
+        marker2 = Path(tempfile.mkdtemp()) / "smoke.json"
+        again = subprocess.Popen([a.app], env={**os.environ, "PROPELO_SMOKE_FILE": str(marker2)})
+        try:
+            t1 = time.time()
+            while time.time() - t1 < 60 and not marker2.exists() and again.poll() is None:
+                time.sleep(0.1)
+            if marker2.exists():
+                time.sleep(0.3)
+                second = json.loads(marker2.read_text() or "{}")
+                report["secondStartMs"], report["secondRuntimeReadyMs"] = second.get("startupMs"), second.get("runtimeReadyMs")
+        finally:
+            if again.poll() is None:
+                again.kill()
+                again.wait(10)
+        deadline = time.time() + LEFTOVER_WAIT_S
+        left = set(runtimes()) - before
+        while left and time.time() < deadline:
+            time.sleep(0.2)
+            left = set(runtimes()) - before
+        report["checks"]["no_runtime_left_after_kill"] = not left
     report["budgets"] = {"startupMs": STARTUP_MS, "idleMemoryMb": IDLE_MB, "idleCpuPercent": IDLE_CPU}
     report["ok"] = all(report["checks"].values()) and bool(report["checks"].get("starts_and_window_reaches_runtime"))
     text = json.dumps(report, indent=2)

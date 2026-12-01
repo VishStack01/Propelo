@@ -27,6 +27,7 @@ struct Rt {
     child: Mutex<Option<Child>>,
     client: reqwest::Client,
     started: Instant,
+    runtime_ready_ms: Mutex<Option<u64>>,
     shortcut_ok: Mutex<bool>,
 }
 
@@ -36,6 +37,20 @@ impl Rt {
             Some(p) => Ok(format!("http://127.0.0.1:{p}")),
             None => Err("starting".into()),
         }
+    }
+}
+
+/// Where the runtime is in its life, so the window can wait for a slow start but not for one that has failed.
+fn runtime_state(state: &Rt) -> &'static str {
+    if state.port.lock().unwrap().is_some() {
+        return "ready";
+    }
+    match state.child.lock().unwrap().as_mut() {
+        None => "missing",
+        Some(child) => match child.try_wait() {
+            Ok(None) => "starting",
+            _ => "exited",
+        },
     }
 }
 
@@ -87,6 +102,12 @@ fn start_runtime(app: &AppHandle) -> Result<(), String> {
                     if let Some(p) = v.get("port").and_then(Value::as_u64) {
                         let state: State<Rt> = handle.state();
                         *state.port.lock().unwrap() = Some(p as u16);
+                        let ms = state.started.elapsed().as_millis() as u64;
+                        *state.runtime_ready_ms.lock().unwrap() = Some(ms);
+                        if let Ok(path) = std::env::var("PROPELO_SMOKE_FILE") {
+                            // For the build check: lets it tell a slow runtime from a window that never loaded.
+                            let _ = std::fs::write(format!("{path}.runtime"), ms.to_string());
+                        }
                     }
                 }
             }
@@ -191,6 +212,8 @@ fn app_info(app: AppHandle, state: State<'_, Rt>) -> Value {
         "shortcut": if cfg!(target_os = "macos") { "Command+Shift+Space" } else { "Ctrl+Shift+Space" },
         "shortcutOk": *state.shortcut_ok.lock().unwrap(),
         "platform": std::env::consts::OS,
+        "elapsedMs": state.started.elapsed().as_millis() as u64,
+        "runtime": runtime_state(&state),
         // Set only by the build check, which points the page at a stand-in provider for one test chat.
         "smokeUpstream": std::env::var("PROPELO_SMOKE_UPSTREAM").ok(),
     })
@@ -238,14 +261,18 @@ fn save_text(app: AppHandle, name: String, text: String) -> Result<String, Strin
 /// The page calls this once it has reached the runtime and drawn itself. The build check uses it as proof that
 /// the installed app really starts: it writes a small report when PROPELO_SMOKE_FILE names a file.
 #[tauri::command]
-fn ui_ready(state: State<'_, Rt>, quick: bool, report: Option<Value>) {
+fn ui_ready(state: State<'_, Rt>, quick: bool, report: Option<Value>, ready_ms: Option<u64>) {
     if quick {
         return;
     }
     if let Ok(path) = std::env::var("PROPELO_SMOKE_FILE") {
         let report = json!({
             "ok": true,
-            "startupMs": state.started.elapsed().as_millis() as u64,
+            // From the app's first instruction to a drawn window that has reached the runtime. The test chat the
+            // build check runs afterwards is timed separately, so it doesn't count as start-up.
+            "startupMs": ready_ms.unwrap_or(state.started.elapsed().as_millis() as u64),
+            "runtimeReadyMs": *state.runtime_ready_ms.lock().unwrap(),
+            "afterTestChatMs": state.started.elapsed().as_millis() as u64,
             "shortcutOk": *state.shortcut_ok.lock().unwrap(),
             "pid": std::process::id(),
             "runtimePid": state.child.lock().unwrap().as_ref().map(|c| c.id()),
@@ -291,6 +318,7 @@ pub fn run() {
         child: Mutex::new(None),
         client: reqwest::Client::builder().no_proxy().connect_timeout(Duration::from_secs(5)).build().expect("http client"),
         started: Instant::now(),
+        runtime_ready_ms: Mutex::new(None),
         shortcut_ok: Mutex::new(false),
     };
     let app = tauri::Builder::default()

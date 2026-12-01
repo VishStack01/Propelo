@@ -23,6 +23,7 @@ h2{font-size:17px;font-weight:650}
 h3{font-size:15px;font-weight:650;margin-top:14px}
 .muted{color:var(--muted)}
 
+.starting{display:grid;place-items:center;height:100%;margin:0;padding:24px;text-align:center;color:var(--muted)}
 .app{display:grid;grid-template-columns:264px minmax(0,1fr);height:100%}
 .side{display:flex;flex-direction:column;gap:10px;padding:14px 12px;background:var(--panel);border-right:1px solid var(--line);min-height:0}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;padding:2px 4px 6px}
