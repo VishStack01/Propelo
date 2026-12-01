@@ -274,3 +274,28 @@ def test_the_runtime_announces_itself_and_stops_with_its_parent(tmp_path):
     noenv = subprocess.run([sys.executable, "-m", "propelo.desktop", "--data-dir", str(tmp_path)], capture_output=True, text=True,
                            env={k: v for k, v in os.environ.items() if k != "PROPELO_DESKTOP_TOKEN"}, timeout=20)
     assert noenv.returncode == 2 and "TOKEN is missing" in noenv.stderr
+
+
+def test_the_development_page_server_hands_out_only_its_own_listed_pages(tmp_path):
+    ui = tmp_path / "ui"
+    ui.mkdir()
+    (ui / "index.html").write_text("<p>hello</p>")
+    (ui / "notes.txt").write_text("not a page")
+    (tmp_path / "secret.html").write_text("outside")
+    srv, _rt = runtime.serve(str(tmp_path / "data"), TOKEN, ui_dir=str(ui), keys=keystore.MemoryKeys(), announce=False)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        import http.client
+
+        def get(path):
+            c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+            c.request("GET", path)                    # sent exactly as written: no client-side tidying of ".."
+            r = c.getresponse()
+            body = r.read()
+            c.close()
+            return r.status, body
+        assert get("/") == (200, b"<p>hello</p>") and get("/index.html")[0] == 200
+        for path in ("/../secret.html", "/..%2fsecret.html", "/%2e%2e/secret.html", "/notes.txt", "//etc/passwd", "/ui/../../secret.html", "/index.html%0d%0aX:y"):
+            assert get(path)[0] == 404, path
+    finally:
+        srv.shutdown()

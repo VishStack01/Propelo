@@ -55,7 +55,7 @@ Those are now in (workflow run 46763236579, 2 December 2026), for the whole app 
 | Installer | 16.5 MB | 17.6 MB | 10.6 MB |
 | Idle memory | 184 MB | 140 MB | 170 MB |
 | Idle CPU | 0.2% | 0.1% | 0.0% |
-| First start, then second | 2.3 s, 1.9 s | 5.8 s, 1.1 s | 6.6 s, 2.4 s |
+| First start, then second | 2.3 s, 1.9 s | 5.8 to 9.2 s, 1.1 to 1.3 s | 6.6 to 11.3 s, 1.1 to 2.4 s |
 
 Electron was not built on macOS or Windows, so there is still no like-for-like comparison there, and "Tauri uses
 less memory than Electron" is still not something this project may say. What can be said is that the app is
@@ -103,3 +103,6 @@ shell's end of its standard input closes.
 - Idle memory on macOS or Windows over the 400 MB budget, or far above an Electron build of the same pages.
 - V1.2 screen capture or V1.1 system-wide dictation proving impractical through Rust on either system.
 - A web-view difference that keeps breaking a screen on one system.
+- The first start staying well above 3 s on real users' computers after the builds are signed. The wait is the
+  Python runtime being checked by the system, not the window, so the answer then is to move the chat path into the
+  shell, not to change shells.

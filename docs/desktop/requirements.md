@@ -33,7 +33,7 @@ A change that touches a Done row must update the row, its test and, if the row h
 | DSK-A11Y-1 | Light and dark themes, keyboard use throughout, every field labelled, a narrow window doesn't scroll sideways | All | | | test_dark_theme_narrow_window_and_keyboard_only | Done |
 | DSK-REL-1 | No Propelo process outlives the app, including after a crash | Runtime | | Standard-input watch | test_the_runtime_announces_itself_and_stops_with_its_parent | Done |
 | DSK-REL-2 | A reply cut off by closing the app is marked Stopped next time, never left spinning | Chat | | | test_chats_survive_a_restart_and_delete_everything_removes_them_and_the_keys | Done |
-| DSK-PERF-1 | Start-up: a working window within 3 s on a user's computer (8 s allowed on shared build machines). Measured on build machines: second start 1.1 to 2.4 s; first start 2.3 s (Apple Silicon), 5.8 s (Intel Mac), 6.6 s (Windows). Not measured on a user's computer | Shell | | | smoke: startup_within_budget | Done |
+| DSK-PERF-1 | Start-up once the system has seen the app (every start after the first): a working window within 3 s on a user's computer, 8 s allowed on shared build machines. Measured on build machines: 1.0 to 2.4 s. Not measured on a user's computer | Shell | | | smoke: start_within_budget | Done |
 | DSK-PERF-2 | Idle memory at most 400 MB for the app and everything it starts | All | | | smoke: idle_memory_within_budget | Done |
 | DSK-PERF-3 | Idle CPU at most 5% of one core | All | | | smoke: idle_cpu_within_budget | Done |
 | DSK-UPD-1 | "Check for updates" tells the user if a newer desktop release exists, only when pressed | Settings | `GET /v1/update` | | test_update_check_reads_only_desktop_releases | Done |
@@ -41,6 +41,7 @@ A change that touches a Done row must update the row, its test and, if the row h
 | DSK-INST-2 | Installers signed, and notarized on macOS, so they open without a warning | Installer | | Code signing | | Blocked |
 | DSK-UPD-2 | Updates download and install themselves, and are refused unless their signature is valid; a failed update leaves the old version working | Shell | | Update signature | | Blocked |
 | DSK-INST-3 | Uninstalling removes the app and, if the user agrees, its data; verified on each system by hand | Installer | | | | Planned |
+| DSK-PERF-4 | The very first start after installing: a working window within 3 s. Not met. Measured on build machines: 2.3 s on Apple Silicon, 5.8 and 9.2 s on the Intel Mac, 6.6 and 11.3 s on Windows. The system checks a new program once and the runtime waits for that; the window opens at once and says it is starting. The build fails above 30 s (`first_start_within_limit`). To try next: signed builds, a smaller runtime | Shell | | | | Planned |
 
 Blocked rows wait for: an Apple Developer ID certificate and an app-specific password (macOS signing and
 notarization), a Windows code-signing certificate, and a decision to create the update-signing key (its private

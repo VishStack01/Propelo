@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import hmac
 import json
-import mimetypes
 import os
 import queue
 import re
@@ -42,6 +41,15 @@ SETTINGS = {"defaultProvider": "", "theme": "system", "monthlyTokenLimit": 0, "m
 class Runtime:
     def __init__(self, store: Store, keys, token: str, ui_dir: str | None = None):
         self.store, self.keys, self.token, self.ui_dir = store, keys, token, ui_dir
+        # Development and tests only (--serve-ui): the pages this runtime may hand out, listed once at start.
+        # A request picks one of these by name; no path is ever built from what a request says.
+        self.ui_files: dict[str, tuple[bytes, str]] = {}
+        if ui_dir:
+            types = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+                     ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json"}
+            for f in sorted(Path(ui_dir).iterdir()):
+                if f.is_file() and f.suffix in types:
+                    self.ui_files[f.name] = (f.read_bytes(), types[f.suffix])
         self.live: dict[str, dict] = {}       # message id -> {"cancel": Event, "resp": connection}
         self.lock = threading.Lock()
         self.server: ThreadingHTTPServer | None = None
@@ -161,13 +169,12 @@ def make_handler(rt: Runtime):
             self._route("DELETE")
 
         def _static(self, path: str) -> None:
-            root = Path(rt.ui_dir).resolve()
-            f = (root / (path.lstrip("/") or "index.html")).resolve()
-            if root not in f.parents or not f.is_file():
+            found = rt.ui_files.get(path.lstrip("/") or "index.html")
+            if found is None:
                 return _json(self, 404, {"error": "not found"})
-            data = f.read_bytes()
+            data, kind = found
             self.send_response(200)
-            self.send_header("Content-Type", mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+            self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
