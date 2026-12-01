@@ -265,6 +265,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 .prompt .copytext{max-height:180px;overflow:auto;font-size:13px}
 .acctmsg{font-size:14px;color:var(--good)}
 .acctmsg.err{color:var(--bad)}
+.jcard .jtitle{font:inherit;color:inherit;text-align:left;letter-spacing:inherit}
 .linkish{all:unset;cursor:pointer;font:inherit;color:inherit;text-align:left}
 .linkish:hover{text-decoration:underline}
 .linkish:focus-visible{outline:2px solid var(--violet,#6A4CE0);outline-offset:2px;border-radius:4px}
@@ -2364,9 +2365,9 @@ function renderFresh(){
   const more = left > 0 ? `<div class="more-row"><button class="btn" data-act="more-fresh">Show ${Math.min(left, FRESH_PAGE)} more <span class="c">${left} left</span></button><button class="btn ghost" data-act="tab" data-tab="pipeline">Open Pipeline</button></div>` : '';
   const title = state.win === 'day' ? 'Posted in the last 24 hours' : `Posted in the last ${f.days} days`;
   const cards = shown.map((j, i) => `
-    <div class="jcard${enterCls(i)}" role="button" tabindex="0" data-act="open" data-id="${esc(j.id)}" aria-label="Open ${esc(j.title)} at ${esc(j.company)}">
+    <div class="jcard${enterCls(i)}" data-act="open" data-id="${esc(j.id)}">
       <div class="jtop"><span class="eyebrow cow">${coLogo(j.company)}${esc(j.company)}</span><span class="sq" aria-hidden="true">${I.arrow}</span></div>
-      <h3>${esc(j.title)}</h3>
+      <h3><button class="linkish jtitle" data-act="open" data-id="${esc(j.id)}" aria-label="Open ${esc(j.title)} at ${esc(j.company)}">${esc(j.title)}</button></h3>
       ${metaLine(j)}
       <div class="pills">${j.saved ? '<span class="pill strong">Saved</span>' : ''}${j.needsYou ? '<span class="pill needs">Needs you</span>' : j.autoApply === 'queued' ? '<span class="pill queued">Auto-apply queued</span>' : ''}${regionPill(j)}${visaPill(j)}${floorPill(j)}${langPill(j)}${selfEmpPill(j)}${payPill(j)}${freshPill(j)}${fitPill(j)}</div>
       ${j.applyTo ? `<p class="muted applyto">Apply: ${esc(j.applyTo)}</p>` : ''}
