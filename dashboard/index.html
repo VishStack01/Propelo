@@ -4291,7 +4291,7 @@ function jobParts(j){
   const brief = obj(j.brief), o = obj(j.outreach), c = obj(o.contact), em = obj(o.email), li = obj(o.linkedin), sk = obj(j.skip);
   const d = DECISIONS[j.decision];
   const sec = (title, html) => html ? `<div class="dsec"><h3>${title}</h3>${html}</div>` : '';
-  const checksHtml = arr(j.checks).length ? `<div class="chks">${arr(j.checks).map(c => `<div class="chk"><span class="ck${c.passed ? '' : ' no'}">${c.passed ? I.check : I.cross}</span><div><b>${esc(c.gate)}</b> <span class="muted">${esc(c.value || '')}</span>${c.quote ? `<blockquote>${esc(c.quote)}</blockquote>` : ''}</div></div>`).join('')}</div><p class="muted" style="font-size:13px">Quotes are copied from the posting, so you can check each decision yourself.</p>` : '';
+  const checksHtml = arr(j.checks).length ? `<div class="chks">${arr(j.checks).map(c => `<div class="chk"><span class="ck${c.passed ? '' : ' no'}">${c.passed ? I.check : I.cross}</span><div><b>${esc(c.gate)}</b> <span class="muted">${esc(c.gate === 'Posted' && c.passed && j.postedAt ? postedText(j.postedAt).replace(/^Posted /, '') : (c.value || ''))}</span>${c.quote ? `<blockquote>${esc(c.quote)}</blockquote>` : ''}</div></div>`).join('')}</div><p class="muted" style="font-size:13px">Quotes are copied from the posting, so you can check each decision yourself.</p>` : '';
   const copy = (text, q) => text ? `<div class="copyblock">${q ? `<div class="q">${esc(q)}</div>` : ''}<div class="copytext">${esc(text)}</div><button class="btn sm" data-act="copy" type="button">Copy</button></div>` : '';
   const ro = wr();
   let decision = '';
@@ -6527,6 +6527,8 @@ function render(){ if (raf) return; raf = requestAnimationFrame(() => { raf = 0;
 function showConcierge(){
   const on = !!(obj(obj(state.guarantee).job).concierge || obj(state.concierge).case);
   document.querySelectorAll('[data-cc]').forEach(b => { b.hidden = !on; });
+  // An old #concierge link on a server without the Job Guarantee: show Guarantees, not a page about an offer that isn't there.
+  if (!on && state.tab === 'concierge' && state.guarantee) setTab('guarantee');
 }
 function countUp(){
   if (state.counted) return; state.counted = true;
