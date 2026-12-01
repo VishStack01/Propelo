@@ -25,7 +25,8 @@ from pathlib import Path
 
 import psutil
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / "tests")]  # the stand-in provider lives with the tests and imports propelo
 from test_desktop_runtime import (
     Upstream,
 )

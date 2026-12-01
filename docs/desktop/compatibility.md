@@ -7,7 +7,7 @@ A row may say Verified only with a link or a dated note saying where the evidenc
 
 | System | Build | Starts and chats | Start-up | Idle memory | Idle CPU | Nothing left after kill | Signed | Status | Evidence |
 |---|---|---|---|---|---|---|---|---|---|
-| macOS 14, Apple Silicon | pending | pending | pending | pending | pending | pending | No | Not verified | The `desktop` workflow has not finished for this system yet |
+| macOS 15, Apple Silicon | pending | pending | pending | pending | pending | pending | No | Not verified | The `desktop` workflow has not finished for this system yet |
 | macOS 15, Intel | pending | pending | pending | pending | pending | pending | No | Not verified | The `desktop` workflow has not finished for this system yet |
 | Windows Server 2022 (x64) | pending | pending | pending | pending | pending | pending | No | Not verified | The `desktop` workflow has not finished for this system yet |
 | Windows 10 | | | | | | | No | Not verified | No machine to run it on |
