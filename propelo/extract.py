@@ -17,6 +17,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
+from . import countries
 from .textutil import quote_around
 
 # ---------------------------------------------------------------- experience
@@ -293,7 +294,7 @@ _WHO_CAN_WORK = re.compile(
 # our Work from Anywhere policy", "we have a global presence and many roles can be remote".
 _PERK = re.compile(
     r"\bpolic(?:y|ies)\b|\bperks?\b|\bbenefits?\b|up to \w+ (?:days|weeks|months)|(?:days?|weeks?|months?) (?:a|per|each) year|"
-    r"rolling \d+|global (?:presence|footprint|reach|leader|brand|offices?|customers?|clients?)|"
+    r"rolling \d+|we offer|flexible schedule|(?:opportunity|chance|freedom) to (?:work|collaborate)|corporate hubs?|global (?:presence|footprint|reach|leader|brand|offices?|customers?|clients?)|"
     r"(?:offices?|customers?|clients?|teams?) (?:in|around|across) ", re.I)
 
 
@@ -320,6 +321,12 @@ def remote_scope(location: str, text: str) -> RemoteScope:
             return RemoteScope(False, scope, location)
     if _US_CS.search(location or ""):
         return RemoteScope(False, "us", location)
+    # "Kyiv, Remote (Ukraine)", "Remote - Germany": the location itself names the one country the remote work is in,
+    # so a line further down about collaborating "from anywhere in the world" is a perk, not who can be hired.
+    remote_parts = [p for p in re.split(r"[;|]", location or "") if re.search(r"\bremote\b", p, re.I)]
+    named = [countries.resolve(p) for p in remote_parts]
+    if remote_parts and all(n and "IN" not in n for n in named):   # "Melbourne, Australia; Remote" has a bare remote part
+        return RemoteScope(False, "country", location)
     # In the description a place counts only when the sentence is about where people work or can be hired from:
     # "benefits to billions globally" or "our team in India" says nothing about who can apply.
     for rx, scope in ((_INDIA, "india"), (_WORLD, "worldwide"), (_APAC, "apac")):
