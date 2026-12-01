@@ -4,6 +4,20 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo Desktop 0.1.0 (in progress, `feature/propelo-desktop`)
+
+- A desktop app for macOS and Windows: a Tauri 2 shell, plain web pages and a local Python runtime packaged into
+  one program. Chat with streaming, Stop and Try again; set up Anthropic, OpenAI, Google Gemini, OpenRouter or
+  Ollama with your own key, checked without spending tokens; a global shortcut for a quick question; token counts
+  and a monthly limit you set; export and delete everything.
+- Keys are kept in the system credential store. The runtime listens on 127.0.0.1 only, needs a per-launch token,
+  and stops when the app does. The page can call only the shell's seven commands.
+- A `desktop` workflow builds the macOS (Apple Silicon and Intel) and Windows installers, starts each built app,
+  and fails if it misses the start-up, memory or CPU budget or leaves a process behind.
+- Not built yet, and labelled so in the app: voice, memory, files, screen help, agents, automations, the Career
+  Agent. Installers are unsigned test builds until the Apple and Windows certificates exist.
+- Nothing in the website, the cloud app, its database or its APIs changed.
+
 ### Focus: the United States, the United Kingdom, Ireland and the Netherlands
 - **Dollars only for members.** The India plans (Pro ₹799, Ultra ₹1,999, with smaller AI allowances) are removed before anyone bought them. Every member pays in US dollars through Dodo Payments, which charges in their own currency. A rupee checkout or pass is refused with "Plans are priced in US dollars". Razorpay stays only for rupee payment links from consultancies and agencies in India, and for any older rupee subscription until it ends. `PRO_PRICE_INR`, `ULTRA_PRICE_INR`, `PRO_AI_CREDITS_INR`, `ULTRA_AI_CREDITS_INR`, `PASS_PRICE_INR`, `GUARANTEE_INTERVIEW_PRICE_INR`, `RAZORPAY_PLAN_PRO` and `RAZORPAY_PLAN_ULTRA` are no longer read.
 - **The Job Guarantee is retired.** It was an India-only talent-partner service paid by a fee after joining. The website, pricing page, terms, privacy notice and app no longer offer it; its tab shows only to an open case or on a server that sets `CONCIERGE=on`. The Interview Guarantee ($59, three interviews in 45 days or the money back, terms and conditions apply) is the one guarantee.

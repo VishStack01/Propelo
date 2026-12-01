@@ -1,0 +1,85 @@
+# ADR 0001: the desktop shell is Tauri 2, the agent runtime is the existing Python code
+
+Status: accepted on 2 December 2026, to be re-checked against the macOS and Windows measurements (see "When to
+revisit"). Decided for the repository as it is, not because either framework is popular.
+
+## What the repository gives us (the audit)
+
+| Part | What exists | Use for the desktop app |
+|---|---|---|
+| AI providers | `propelo/llm.py`: Anthropic, OpenAI, Gemini and Ollama over plain HTTPS, no SDKs | Reused: model names and error wording. Streaming, multi-turn chat and OpenRouter were added in `propelo/desktop/providers.py` rather than changing code the cloud app depends on |
+| Backend | `propelo/cloud`: FastAPI, PostgreSQL or SQLite, accounts, billing, a worker | Not bundled. The desktop app is useful with no Propelo account. V2's Career Agent will call the cloud API as a client |
+| Frontend | Plain HTML, CSS and JavaScript in single files, no framework, no build step | Same approach for the desktop pages, so any web view can show them |
+| Local mode | `propelo serve`: a local server for the self-hosted dashboard | The pattern (a local service plus a page) is the same; the desktop runtime is its own small service because it must refuse browsers and other programs |
+| Phone apps | `mobile/`: Capacitor shells around the hosted app | Not reusable on desktop: Capacitor has no desktop target |
+| Tests and docs | pytest (705 tests), Playwright, generated product docs checked in CI | Same tools; the desktop docs have their own check (`tests/test_desktop_docs.py`) |
+
+So the desktop app needs: a shell that shows web pages, registers a global shortcut, owns a tray icon, starts
+a child process and talks to it safely, and can later reach the microphone and the screen. Everything else is
+Python that already exists or belongs next to it.
+
+## Options
+
+| | Tauri 2 | Electron | Python-only (pywebview, PyInstaller) |
+|---|---|---|---|
+| Web view | The system's: WKWebView, WebView2, WebKitGTK | Bundled Chromium | The system's |
+| Shell language | Rust | JavaScript (Node) | Python |
+| What the page can reach | Only commands the shell lists, per window (capabilities) | Whatever the preload script exposes; safe if written carefully | Whatever the bridge exposes |
+| Global shortcut, tray, single instance | Official plugins | Built in | Third-party, uneven across systems |
+| Updates | Official plugin; refuses an update without a valid signature | electron-updater; relies on code signing | Nothing standard |
+| Signed installers | DMG and NSIS from one command | electron-builder, same | Hand-assembled |
+| Later: screen capture | Rust crates or system APIs | Built in (`desktopCapturer`) | Third-party |
+| Later: testing the real window | WebDriver on Windows and Linux only | Playwright on all three | None |
+| Who maintains it | About 330 lines of Rust, new to this project | JavaScript, already used here | Python, already used here |
+
+## What was measured (this build machine, Linux x86-64, virtual display, 2 December 2026)
+
+The same pages in both shells. Memory is what each process alone holds (USS), eight seconds after start.
+
+| | Tauri 2 (this app, with its runtime) | Electron 45 (a bare window on the same pages, no runtime) |
+|---|---|---|
+| Shell program size | 5.0 MB, plus the 20 MB packaged runtime | 274 MB unpacked |
+| Time to a working window | 0.9 to 1.3 s (window drawn and connected to the runtime) | 4.2 s (page loaded) |
+| Idle memory | 291 MB: web view 190, shell 55, runtime 43 | 133 MB |
+| Idle CPU | 0 to 1% | not measured |
+
+**The memory result goes against the usual claim.** On Linux, WebKitGTK with software drawing used more memory
+than Electron's Chromium. Linux is not a target for V1, and macOS and Windows use different web views, so the
+numbers that matter come from the `desktop` workflow's measurements on those systems
+([compatibility.md](compatibility.md)). Until they are in, "Tauri uses less memory" is not something this
+project may say.
+
+## Decision
+
+Tauri 2 for the shell, with all product logic in the Python runtime and the pages.
+
+1. **Size and start-up.** A 5 MB shell against a bundled browser. Install size and "it opens at once" are where
+   the reference products are criticised, and both were measured here.
+2. **The page cannot do much by construction.** Propelo Desktop will hold API keys and, later, screen and file
+   access. In Tauri the page can call only the seven commands the shell defines; there is no Node in the page
+   to lock down. The runtime's token never reaches the page.
+3. **Updates that must be signed.** The updater will not install an unsigned update. That is a stated requirement.
+4. **The shell is small and replaceable.** The pages are plain web pages and the runtime is a separate program,
+   so moving to Electron later means rewriting about 330 lines, not the product.
+
+What this costs: Rust is new to the project; the three systems' web views differ, so every screen must be checked
+on each; screen capture in V1.2 needs native code that Electron has built in; the real window cannot be driven by
+Playwright on macOS, so the built app checks itself (`desktop/smoke.py`).
+
+Why not the others: Electron is a sound choice and wins on testing and on screen capture; it loses on size,
+start-up and how much must be locked down by hand. Python-only has no dependable global shortcut, tray or updater
+on both systems.
+
+## The runtime
+
+Python, packaged with PyInstaller into one program the shell starts. It uses the standard library plus `keyring`,
+not FastAPI: the packaged file stays near 20 MB and starts in about 0.4 s. It listens on 127.0.0.1 on a port the
+system picks, requires a token the shell creates for each launch (passed in the environment, not on the command
+line), refuses requests whose Host header isn't loopback, sends no cross-origin headers, and exits when the
+shell's end of its standard input closes.
+
+## When to revisit
+
+- Idle memory on macOS or Windows over the 400 MB budget, or far above an Electron build of the same pages.
+- V1.2 screen capture or V1.1 system-wide dictation proving impractical through Rust on either system.
+- A web-view difference that keeps breaking a screen on one system.

@@ -1,0 +1,460 @@
+"""The local service the desktop shell talks to. 127.0.0.1 only, one token per launch, no browser access.
+
+    python -m propelo.desktop --data-dir <folder>        (the token comes from PROPELO_DESKTOP_TOKEN)
+
+On start it prints one line, `PROPELO_RUNTIME {"port": N, ...}`, so the shell knows where it is. It stops when the
+shell asks it to, and also when the shell's end of its standard input closes, so it can never outlive the app.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hmac
+import json
+import mimetypes
+import os
+import queue
+import re
+import secrets
+import sys
+import threading
+import time
+import urllib.parse
+import urllib.request
+from datetime import date
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from ..llm import LLMError
+from . import VERSION, providers
+from . import keys as keystore
+from .store import Store
+
+MAX_BODY = 2_000_000          # bytes in one request
+MAX_HISTORY = 400_000         # characters of earlier messages sent with a new one
+RELEASES = "https://api.github.com/repos/VishStack01/Propelo/releases"
+SYSTEM = ("You are Propelo, an AI assistant running in a desktop app on the user's computer. Today is {today}. "
+          "In this version you can only chat: you cannot see the screen, open files, browse or take actions, so never say you did. "
+          "Be direct and accurate, and say when you don't know.")
+SETTINGS = {"defaultProvider": "", "theme": "system", "monthlyTokenLimit": 0, "maxOutputTokens": 4096}
+
+
+class Runtime:
+    def __init__(self, store: Store, keys, token: str, ui_dir: str | None = None):
+        self.store, self.keys, self.token, self.ui_dir = store, keys, token, ui_dir
+        self.live: dict[str, dict] = {}       # message id -> {"cancel": Event, "resp": connection}
+        self.lock = threading.Lock()
+        self.server: ThreadingHTTPServer | None = None
+
+    # ---- providers and settings
+    def provider_conf(self, pid: str) -> dict:
+        c = self.store.get(f"provider:{pid}", {}) or {}
+        return {"baseUrl": c.get("baseUrl") or providers.PROVIDERS[pid]["baseUrl"], "model": c.get("model") or providers.default_model(pid),
+                "models": c.get("models") or [], "checkedAt": c.get("checkedAt") or ""}
+
+    def provider_public(self, pid: str) -> dict:
+        p, c = providers.PROVIDERS[pid], self.provider_conf(pid)
+        key = self.keys.get(pid) if p["needsKey"] else ""
+        ready = bool(c["model"]) and (bool(key) if p["needsKey"] else bool(c["checkedAt"]))
+        return {"id": pid, "name": p["name"], "needsKey": p["needsKey"], "local": p["local"], "keyHelp": p["keyHelp"], "keySaved": bool(key),
+                "keyHint": keystore.hint(key), "ready": ready, "defaultBaseUrl": p["baseUrl"], **c}
+
+    def settings(self) -> dict:
+        s = {k: self.store.get(k, v) for k, v in SETTINGS.items()}
+        ready = [p for p in providers.PROVIDERS if self.provider_public(p)["ready"]]
+        if s["defaultProvider"] not in ready:
+            s["defaultProvider"] = ready[0] if ready else ""
+        return {**s, "keysPersist": self.keys.persistent, "version": VERSION}
+
+    # ---- chat
+    def history(self, conv: dict) -> list[dict]:
+        out, size = [], 0
+        for m in reversed(conv["messages"]):
+            if m["role"] not in ("user", "assistant") or not m["content"].strip():
+                continue
+            size += len(m["content"])
+            if size > MAX_HISTORY and out:
+                break
+            out.append({"role": m["role"], "content": m["content"]})
+        out.reverse()
+        while out and out[0]["role"] != "user":   # providers want the first turn to be the user's
+            out.pop(0)
+        merged: list[dict] = []
+        for m in out:                              # two turns in a row from one side (a stopped reply) become one
+            if merged and merged[-1]["role"] == m["role"]:
+                merged[-1]["content"] += "\n\n" + m["content"]
+            else:
+                merged.append(dict(m))
+        return merged
+
+    def cancel(self, mid: str) -> bool:
+        with self.lock:
+            live = self.live.get(mid)
+        if not live:
+            return False
+        live["cancel"].set()
+        resp = live.get("resp")
+        try:   # stop the provider sending (and billing) more
+            if resp is not None:
+                resp.close()
+        except Exception:  # noqa: BLE001
+            pass
+        return True
+
+
+def _json(h: BaseHTTPRequestHandler, status: int, body) -> None:
+    data = json.dumps(body).encode()
+    h.send_response(status)
+    h.send_header("Content-Type", "application/json")
+    h.send_header("Content-Length", str(len(data)))
+    h.send_header("Cache-Control", "no-store")
+    h.end_headers()
+    h.wfile.write(data)
+
+
+def make_handler(rt: Runtime):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "PropeloRuntime"
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *a):
+            pass
+
+        # -- gates
+        def _allowed(self) -> bool:
+            host = (self.headers.get("Host") or "").split(":")[0]
+            if host not in ("127.0.0.1", "localhost"):      # a web page pointed at us through DNS tricks
+                _json(self, 403, {"error": "forbidden"})
+                return False
+            auth = self.headers.get("Authorization") or ""
+            if not hmac.compare_digest(auth.encode(), f"Bearer {rt.token}".encode()):
+                _json(self, 401, {"error": "unauthorized"})
+                return False
+            return True
+
+        def _body(self) -> dict:
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > MAX_BODY:
+                raise ValueError("too large")
+            raw = self.rfile.read(n) if n else b""
+            d = json.loads(raw or b"{}")
+            if not isinstance(d, dict):
+                raise ValueError("body must be an object")
+            return d
+
+        def do_OPTIONS(self):
+            _json(self, 403, {"error": "forbidden"})
+
+        def do_GET(self):
+            self._route("GET")
+
+        def do_POST(self):
+            self._route("POST")
+
+        def do_PUT(self):
+            self._route("PUT")
+
+        def do_PATCH(self):
+            self._route("PATCH")
+
+        def do_DELETE(self):
+            self._route("DELETE")
+
+        def _static(self, path: str) -> None:
+            root = Path(rt.ui_dir).resolve()
+            f = (root / (path.lstrip("/") or "index.html")).resolve()
+            if root not in f.parents or not f.is_file():
+                return _json(self, 404, {"error": "not found"})
+            data = f.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _route(self, method: str) -> None:
+            url = urllib.parse.urlsplit(self.path)
+            path, q = url.path.rstrip("/") or "/", urllib.parse.parse_qs(url.query)
+            if not path.startswith("/v1"):
+                if rt.ui_dir and method == "GET":
+                    return self._static(url.path)
+                return _json(self, 404, {"error": "not found"})
+            if not self._allowed():
+                return
+            try:
+                self._api(method, path, q)
+            except (ValueError, KeyError, json.JSONDecodeError) as e:
+                _json(self, 400, {"error": f"bad request: {e}"})
+            except LLMError as e:
+                _json(self, 502, {"error": str(e)})
+            except BrokenPipeError:
+                pass
+
+        # -- the API
+        def _api(self, method: str, path: str, q: dict) -> None:
+            s = rt.store
+            if (method, path) == ("GET", "/v1/health"):
+                return _json(self, 200, {"ok": True, "version": VERSION})
+            if (method, path) == ("POST", "/v1/shutdown"):
+                _json(self, 200, {"ok": True})
+                threading.Thread(target=rt.server.shutdown, daemon=True).start()
+                return
+            if (method, path) == ("GET", "/v1/providers"):
+                return _json(self, 200, {"providers": [rt.provider_public(p) for p in providers.PROVIDERS]})
+            m = re.fullmatch(r"/v1/providers/([a-z]+)(/key|/check)?", path)
+            if m and m.group(1) in providers.PROVIDERS:
+                pid, sub = m.group(1), m.group(2)
+                if method == "PUT" and not sub:
+                    b, conf = self._body(), s.get(f"provider:{pid}", {}) or {}
+                    if "apiKey" in b and providers.PROVIDERS[pid]["needsKey"]:
+                        key = str(b["apiKey"]).strip()
+                        if not key or len(key) > 500 or any(ch.isspace() for ch in key):
+                            raise ValueError("that doesn't look like an API key")
+                        rt.keys.set(pid, key)
+                    if "baseUrl" in b:
+                        base = str(b["baseUrl"] or "").strip().rstrip("/")
+                        if base and not re.fullmatch(r"https?://[^\s/]+(/[^\s]*)?", base):
+                            raise ValueError("the address must start with http:// or https://")
+                        conf["baseUrl"] = base
+                        conf["checkedAt"], conf["models"] = "", []
+                    if "model" in b:
+                        conf["model"] = str(b["model"] or "").strip()[:200]
+                    s.put(f"provider:{pid}", conf)
+                    return _json(self, 200, rt.provider_public(pid))
+                if method == "DELETE" and sub == "/key":
+                    rt.keys.delete(pid)
+                    return _json(self, 200, rt.provider_public(pid))
+                if method == "POST" and sub == "/check":   # lists the models the key can use; spends no tokens
+                    c = rt.provider_conf(pid)
+                    models = providers.list_models(pid, rt.keys.get(pid), c["baseUrl"])
+                    conf = s.get(f"provider:{pid}", {}) or {}
+                    conf["models"], conf["checkedAt"] = models[:2000], time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+                    if not rt.provider_conf(pid)["model"] and len(models) == 1:
+                        conf["model"] = models[0]
+                    s.put(f"provider:{pid}", conf)
+                    return _json(self, 200, {**rt.provider_public(pid), "ok": True})
+            if (method, path) == ("GET", "/v1/settings"):
+                return _json(self, 200, rt.settings())
+            if (method, path) == ("PUT", "/v1/settings"):
+                b = self._body()
+                if "defaultProvider" in b and b["defaultProvider"] in providers.PROVIDERS:
+                    s.put("defaultProvider", b["defaultProvider"])
+                if b.get("theme") in ("system", "light", "dark"):
+                    s.put("theme", b["theme"])
+                for k, top in (("monthlyTokenLimit", 10_000_000_000), ("maxOutputTokens", 64_000)):
+                    if k in b:
+                        s.put(k, max(0, min(top, int(b[k] or 0))))
+                return _json(self, 200, rt.settings())
+            if (method, path) == ("GET", "/v1/usage"):
+                return _json(self, 200, {**s.usage_this_month(), "monthlyTokenLimit": s.get("monthlyTokenLimit", 0)})
+            if (method, path) == ("GET", "/v1/update"):
+                return _json(self, 200, check_update())
+            if (method, path) == ("GET", "/v1/export"):
+                return _json(self, 200, s.export_all())
+            if (method, path) == ("DELETE", "/v1/data"):
+                for mid in list(rt.live):
+                    rt.cancel(mid)
+                for pid in providers.PROVIDERS:
+                    rt.keys.delete(pid)
+                s.delete_everything()
+                return _json(self, 200, {"ok": True})
+            if (method, path) == ("GET", "/v1/conversations"):
+                return _json(self, 200, {"conversations": s.conversations((q.get("q") or [""])[0])})
+            if (method, path) == ("POST", "/v1/conversations"):
+                return _json(self, 200, s.new_conversation())
+            m = re.fullmatch(r"/v1/conversations/([0-9a-f]{32})(/messages)?", path)
+            if m:
+                cid, sub = m.group(1), m.group(2)
+                conv = s.conversation(cid)
+                if not conv:
+                    return _json(self, 404, {"error": "That chat no longer exists."})
+                if method == "GET" and not sub:
+                    return _json(self, 200, conv)
+                if method == "PATCH" and not sub:
+                    s.rename(cid, str(self._body().get("title") or "").strip())
+                    return _json(self, 200, s.conversation(cid))
+                if method == "DELETE" and not sub:
+                    s.delete_conversation(cid)
+                    return _json(self, 200, {"ok": True})
+                if method == "POST" and sub:
+                    return self._send(conv)
+            m = re.fullmatch(r"/v1/messages/([0-9a-f]{32})/cancel", path)
+            if m and method == "POST":
+                return _json(self, 200, {"ok": rt.cancel(m.group(1))})
+            _json(self, 404, {"error": "not found"})
+
+        def _event(self, name: str, data: dict) -> None:
+            self.wfile.write(f"event: {name}\ndata: {json.dumps(data)}\n\n".encode())
+            self.wfile.flush()
+
+        def _send(self, conv: dict) -> None:
+            s, b = rt.store, self._body()
+            text = str(b.get("content") or "").strip()
+            if not text:
+                raise ValueError("write a message first")
+            pid = b.get("provider") or rt.settings()["defaultProvider"]
+            if pid not in providers.PROVIDERS:
+                return _json(self, 409, {"error": "Set up an AI provider in Settings first.", "code": "no_provider"})
+            pub = rt.provider_public(pid)
+            model = str(b.get("model") or pub["model"]).strip()
+            if not pub["ready"] and not (model and (pub["keySaved"] or not pub["needsKey"])):
+                return _json(self, 409, {"error": f"{pub['name']} isn't set up yet. Add it in Settings.", "code": "no_provider"})
+            if not model:
+                return _json(self, 409, {"error": f"Choose a model for {pub['name']} in Settings.", "code": "no_model"})
+            limit, used = s.get("monthlyTokenLimit", 0), s.usage_this_month()
+            if limit and used["inputTokens"] + used["outputTokens"] >= limit:
+                return _json(self, 402, {"error": f"You've reached the monthly limit you set ({limit:,} tokens). Raise it in Settings to keep going.", "code": "limit"})
+            ms = conv["messages"]   # "Try again" after a failed reply replaces that attempt instead of repeating the question
+            if len(ms) >= 2 and ms[-1]["role"] == "assistant" and ms[-1]["status"] == "error" and not ms[-1]["content"] and ms[-2]["role"] == "user" and ms[-2]["content"] == text:
+                s.delete_messages([ms[-1]["id"], ms[-2]["id"]])
+            if not conv["messages"] and not conv["title"]:
+                s.rename(conv["id"], re.sub(r"\s+", " ", text)[:60])
+            s.add_message(conv["id"], "user", text)
+            reply = s.add_message(conv["id"], "assistant", "", "streaming", pid, model)
+            cancel, live = threading.Event(), {}
+            live["cancel"] = cancel
+            with rt.lock:
+                rt.live[reply["id"]] = live
+            out: queue.Queue = queue.Queue()
+            history = rt.history(s.conversation(conv["id"]))
+
+            def work():
+                for attempt in (1, 2):
+                    got = False
+                    try:
+                        for kind, val in providers.stream_chat(pid, rt.keys.get(pid), pub["baseUrl"], model, history,
+                                                               SYSTEM.format(today=date.today().isoformat()), s.get("maxOutputTokens", 4096) or 4096,
+                                                               on_open=lambda r: live.__setitem__("resp", r)):
+                            if cancel.is_set():
+                                return
+                            got = got or kind == "delta"
+                            out.put((kind, val))
+                        out.put(("end", None))
+                        return
+                    except LLMError as e:
+                        if cancel.is_set():
+                            return
+                        # One more try, same model, only when nothing has been shown yet and the failure looks passing.
+                        if attempt == 1 and not got and getattr(e, "status", 0) in (0, 429, 500, 502, 503, 529):
+                            out.put(("retry", None))
+                            if cancel.wait(1.5):
+                                return
+                            continue
+                        out.put(("error", str(e)))
+                        return
+                    except Exception as e:  # noqa: BLE001 - never leave the reply spinning
+                        out.put(("error", f"Something went wrong while reading the reply: {e}"[:300]))
+                        return
+
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            threading.Thread(target=work, daemon=True).start()
+            text_out, usage, status, error = "", {"input": 0, "output": 0}, "done", ""
+            try:
+                self._event("start", {"messageId": reply["id"], "provider": pid, "model": model})
+                while True:
+                    if cancel.is_set():
+                        status = "stopped"
+                        break
+                    try:
+                        kind, val = out.get(timeout=0.1)
+                    except queue.Empty:
+                        continue
+                    if kind == "delta":
+                        text_out += val
+                        self._event("delta", {"text": val})
+                    elif kind == "usage":
+                        usage = val
+                    elif kind == "retry":
+                        self._event("retry", {})
+                    elif kind == "error":
+                        status, error = "error", val
+                        break
+                    elif kind == "end":
+                        break
+            except (BrokenPipeError, ConnectionResetError):   # the window went away: stop the provider too
+                status = "stopped"
+                rt.cancel(reply["id"])
+            finally:
+                with rt.lock:
+                    rt.live.pop(reply["id"], None)
+                s.finish_message(reply["id"], text_out, status, error, usage["input"], usage["output"])
+            try:
+                self._event("done", {"messageId": reply["id"], "status": status, "error": error,
+                                     "inputTokens": usage["input"], "outputTokens": usage["output"]})
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+    return Handler
+
+
+def _ver(v: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
+
+
+def check_update(fetch=None) -> dict:
+    """Is there a newer desktop release on GitHub? Asked only when the user presses the button."""
+    try:
+        if fetch is None:
+            req = urllib.request.Request(RELEASES + "?per_page=30", headers={"User-Agent": "propelo-desktop", "Accept": "application/vnd.github+json"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                rels = json.loads(r.read().decode())
+        else:
+            rels = fetch()
+        tags = [(r["tag_name"], r.get("html_url", "")) for r in rels if str(r.get("tag_name", "")).startswith("desktop-v") and not r.get("draft") and not r.get("prerelease")]
+        if not tags:
+            return {"current": VERSION, "latest": "", "available": False, "url": "", "note": "No desktop release has been published yet."}
+        tag, url = max(tags, key=lambda t: _ver(t[0]))
+        return {"current": VERSION, "latest": tag.removeprefix("desktop-v"), "available": _ver(tag) > _ver(VERSION), "url": url, "note": ""}
+    except Exception as e:  # noqa: BLE001 - offline is normal
+        return {"current": VERSION, "latest": "", "available": False, "url": "", "note": f"Couldn't check for updates: {e}"[:200]}
+
+
+def serve(data_dir: str, token: str, port: int = 0, ui_dir: str | None = None, keys=None, announce=True, watch_stdin=False) -> tuple[ThreadingHTTPServer, Runtime]:
+    store = Store(Path(data_dir) / "propelo-desktop.db" if data_dir != ":memory:" else ":memory:")
+    rt = Runtime(store, keys if keys is not None else keystore.default_keys(), token, ui_dir)
+    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(rt))
+    srv.daemon_threads = True
+    rt.server = srv
+    if announce:
+        print("PROPELO_RUNTIME " + json.dumps({"port": srv.server_address[1], "version": VERSION, "keysPersist": rt.keys.persistent}), flush=True)
+    if watch_stdin:
+        def watch():   # the shell holds the other end; when it closes, the app is gone
+            try:
+                while sys.stdin.buffer.read(1024):
+                    pass
+            except Exception:  # noqa: BLE001
+                pass
+            os._exit(0)
+        threading.Thread(target=watch, daemon=True).start()
+    return srv, rt
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="propelo-runtime", description="Propelo Desktop's local runtime (started by the app).")
+    ap.add_argument("--data-dir", required=True)
+    ap.add_argument("--port", type=int, default=0)
+    ap.add_argument("--serve-ui", default=None, help="development only: also serve the app's pages from this folder")
+    ap.add_argument("--ephemeral-keys", action="store_true", help="development only: keep API keys in memory, not the credential store")
+    ap.add_argument("--no-stdin-watch", action="store_true", help="development only: keep running when standard input closes")
+    a = ap.parse_args(argv)
+    token = os.environ.get("PROPELO_DESKTOP_TOKEN") or ""
+    if len(token) < 24:
+        if not a.serve_ui:
+            print("PROPELO_DESKTOP_TOKEN is missing.", file=sys.stderr)
+            return 2
+        token = secrets.token_urlsafe(32)
+        print("PROPELO_DEV_TOKEN " + token, flush=True)
+    srv, rt = serve(a.data_dir, token, a.port, a.serve_ui, keystore.MemoryKeys() if a.ephemeral_keys else None, watch_stdin=not a.no_stdin_watch)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+        rt.store.close()
+    return 0

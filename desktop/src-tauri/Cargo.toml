@@ -1,0 +1,30 @@
+[package]
+name = "propelo-desktop"
+version = "0.1.0"
+description = "Propelo Desktop: your AI assistant, on your computer"
+edition = "2021"
+publish = false
+
+[lib]
+name = "propelo_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+serde_json = "1"
+# Talks only to the runtime on 127.0.0.1, so no TLS stack is built in.
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream"] }
+futures-util = "0.3"
+getrandom = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

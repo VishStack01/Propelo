@@ -1,0 +1,349 @@
+//! Propelo Desktop's shell: the windows, the tray, the global shortcut, and the only door to the local runtime.
+//!
+//! The page that shows the chat never learns the runtime's address or token. It asks the shell (`rt`, `rt_stream`),
+//! and the shell forwards the request to 127.0.0.1 with the token it made for this launch. API keys are handled by
+//! the runtime and the operating system's credential store; they do not pass through here except on their way in.
+
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpStream;
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use futures_util::StreamExt;
+use serde_json::{json, Value};
+use tauri::ipc::Channel;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::TrayIconBuilder;
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+
+const SHORTCUT: &str = "CmdOrCtrl+Shift+Space";
+
+struct Rt {
+    token: String,
+    port: Mutex<Option<u16>>,
+    child: Mutex<Option<Child>>,
+    client: reqwest::Client,
+    started: Instant,
+    shortcut_ok: Mutex<bool>,
+}
+
+impl Rt {
+    fn base(&self) -> Result<String, String> {
+        match *self.port.lock().unwrap() {
+            Some(p) => Ok(format!("http://127.0.0.1:{p}")),
+            None => Err("starting".into()),
+        }
+    }
+}
+
+fn new_token() -> String {
+    let mut b = [0u8; 32];
+    getrandom::getrandom(&mut b).expect("the operating system's random source");
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+fn runtime_command() -> Result<Command, String> {
+    // Development only: run the runtime from source, e.g. PROPELO_RUNTIME_DEV="python3 -m propelo.desktop".
+    #[cfg(debug_assertions)]
+    if let Ok(dev) = std::env::var("PROPELO_RUNTIME_DEV") {
+        let mut parts = dev.split_whitespace();
+        let mut c = Command::new(parts.next().ok_or("PROPELO_RUNTIME_DEV is empty")?);
+        c.args(parts);
+        return Ok(c);
+    }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let name = if cfg!(windows) { "propelo-runtime.exe" } else { "propelo-runtime" };
+    let path = exe.parent().ok_or("no folder for the app")?.join(name);
+    if !path.is_file() {
+        return Err(format!("the runtime is missing from the app ({})", path.display()));
+    }
+    Ok(Command::new(path))
+}
+
+fn start_runtime(app: &AppHandle) -> Result<(), String> {
+    let state: State<Rt> = app.state();
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&data_dir).map_err(|e| e.to_string())?;
+    let mut cmd = runtime_command()?;
+    cmd.arg("--data-dir").arg(&data_dir).env("PROPELO_DESKTOP_TOKEN", &state.token)
+        // The runtime watches this pipe: when the shell goes away, for any reason, the pipe closes and it stops.
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let mut child = cmd.spawn().map_err(|e| format!("couldn't start the runtime: {e}"))?;
+    let out = child.stdout.take().ok_or("no output from the runtime")?;
+    *state.child.lock().unwrap() = Some(child);
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        for line in BufReader::new(out).lines().map_while(Result::ok) {
+            if let Some(rest) = line.strip_prefix("PROPELO_RUNTIME ") {
+                if let Ok(v) = serde_json::from_str::<Value>(rest) {
+                    if let Some(p) = v.get("port").and_then(Value::as_u64) {
+                        let state: State<Rt> = handle.state();
+                        *state.port.lock().unwrap() = Some(p as u16);
+                    }
+                }
+            }
+        }
+    });
+    Ok(())
+}
+
+fn stop_runtime(app: &AppHandle) {
+    let state: State<Rt> = app.state();
+    let port = *state.port.lock().unwrap();
+    if let Some(p) = port {
+        // Ask it to finish cleanly; a plain socket, because the async client can't be used while the app shuts down.
+        if let Ok(mut s) = TcpStream::connect_timeout(&([127, 0, 0, 1], p).into(), Duration::from_millis(400)) {
+            let _ = s.set_read_timeout(Some(Duration::from_millis(600)));
+            let req = format!("POST /v1/shutdown HTTP/1.1\r\nHost: 127.0.0.1:{p}\r\nAuthorization: Bearer {}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", state.token);
+            let _ = s.write_all(req.as_bytes());
+            let mut buf = [0u8; 256];
+            let _ = s.read(&mut buf);
+        }
+    }
+    let taken = state.child.lock().unwrap().take();
+    if let Some(mut child) = taken {
+        drop(child.stdin.take()); // closes the pipe the runtime watches
+        let deadline = Instant::now() + Duration::from_millis(1500);
+        loop {
+            match child.try_wait() {
+                Ok(Some(_)) => break,
+                Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(50)),
+                _ => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    break;
+                }
+            }
+        }
+    }
+}
+
+/// One request to the runtime. Only its /v1 API can be reached, and only with a relative path.
+#[tauri::command]
+async fn rt(state: State<'_, Rt>, method: String, path: String, body: Option<Value>) -> Result<Value, String> {
+    if !path.starts_with("/v1/") {
+        return Err("bad path".into());
+    }
+    let m = reqwest::Method::from_bytes(method.as_bytes()).map_err(|e| e.to_string())?;
+    let mut req = state.client.request(m, format!("{}{}", state.base()?, path)).bearer_auth(&state.token);
+    if let Some(b) = body {
+        req = req.json(&b);
+    }
+    let resp = req.send().await.map_err(|e| e.to_string())?;
+    let status = resp.status().as_u16();
+    let body: Value = resp.json().await.unwrap_or_else(|_| json!({}));
+    Ok(json!({ "status": status, "body": body }))
+}
+
+/// A streamed reply: each server-sent event is passed to the page as it arrives.
+#[tauri::command]
+async fn rt_stream(state: State<'_, Rt>, path: String, body: Value, on_event: Channel<Value>) -> Result<Value, String> {
+    if !path.starts_with("/v1/") {
+        return Err("bad path".into());
+    }
+    let resp = state.client.post(format!("{}{}", state.base()?, path)).bearer_auth(&state.token).json(&body)
+        .send().await.map_err(|e| e.to_string())?;
+    let status = resp.status().as_u16();
+    let is_stream = resp.headers().get("content-type").and_then(|v| v.to_str().ok()).map(|v| v.contains("event-stream")).unwrap_or(false);
+    if !is_stream {
+        let body: Value = resp.json().await.unwrap_or_else(|_| json!({}));
+        return Ok(json!({ "status": status, "body": body }));
+    }
+    let mut stream = resp.bytes_stream();
+    let mut buf: Vec<u8> = Vec::new();
+    while let Some(chunk) = stream.next().await {
+        let chunk = match chunk {
+            Ok(c) => c,
+            Err(_) => break, // the runtime closed the connection; the page marks the reply as ended early
+        };
+        buf.extend_from_slice(&chunk);
+        while let Some(pos) = buf.windows(2).position(|w| w == b"\n\n") {
+            let block: Vec<u8> = buf.drain(..pos + 2).collect();
+            let text = String::from_utf8_lossy(&block);
+            let (mut event, mut data) = (None, None);
+            for line in text.lines() {
+                if let Some(v) = line.strip_prefix("event: ") {
+                    event = Some(v.to_string());
+                } else if let Some(v) = line.strip_prefix("data: ") {
+                    data = serde_json::from_str::<Value>(v).ok();
+                }
+            }
+            if let (Some(e), Some(d)) = (event, data) {
+                let _ = on_event.send(json!({ "event": e, "data": d }));
+            }
+        }
+    }
+    Ok(json!({ "status": 200, "body": {} }))
+}
+
+#[tauri::command]
+fn app_info(app: AppHandle, state: State<'_, Rt>) -> Value {
+    json!({
+        "version": app.package_info().version.to_string(),
+        "shortcut": if cfg!(target_os = "macos") { "Command+Shift+Space" } else { "Ctrl+Shift+Space" },
+        "shortcutOk": *state.shortcut_ok.lock().unwrap(),
+        "platform": std::env::consts::OS,
+        // Set only by the build check, which points the page at a stand-in provider for one test chat.
+        "smokeUpstream": std::env::var("PROPELO_SMOKE_UPSTREAM").ok(),
+    })
+}
+
+#[tauri::command]
+fn open_main(app: AppHandle, conversation: Option<String>) {
+    if let Some(q) = app.get_webview_window("quick") {
+        let _ = q.hide();
+    }
+    show_main(&app);
+    if let Some(id) = conversation {
+        let _ = app.emit_to("main", "open-conversation", id);
+    }
+}
+
+#[tauri::command]
+fn hide_quick(app: AppHandle) {
+    if let Some(q) = app.get_webview_window("quick") {
+        let _ = q.hide();
+    }
+}
+
+/// Exports go to the Downloads folder, under a name that can't leave it and never overwrites a file.
+#[tauri::command]
+fn save_text(app: AppHandle, name: String, text: String) -> Result<String, String> {
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    let clean: String = name.chars().filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_' | '.')).collect();
+    let clean = clean.trim_matches(|c| c == '.' || c == ' ').to_string();
+    let clean = if clean.is_empty() { "propelo-export.txt".to_string() } else { clean };
+    let (stem, ext) = match clean.rsplit_once('.') {
+        Some((s, e)) if !s.is_empty() => (s.to_string(), format!(".{e}")),
+        _ => (clean.clone(), String::new()),
+    };
+    let mut path: PathBuf = dir.join(&clean);
+    let mut n = 1;
+    while path.exists() {
+        n += 1;
+        path = dir.join(format!("{stem} ({n}){ext}"));
+    }
+    std::fs::write(&path, text).map_err(|e| e.to_string())?;
+    Ok(path.display().to_string())
+}
+
+/// The page calls this once it has reached the runtime and drawn itself. The build check uses it as proof that
+/// the installed app really starts: it writes a small report when PROPELO_SMOKE_FILE names a file.
+#[tauri::command]
+fn ui_ready(state: State<'_, Rt>, quick: bool, report: Option<Value>) {
+    if quick {
+        return;
+    }
+    if let Ok(path) = std::env::var("PROPELO_SMOKE_FILE") {
+        let report = json!({
+            "ok": true,
+            "startupMs": state.started.elapsed().as_millis() as u64,
+            "shortcutOk": *state.shortcut_ok.lock().unwrap(),
+            "pid": std::process::id(),
+            "runtimePid": state.child.lock().unwrap().as_ref().map(|c| c.id()),
+            "chat": report,
+        });
+        let _ = std::fs::write(path, report.to_string());
+    }
+}
+
+fn show_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
+
+fn toggle_quick(app: &AppHandle) {
+    if let Some(q) = app.get_webview_window("quick") {
+        if q.is_visible().unwrap_or(false) {
+            let _ = q.hide();
+        } else {
+            let _ = q.center();
+            let _ = q.show();
+            let _ = q.set_focus();
+            let _ = q.emit("quick-shown", ());
+        }
+        return;
+    }
+    let built = WebviewWindowBuilder::new(app, "quick", WebviewUrl::App("index.html?quick=1".into()))
+        .title("Ask Propelo").inner_size(640.0, 340.0).resizable(false).decorations(false)
+        .always_on_top(true).skip_taskbar(true).center().build();
+    if let Ok(q) = built {
+        let _ = q.set_focus();
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let state = Rt {
+        token: new_token(),
+        port: Mutex::new(None),
+        child: Mutex::new(None),
+        client: reqwest::Client::builder().no_proxy().connect_timeout(Duration::from_secs(5)).build().expect("http client"),
+        started: Instant::now(),
+        shortcut_ok: Mutex::new(false),
+    };
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        toggle_quick(app);
+                    }
+                })
+                .build(),
+        )
+        .manage(state)
+        .invoke_handler(tauri::generate_handler![rt, rt_stream, app_info, open_main, hide_quick, save_text, ui_ready])
+        .setup(|app| {
+            let handle = app.handle().clone();
+            if let Err(e) = start_runtime(&handle) {
+                eprintln!("Propelo: {e}");
+            }
+            // Another app may already own the shortcut. That is reported in Settings, not treated as a failure.
+            let ok = app.global_shortcut().register(SHORTCUT).is_ok();
+            *app.state::<Rt>().shortcut_ok.lock().unwrap() = ok;
+
+            let open = MenuItem::with_id(app, "open", "Open Propelo", true, None::<&str>)?;
+            let quick = MenuItem::with_id(app, "quick", "Quick question", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit Propelo", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open, &quick, &quit])?;
+            let mut tray = TrayIconBuilder::with_id("propelo").tooltip("Propelo").menu(&menu).on_menu_event(|app, e| match e.id().as_ref() {
+                "open" => show_main(app),
+                "quick" => toggle_quick(app),
+                "quit" => app.exit(0),
+                _ => {}
+            });
+            if let Some(icon) = app.default_window_icon() {
+                tray = tray.icon(icon.clone());
+            }
+            let _ = tray.build(app); // a desktop without a tray still gets the window and the shortcut
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Closing the main window quits Propelo and its runtime. Nothing keeps running out of sight.
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { .. } = event {
+                    window.app_handle().exit(0);
+                }
+            }
+        })
+        .build(tauri::generate_context!())
+        .expect("Propelo could not start");
+    app.run(|app, event| {
+        if let RunEvent::Exit = event {
+            stop_runtime(app);
+        }
+    });
+}

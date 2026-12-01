@@ -1,0 +1,153 @@
+"""Propelo Desktop's window, driven in a real browser against the real local runtime and a stand-in AI provider.
+
+This covers the first-run path a new user takes: no provider → set one up → chat → stop → restart → still there.
+It runs the same pages the desktop shell shows; the shell itself (shortcut, tray, installer) is checked by the
+`desktop` workflow on macOS and Windows.
+"""
+
+import threading
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+sync_api = pytest.importorskip("playwright.sync_api")
+
+from test_desktop_runtime import TOKEN, Upstream
+
+from propelo.desktop import keys as keystore
+from propelo.desktop import runtime
+
+UI = Path(__file__).resolve().parent.parent / "desktop" / "ui"
+
+
+@pytest.fixture()
+def app(tmp_path):
+    Upstream.fail_first, Upstream.slow, Upstream.seen = 0, 0.0, []
+    up = ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
+    threading.Thread(target=up.serve_forever, daemon=True).start()
+    keys = keystore.MemoryKeys()
+
+    def start():
+        srv, rt = runtime.serve(str(tmp_path), TOKEN, ui_dir=str(UI), keys=keys, announce=False)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        return srv, rt
+    srv, rt = start()
+    try:
+        with sync_api.sync_playwright() as pw:
+            try:
+                browser = pw.chromium.launch()
+            except Exception as e:  # noqa: BLE001
+                pytest.skip(f"no browser to run the window in: {e}")
+            box = {"srv": srv, "rt": rt, "start": start, "browser": browser, "upstream": f"http://127.0.0.1:{up.server_address[1]}"}
+            yield box
+            browser.close()
+    finally:
+        box_srv = locals().get("box", {}).get("srv", srv)
+        box_srv.shutdown()
+        up.shutdown()
+
+
+def _open(app, **ctx):
+    page = app["browser"].new_context(**ctx).new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    # The browser logs every refused request; the refusals this test causes on purpose (wrong key, limit) aren't script errors.
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
+    page.goto(f"http://127.0.0.1:{app['srv'].server_address[1]}/index.html#token={TOKEN}")
+    page.wait_for_selector("#app:not([hidden])")
+    return page, errors
+
+
+def test_first_run_to_first_answer_then_stop_and_restart(app):
+    page, errors = _open(app)
+    # Nothing is set up: the app says so and the message box is off, rather than failing on send.
+    assert "Connect an AI provider to start" in page.inner_text("#thread") and page.is_disabled("#composer")
+    page.click("#welcome-setup")
+    assert page.is_visible("#view-settings") and "Not built yet" in page.inner_text("#view-settings")
+    # A wrong key is reported in plain words and nothing is marked ready.
+    page.fill("#b-anthropic", app["upstream"])
+    page.fill("#k-anthropic", "wrong-key-9999")
+    page.click('[data-save="anthropic"]')
+    page.wait_for_selector('[data-msg="anthropic"].err')
+    assert "Check your API key" in page.inner_text('[data-msg="anthropic"]')
+    page.fill("#k-anthropic", "good-key-1234")
+    page.click('[data-save="anthropic"]')
+    page.wait_for_selector('[data-msg="anthropic"].ok')
+    card = page.inner_text('[data-prov="anthropic"]')
+    assert "Ready" in card and "ends …1234" in card and "good-key-1234" not in page.content()
+    assert page.input_value("#k-anthropic") == ""                                    # the key isn't echoed back
+    page.select_option("#m-anthropic", "model-b")
+    page.click('[data-save="anthropic"]')
+    page.wait_for_selector('[data-msg="anthropic"].ok')
+    # Chat: the reply streams in and shows its model and token counts.
+    page.click("#close-settings")
+    page.fill("#composer", "Say hello")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".msg.assistant .meta >> text=tokens in")
+    assert page.inner_text(".msg.assistant p") == "Hello there"
+    assert "model-b" in page.inner_text(".msg.assistant .meta") and "11 tokens in, 2 out" in page.inner_text(".msg.assistant .meta")
+    assert page.inner_text("#chat-title") == "Say hello" and page.inner_text("#chats") == "Say hello"
+    assert Upstream.seen[-1][1]["model"] == "model-b"
+    # Stop: the reply ends at once, keeps what arrived, and is labelled.
+    Upstream.slow = 1.2
+    page.fill("#composer", "A long one")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".tag.writing")
+    assert page.is_visible("#stop") and not page.is_visible("#send")
+    page.click("#stop")
+    page.wait_for_selector(".tag.stopped")
+    assert page.inner_text(".msg.assistant:last-child p") == "Hello" and page.inner_text("#status") == "Stopped."
+    Upstream.slow = 0.0
+    # A provider failure is shown on the reply with a way to try again, and trying again doesn't repeat the question.
+    Upstream.fail_first = 5
+    page.fill("#composer", "Will fail")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".tag.failed")
+    assert "HTTP 503" in page.inner_text(".msg.assistant.error")
+    Upstream.fail_first = 0
+    page.click("[data-retry]")
+    page.wait_for_selector(".msg.assistant:last-child .meta >> text=tokens in")
+    assert page.locator(".msg.user", has_text="Will fail").count() == 1
+    # Usage is counted, and the limit the user sets is kept.
+    page.keyboard.press("Control+,")
+    page.wait_for_selector("#usage:has-text('22 tokens sent')")                      # two finished replies, 11 in each
+    page.fill("#limit", "10")
+    page.click("#limit-form button")
+    page.click("#close-settings")
+    page.fill("#composer", "Over the limit")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#notice.bad")
+    assert "monthly limit you set" in page.inner_text("#notice") and page.input_value("#composer") == "Over the limit"
+    assert errors == [], errors
+    # Close and reopen the app: the chat and the saved key are still there.
+    page.context.close()
+    app["srv"].shutdown()
+    app["rt"].store.close()
+    app["srv"], app["rt"] = app["start"]()
+    page, errors = _open(app)
+    assert page.inner_text("#chats") == "Say hello"
+    page.click("[data-conv]")
+    page.wait_for_selector(".msg.assistant")
+    assert page.locator(".msg").count() == 6 and not page.is_disabled("#composer")
+    # Delete the chat, with a confirmation.
+    page.click("#chat-delete")
+    assert "can't be brought back" in page.inner_text("#dialog")
+    page.click("#dialog-ok")
+    page.wait_for_selector("#chats >> text=Your chats will appear here")
+    assert errors == [], errors
+
+
+def test_dark_theme_narrow_window_and_keyboard_only(app):
+    page, errors = _open(app, color_scheme="dark", viewport={"width": 420, "height": 700})
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(19, 18, 16)"
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.keyboard.press("Tab")                                                       # the skip link is first
+    assert page.evaluate("document.activeElement.className") == "skip"
+    page.keyboard.press("Control+,")
+    page.wait_for_selector("#providers .prov")
+    assert page.evaluate("[...document.querySelectorAll('input,select,textarea')].filter(e => !e.labels.length && !e.getAttribute('aria-label')).map(e => e.id)") == []
+    page.select_option("#theme", "light")
+    page.wait_for_function("document.documentElement.dataset.theme === 'light'")
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(250, 243, 230)"
+    assert errors == [], errors
