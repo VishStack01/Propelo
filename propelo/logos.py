@@ -29,6 +29,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Iterable
 
+from . import pkgdata
+
 UA = "Mozilla/5.0 (compatible; PropeloLogos/1.0; +https://propelo.in)"
 REFRESH_DAYS = 30
 RETRY_DAYS = 14
@@ -127,7 +129,6 @@ def _slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", (s or "").lower()).strip("-")[:80]
 
 
-_KNOWN_FILE = Path(__file__).resolve().parent / "data" / "company_domains.json"
 _known_cache: dict[str, str] | None = None
 
 
@@ -141,7 +142,7 @@ def known_domain(company: str) -> str:
     """The company's website from the checked list, or ''."""
     global _known_cache
     if _known_cache is None:
-        raw = json.loads(_KNOWN_FILE.read_text(encoding="utf-8")).get("domains", {}) if _KNOWN_FILE.exists() else {}
+        raw = pkgdata.load("company_domains.json").get("domains", {}) if pkgdata.exists("company_domains.json") else {}
         _known_cache = {_key(k): v.lower() for k, v in raw.items()}
     return _known_cache.get(_key(company), "")
 

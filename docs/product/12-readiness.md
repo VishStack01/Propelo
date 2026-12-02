@@ -1,5 +1,41 @@
 # 12 · Launch readiness
 
+## Ready for real users? 2 December 2026
+
+**Not yet. The code is ready; the service a user would reach is switched off.** Nothing below can be fixed from
+the repository: each item needs the owner's accounts.
+
+Checked today:
+
+| What | Result | How it was checked |
+| --- | --- | --- |
+| Website, propelo.org | Up. 101,965 open roles from 9,952 companies on the board | Opened in a browser |
+| App, app.propelo.org | **Down.** The page does not load; the Render address answers "Not Found" on `/api/health` | Opened in a browser |
+| Hourly scan | Publishes the feed, but every one of the last 100 runs ended as "failed" because of one broken packaging step. Fixed in this change (R-064) | GitHub Actions history and log |
+| Tests | Pass on SQLite and PostgreSQL | CI |
+
+Before the first real user, in this order:
+
+| # | Owner action | Why a user cannot do without it | Register |
+| --- | --- | --- | --- |
+| 1 | Bring the service back on Render's **paid** blueprint (`render.yaml`), with database backups. The free setup sleeps, and its free database is deleted 30 days after it is created, which may be what happened | There is no app to sign in to | R-001, R-002 |
+| 2 | Set a working `SMTP_URL` (the Resend key was invalid at the last check) and confirm a sign-up email arrives | Nobody can confirm their email, so nobody can sign in | R-003 |
+| 3 | Set `PROPELO_LLM` and the provider key, with a spending limit at the provider | Tailoring, fit scores, interview prep and the copilot do nothing without it | R-061 |
+| 4 | Create the Dodo products (Pro, Ultra, both passes, the guarantee) and the webhook; buy one pass with a real card and refund it | Nobody can pay | R-005 |
+| 5 | Sign in as admin, turn on two-step sign-in, keep the recovery codes and a copy of `SECRETS_KEY` | Losing `SECRETS_KEY` loses every member's saved AI key | R-006, R-007 |
+| 6 | Add an uptime check on `/api/health` and set `SENTRY_DSN` | The app was down for at least a week before anyone was told | R-002, R-035 |
+| 7 | Publish the extension to the Chrome Web Store, or tell the first students how to load it by hand | Autofill is a core feature and cannot be installed from a store today | R-029 |
+| 8 | Have the terms, the refund rule and the guarantee read by a lawyer before charging for the guarantee | Money and promises | R-040 |
+
+Items 1 and 2 are enough to let five students in for free and watch them. Items 3 and 4 are needed before
+anyone pays.
+
+Then the part no setting can do: the first five students ([docs/prd.md](../prd.md), "Success metrics").
+
+---
+
+The assessment below is the audit of 22 November 2026, kept as written.
+
 **Verdict (22 Nov 2026): the code is ready for free pilots with hand-picked businesses now, and for a public paid
 launch once the seven owner actions below are done.** Nothing in the code blocks launch; what blocks it is
 configuration and checks that can only be done with access to Render, DNS, Razorpay and email, which this audit

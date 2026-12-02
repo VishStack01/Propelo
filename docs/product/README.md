@@ -6,6 +6,9 @@ with the other.
 
 **Version:** 1.0 · **Last updated:** 22 Nov 2026 · **Product version:** 2.8.0 (+ unreleased audit fixes on `main`)
 
+New here? Read the four short documents first: [product requirements](../prd.md), [design system](../design.md),
+[architecture](../architecture.md) and [AGENTS.md](../../AGENTS.md). This folder is the audited detail behind them.
+
 ## Contents
 
 | # | document | what it answers |

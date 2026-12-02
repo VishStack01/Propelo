@@ -7,19 +7,18 @@ A "high" level stops auto-apply (see evaluation.apply_gate); "caution" only show
 
 from __future__ import annotations
 
-import json
 import re
 from functools import lru_cache
-from pathlib import Path
 
-RULES_FILE = Path(__file__).resolve().parent / "data" / "scam_rules.json"
+from . import pkgdata
+
 LEVELS = ("ok", "caution", "high")
 _ATS_MAIL = re.compile(r"@(greenhouse|lever|ashbyhq|workday|smartrecruiters|workable|recruitee|teamtailor|icims|jobvite)\.", re.I)
 
 
 @lru_cache(maxsize=1)
 def rules() -> list[dict]:
-    data = json.loads(RULES_FILE.read_text(encoding="utf-8"))
+    data = pkgdata.load("scam_rules.json")
     return [dict(r, rx=re.compile(r["pattern"], re.I)) for r in data["rules"]]
 
 
