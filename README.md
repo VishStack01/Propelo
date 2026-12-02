@@ -243,10 +243,18 @@ tests/               415 tests, including real browser form fills, every LLM pro
 
 ## Docs
 
+Start with these four:
+
+- [Product requirements](docs/prd.md): what it is for, who it is for, what is built
+- [Design system](docs/design.md): brand, type, components and UI rules
+- [Architecture](docs/architecture.md): the parts, the stack, the layout, how data moves
+- [AGENTS.md](AGENTS.md): rules and commands for coding agents and people
+
+Then, in depth:
+
 - [How it works, step by step](docs/how-it-works.md)
 - [The India feed: 1,400 career pages](docs/feed.md)
 - [Job platforms](docs/platforms.md)
-- [Architecture](docs/architecture.md)
 - [What makes it accurate](docs/accuracy.md)
 - [Scoring, documents, tracking and interviews](docs/features.md) (ideas from career-ops)
 - [Where the jobs come from, and the open-source projects we evaluated](docs/sources.md)
@@ -255,11 +263,9 @@ tests/               415 tests, including real browser form fills, every LLM pro
 - [Propelo Cloud (multi-user)](docs/cloud.md) and its [release checklist](docs/cloud-release-checklist.md)
 - [Build your own](docs/build-your-own.md)
 - [Launch it as a product](docs/launch.md), the [runbook](docs/runbook.md) and [how Propelo compares](docs/competitors.md)
-- [Design rules](docs/design.md)
 - [Bring your own key](https://propelo.org/docs.html#key)
 - [Responsible use](docs/responsible-use.md)
 - [Roadmap](docs/roadmap.md)
-- [AGENTS.md](AGENTS.md): instructions for Claude Code, Codex and Antigravity
 
 ## Contributing
 

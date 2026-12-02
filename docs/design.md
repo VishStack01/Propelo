@@ -1,119 +1,187 @@
-# Design rules
+# Design system
 
-These rules cover the website, the job board, the dashboard and app, the sign-in, pricing and legal pages, and the extension popup. The pass that set them followed [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
+One system for the website, the job board, the app, the sign-in, pricing and legal pages, and the extension
+popup. The values below were read from the rendered pages on 2 December 2026 (light and dark, 1280 px and
+390 px), not copied from the stylesheets, and `tests/test_foundation_docs.py` re-reads them on every test run:
+if a page drifts from this document, the suite fails.
 
-## Direction
+The first pass that set these rules followed [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky
+(CC BY 4.0).
 
-- **Product:** a job search workspace for India. It finds fresh roles on companies' own career pages, checks each one against your rules with a quote from the posting, and prepares applications from your real experience. You press Submit.
-- **Character:** honest, bright, unhurried.
-- **World:** a campus placement notice board, with printed notices, sticky notes and a highlighter.
-- **Moments:** the role card with its fit score and quoted checks, and the stage colours. On the website these are the hero card, the five principle notes and the dashboard preview. In the app they are the best-fit card and the four Home tiles.
-- **Signature:** a yellow highlighter stroke under the one phrase that matters in a headline. It draws in once, as the headline arrives.
+## Brand identity
 
-## Colour
+**What Propelo is.** A job search for international students and graduates in the United States, the United
+Kingdom, Ireland and the Netherlands. It reads employers' own career pages, shows whether the employer can
+sponsor a visa, checks each role with a quote from the posting, and prepares applications from the person's real
+experience. The person presses Submit.
 
-| Role | Light | Dark |
+**Character.** Honest, bright, unhurried.
+
+**World.** A campus notice board: printed notices, sticky notes, a strip of tape, a highlighter.
+
+**Signature.** A yellow highlighter stroke under the one phrase that matters in a headline. It draws in once, as
+the headline arrives. One phrase per heading; links get an underline, never the highlighter.
+
+**Logo.** The word `propelo` in lowercase Figtree 600 followed by a pink dot. The app icon is a lowercase `p` on
+a pink tile.
+
+**Voice.**
+
+- Plain words, short sentences, sentence case everywhere. No uppercase tracked labels, no italic emphasis.
+- No em dashes in anything a visitor reads.
+- Say what is true and no more: never "guaranteed job", never an "ATS score", never a number we did not measure.
+- A number sits in a sentence that says what it counts ("302 days left on your Graduate visa").
+- One label per intent (see UI rules). "Start free" is always "Start free".
+
+**Colour.** Cream paper, ink text, one pink accent, and pastels used only as paper for notes.
+
+| Role | Token | Light | Dark |
+|---|---|---|---|
+| Page | `--page` | `#FAF3E6` | `#141311` |
+| Card | `--paper` (site), `--panel` (app) | `#FFFCF7` | `#1C1A17` |
+| Raised panel | `--sand` (site), `--panel-2` (app) | `#F2EADC` | `#201E1B` |
+| Primary text | `--ink` | `#151515` | `#F3ECE0` |
+| Secondary text | `--text` (site), `--ink-2` (app) | `#4F4A44` | `#D2CABE` |
+| Muted text | `--muted` | `#6E675D` | `#9E978B` |
+| Hairline | `--line` | ink at 9% | cream at 9% |
+| Primary button | `--btn` / `--btn-ink` | `#151515` / `#FAF3E6` | `#F3ECE0` / `#141311` |
+| Accent | `--pink` | `#FF85BA` | `#FF85BA` |
+| Accent as text | `--pink-ink` | `#B42D6A` | `#FF9CC8` |
+| Notes | `--lav`, `--yellow`, `--orange`, `--gold` | `#BDB6FC`, `#FCF15C`, `#FF7034`, `#FCC63E` | the same |
+| Success, error (app) | `--good`, `--bad` | `#4A6118`, `#C2341D` | `#B5C77F`, `#F27A63` |
+
+- **One accent in the chrome: pink.** It marks the selection (the active tab, today's date) and the brand dot.
+- **The primary button is ink**, with cream text; reversed in dark mode.
+- **The pastels are notes, not accents.** They appear only as paper inside the product's moments (the fit score,
+  the Visa-Clock, the sponsor badge, the principle notes), with ink text and a 1.5 px ink outline.
+- **No hue gradients, glows, coloured shadows or decorative blobs.** Shadows are neutral, soft, and only on a card
+  that floats over a panel.
+
+**People.** The only illustrations are young people from [Open Peeps](https://www.openpeeps.com/) by Pablo
+Stanley (CC0), recoloured to this palette by `scripts/peeps` (`scripts/peeps/cast.json` lists every character and
+where it is used).
+
+- Where: the sign-up board, the 404 page, the app's first-run questions and its bare empty states. The marketing
+  website has none. A page gets one or two, never one per section.
+- Who: only young characters, with a range of skin tones and hair. The script refuses the grey-haired heads.
+- How: standing beside a card, sitting on its edge, or behind its lower edge. They never cover text.
+- Dark mode: a thin paper outline, like a sticker cut from the page. Decorative, so `alt=""` and `aria-hidden`.
+
+## Typography
+
+**Figtree everywhere**, weights 400, 500 and 600, loaded from Google Fonts with a system fallback
+(`system-ui, -apple-system, "Segoe UI", sans-serif`).
+
+| Element | Website | App | Sign-in pages |
+|---|---|---|---|
+| Body | 17 px, line height 1.6 | 15.5 px, line height 1.5 | 16 px |
+| h1 | 500, 40 to 70 px (64 px at 1280), tracking -0.045em | 500, 54 px at 1280, 34 px on a phone | 500, 50 px |
+| h2 | 400, 30 to 52 px (46 px at 1280), tracking -0.035em | 500, 28 px (22 px on a phone) | 600, 20 px |
+| h3 | 600, 17 px | 600 | |
+| Button | 500, 16 px (15 px small) | 500, 14.5 px (13.5 px small) | 500, 16 px |
+| Tab | | 500, 14 px | |
+
+- Headlines are weight 500 with tight tracking. Small text never gets negative tracking.
+- **Figures use tabular numbers** (`font-variant-numeric: tabular-nums` on `body`).
+- **Money is shown as the posting states it** ($, £, €). Lakhs appear only for roles in India.
+- Form fields are at least 16 px on phones, so the page does not zoom when one is tapped.
+- The resume templates (Editorial, Classic, Modern and the rest) use their own fonts, Newsreader and Hanken
+  Grotesk among them. Those belong to the person's resume, not to Propelo's interface.
+
+## Components
+
+There is no shared component file yet: each page family carries its own styles, held together by the tokens
+above and by the test that reads them back. Sizes are as rendered.
+
+| Component | Looks like | Rules |
 |---|---|---|
-| Page | `#FAF3E6` (website), `#F7F2E9` (app) | `#141311` |
-| Card | `#FFFCF7` | `#1C1A17` |
-| Raised, panels | `#F2EADC` | `#26231F` |
-| Text: primary, secondary, muted | `#151515`, `#4F4A44`, `#6E675D` | `#F3ECE0`, `#D2CABE`, `#9E978B` |
-| Hairlines | ink at 9% | ink at 9% |
+| Primary button | Ink pill, cream text, fully round. 52 px tall on the website and sign-in pages (40 px small), 42 px in the app | One per view. Press scales to 0.98. Label is a verb: "Start free", "Review batch" |
+| Light button | Transparent pill with a 1.5 px hairline ring | For the second action beside a primary button |
+| Ghost button (app) | No border, muted text | For the third action, or one inside a row |
+| Pill and chip | Fully round, 12.5 to 15 px text | Status and filters. Never more than one colour meaning per screen |
+| Card | 24 px radius. On the app: paper (`#FFFCF7`) with a one-pixel inset hairline. On the website: sand, no border | Cards in a row sit 16 px apart. No shadow unless the card floats over a panel |
+| Field | 14 px radius, 52 px tall on sign-in pages | Label above, always visible. Error text under the field, in words |
+| Tabs (app) | `role="tablist"`, 14 px text, 12 px radius; the active tab has the pink edge | Tabs are peers: switching replaces the history entry |
+| Sidebar (app) | 256 px. Five places, then Ask Propelo, Settings and the theme switch at the foot | A count beside a place only when something waits |
+| Dock (phones) | Ink bar, 62 px tall, the same five places | A dot when something waits. Each place's tabs sit in a row at the top |
+| Job card | Company, title, place, fit score, sponsor badge, the quoted checks | The title is a real button. The card itself is not clickable |
+| Fit score | Yellow note with an ink outline: "4.4 / 5 fit" | Always out of 5, always beside the checks that produced it. 4.0 is the apply line |
+| Sponsor badge | Lavender pill: "On the UK sponsor register", "Has sponsored H-1B visas" | The employer's record only. What this posting says is a separate line, quoted |
+| Quoted check | Label, the value, and the sentence from the posting in quotation marks | Every keep or skip has one |
+| Visa-Clock | A lavender note pinned with tape, tilted 1.5 degrees; the number big, the label under it | Lavender when there is time, yellow inside 90 days (30 for day limits), pink inside 30 (14) and after a date has passed |
+| Dialog | Native dialog or `role="dialog"`, with a dimmed page behind | Owns one history entry: the first back closes it |
+| Status message | `role="status"` (or `role="alert"` for errors on sign-in pages) | Says what happened and what to do next. Never a silent failure |
+| Empty state | A sentence that says how to fill it, sometimes with one illustrated person | On Today, it becomes the three steps that produce the first matches |
+| Loading | A skeleton in the shape of what is coming | No spinner on a blank page |
 
-- **One accent in the chrome: pink `#FF85BA`.** It marks the selection (the active tab, today's date, the selected list) and the brand dot. Pink used as text on cream is the darker `#B42D6A` (`#FF9CC8` in dark mode) so it passes contrast.
-- **The primary button is ink.** Black with cream text in light mode, cream with black text in dark mode.
-- **The pastels are notes, not accents:** pink `#FF85BA`, lavender `#BDB6FC`, yellow `#FCF15C`, orange `#FF7034` and gold `#FCC63E`. They only appear inside the moments above, as paper with a 1.5 px ink outline and ink text on top.
-- **No hue gradients, glows, coloured shadows or decorative blobs.** Shadows are neutral, soft and only on cards that float over a panel.
+## UI rules
 
-## Type
-
-- **Figtree everywhere**, at weights 400, 500 and 600. Headlines are 500 with tight tracking; small text never gets negative tracking.
-- **Sentence case** for every label, button and tab. No uppercase tracked labels and no italic emphasis.
-- **Figures use tabular numbers** and Indian grouping (32,776; ₹14–18 LPA).
-- The logo is the word `propelo` in Figtree 600 with a pink dot. The app icon is a lowercase `p` on a pink tile.
-
-## Shape and spacing
+**Shape and spacing**
 
 - Everything sits on a 4 px grid. Equal things share one size and one padding.
-- Buttons, chips and pills are fully round. Inputs are 12 px, rows 14 to 16 px, cards 20 to 24 px, panels 28 px.
-- Sections on the website are 128 px apart (96 on phones). Cards in a row are 16 px apart.
+- Buttons, chips and pills are fully round. Controls are 12 px, rows 14 px, cards 20 to 24 px, panels 28 px.
+- Website sections are 128 px apart (96 on phones).
 
-## Labels: one per intent
+**Labels: one per intent**
 
 | Intent | Label |
 |---|---|
 | Sign up (anywhere on the website or pricing) | Start free |
 | Open the dashboard demo | Try the demo |
-| The home tab | Home |
+| The home place | Today |
 | The list of matched roles | Fresh roles |
 | Plan, filters, account | Settings |
 | Start an application from a posting | New application |
 | Approve the day's applications | Review batch |
 
-## Motion
+**Navigation**
 
-One easing curve, `cubic-bezier(.16,1,.3,1)`, plus `cubic-bezier(.65,0,.35,1)` for the curved reveals. Nothing loops and nothing moves while you read it.
-
-- **Headlines:** letters rise into place one after another; the hero headline settles from a slight tilt. The highlighter stroke draws in after the words.
-- **Curved reveals:** the hero panel, the dashboard preview and the closing card open from the bottom with a rounded edge the first time they scroll into view.
-- **Entrances:** other blocks fade and rise 20 px, 70 ms apart. The principle notes arrive one by one, 70 ms apart; the source bars fill once; the step line under "How it works" follows the scroll.
-- **The dot grid** in the hero panel swells and takes colour near the cursor, and only draws while the cursor moves.
-- **Feedback:** a press scales to 0.98; a hover is a colour change or a lift of 2 px at most.
-- **In the app:** tabs change instantly; Home's best-fit card and tiles fade and rise once.
-- **No splash screen.** The home page opens on its content; the hero headline starts at once.
-- **Reduce Motion** shows every page at rest, with no entrances.
-
-## Navigation
-
-- **Five places.** The app has five places, each one step of a search: **Today** (Overview, Review queue), **Discover** (Fresh roles, New application, Skipped), **Pipeline** (Applications, Auto-apply, Inbox, Calendar), **Prep & outreach** (Outreach, Contacts, Writing & interviews) and **Career Brain** (Profile, Base resume, Guarantees). Ask Propelo and Settings sit at the foot of the sidebar. The sidebar opens the place you're in and shows, on each closed place, how many things wait for you there. A place reopens on the tab you last used in it.
-- **On phones** the dock has the same five places, each with a dot when something waits (the review queue, roles ready to approve, new replies, messages due). The place's tabs sit in a row at the top of the screen; Career Brain's row also has Settings and the dark mode switch.
-- **Sponsored career or part-time** is a switch in the top bar (and in the Today and Discover rows on phones) for students whose visa allows term-time work.
-- The job sheet and an application page each own one history entry. The first back (Android's back button, the browser's back, Escape) closes them instead of leaving the app.
-- Tabs are peers: switching tabs replaces the history entry, so back from any tab leaves the app.
-- Sign-in, sign-up and email confirmation are one-way doors: they navigate with `location.replace`, and a signed-in visitor who lands on them goes straight to the app.
+- The app has five places, each one step of a search: **Today** (Overview, Review queue), **Discover** (Fresh
+  roles, New application, Skipped), **Pipeline** (Applications, Auto-apply, Inbox, Calendar), **Prep & outreach**
+  (Outreach, Contacts, Writing & interviews) and **Career Brain** (Profile, Base resume, Guarantees).
+- "Sponsored career or part-time" is a switch in the top bar for students whose visa allows term-time work.
+- The job sheet and an application page each own one history entry, so the first back closes them.
+- Sign-in, sign-up and email confirmation are one-way doors: a signed-in visitor who lands on them goes straight
+  to the app.
 - On phones the website's links fold into one menu button.
 
-## States
+**States.** Every screen has a designed loading state, an empty state that says how to fill it, and inline
+errors. A background sync that fails says so ("offline", "waking up", "can't reach") and says "Connected again."
+when it recovers.
 
-Every screen has a designed loading state (a skeleton), an empty state that says how to fill it, and inline errors. On Home, the empty state turns into the three steps that produce the first matches.
+**Motion.** One easing curve, `cubic-bezier(.16,1,.3,1)`. Nothing loops and nothing moves while you read it.
 
-## The Visa-Clock
+- Headlines rise into place; the highlighter stroke draws in after the words.
+- Other blocks fade and rise 20 px, 70 ms apart, the first time they scroll into view.
+- A press scales to 0.98. A hover is a colour change or a lift of 2 px at most, and only where a mouse hovers
+  (`@media (hover:hover) and (pointer:fine)`): a tap on a phone never lifts a card.
+- In the app, tabs change instantly. There is no splash screen.
+- Reduce Motion shows every page at rest.
 
-Home's count is a note pinned to the board with a strip of tape, tilted 1.5 degrees (flat with Reduce Motion). The paper is the
-urgency: lavender when there is time, yellow inside 90 days of a date (30 for day limits such as OPT unemployment), pink inside
-30 (14) and once a date has passed. The number is big and in tabular figures; the label under it says what it counts ("unemployment
-days left of 90"), and a thin ink bar shows what is left of a fixed allowance. Beside it, in plain type: the dates, "Work today."
-and "Next." as bold run-in heads, the mode switch for students, and the sources folded away. The same paper colour marks the
-small count in the top bar.
+**Accessibility**
 
-"Hours this week" sits under it in the same language: the number big, "of 20 hours" small, a thin bar that turns yellow
-then pink, and a sentence when it matters ("1.5 hours left this week. Don't take a shift longer than that.").
+- Focus is always visible: a 2 px ink outline, offset 2 to 3 px.
+- Contrast, measured: body text on the page 7.9 to 1; muted text 5.1 to 1 on the page and 4.7 to 1 on a panel;
+  pink text 5.4 to 1; ink on every pastel at least 6.6 to 1. Dark mode: muted text 6.4 to 1. All pass 4.5 to 1.
+- Everything works from the keyboard. Buttons are buttons and links are links.
+- Light and dark follow the system setting, with a switch in the app.
+- Not yet tested with a screen reader.
 
-## People
+**No template tells**
 
-The only illustrations are young people from [Open Peeps](https://www.openpeeps.com/) by Pablo Stanley (CC0, no credit required),
-recoloured to the palette above by `scripts/peeps` (see `scripts/peeps/cast.json` for every character and where it is used).
+- No small label chips above headings, no big faded section numbers: the heading says what the section is.
+- No single giant number as a card.
+- No fake proof: no ratings, testimonials, logos of customers or user counts until they are real.
 
-- **Where:** the sign-up board, the 404 page, the app's first-run questions and its bare empty states (fresh roles, today's batch,
-  inbox, contacts, interview prep). The marketing website has none: they were taken off the home page and the scam check in
-  November 2026.
-  Not on every section: a page gets one or two.
-- **Who:** only young characters, with a range of skin tones and hair, including South Asian skin tones; never the grey-haired
-  heads or the "Old" face. The script refuses them.
-- **How they sit on the page:** standing beside a card, sitting on its edge, or behind its lower edge. They never cover text.
-- **Clothes:** pink, lavender, yellow, orange or ink, the same colours as the notes. Lines stay ink.
-- **Dark mode:** a thin paper outline around each figure, like a sticker cut out of the page, so the ink lines still read.
-- **Accessibility:** decorative, so `alt=""` and `aria-hidden`.
+**Responsive.** The app changes layout at 900 px (sidebar becomes the dock) and tightens at 640 px and 520 px;
+the website at 1080, 800 and 600 px. No page scrolls sideways at 390 px.
 
-## No template tells
+## How this is kept true, and what is not done
 
-- No small label chips above headings, no big faded section numbers, no "03.1" tags: the heading says what the section is.
-- No single giant number as a card: numbers sit in a sentence that says what they mean.
-- The yellow highlighter marks one phrase per heading. Links get an underline, not the highlighter.
-- Hover motion only where a mouse or trackpad hovers (`@media (hover:hover) and (pointer:fine)`); a tap on a phone never lifts a card.
-
-## How this was verified
-
-- **Screenshots:** light and dark themes, at 1440 px and at a 390 px phone width, with no sideways scrolling.
-- **Motion:** the home page was recorded scrolling top to bottom and checked frame by frame.
-- **Contrast:** ink text on every pastel, and pink text on cream, pass 4.5 to 1.
+- `tests/test_foundation_docs.py` opens the website, the app, the sign-in page, pricing and the legal page in a
+  browser and compares their rendered tokens with the colour table above, in light and dark.
+- `dashboard/app.html` still contains older style blocks whose values are overridden by later ones (a white and
+  black palette, Hanken Grotesk for the interface). They do nothing on screen. Removing them is tidying: register
+  item R-063.
+- Fonts come from Google Fonts. Hosting them ourselves is register item R-024.
+- A shared stylesheet for components is on the roadmap's last stage.

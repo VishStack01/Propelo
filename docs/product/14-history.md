@@ -2,6 +2,7 @@
 
 | version | date | product version | change | why |
 | --- | --- | --- | --- | --- |
+| 1.7 | 2 Dec 2026 | 2.16.2 | Four entry documents added or rewritten from the code: product requirements (`docs/prd.md`), design system, architecture, AGENTS.md, with `tests/test_foundation_docs.py` to keep them true. Readiness re-checked for real users (12). R-063 added (dead style blocks, open); R-064 added and fixed (every scan run ended as failed) | The owner asked for the product's foundations to be written down and the product made ready for real users |
 | 1.6 | 23 Nov 2026 | 2.15.0 | R-060 fixed (perk read as open worldwide); R-059 partial (sponsor sweep added, yield not yet measured) | Thin lists outside the US and India |
 | 1.5 | 23 Nov 2026 | 2.14.0 | R-055 to R-058 added and fixed (matching memory and speed, first-run questions, match quality abroad); R-059 to R-062 added, open (thin results outside the US and India, India remote rule, model key for paid plans, rupee prices abroad) | New-member walkthrough and eight profiles run against the live feed |
 | 1.4 | 23 Nov 2026 | 2.13.0 | R-053 added and fixed (one-server mode for a free host), R-054 added (limits of free hosting, open) | The owner's Render service was failing; first deploy on the free tier |
