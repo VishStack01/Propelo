@@ -4,6 +4,11 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### From competitors' reviews
+- **A notice before any renewal.** Monthly plans now email the member 3 days before each renewal with the date, the price and how to stop it; a 90-day pass emails a week before it ends, saying nothing will be charged. Each notice is sent once. A cancelled plan, a plan given by staff and a lapsed plan get none. The terms and the pricing page say so.
+- **Marketing consent is in the privacy terms**: a member's name, photo, words or results are never used to promote Propelo without written agreement.
+- `docs/competitors.md` lists the complaints in competitors' public reviews (billing, silent support, stale or irrelevant roles, invented resume content, autofill that fails quietly, wrong sponsorship labels) with links, what Propelo does about each and where that is tested, and what is still unanswered.
+
 ### Focus: the United States, the United Kingdom, Ireland and the Netherlands
 - **Dollars only for members.** The India plans (Pro ₹799, Ultra ₹1,999, with smaller AI allowances) are removed before anyone bought them. Every member pays in US dollars through Dodo Payments, which charges in their own currency. A rupee checkout or pass is refused with "Plans are priced in US dollars". Razorpay stays only for rupee payment links from consultancies and agencies in India, and for any older rupee subscription until it ends. `PRO_PRICE_INR`, `ULTRA_PRICE_INR`, `PRO_AI_CREDITS_INR`, `ULTRA_AI_CREDITS_INR`, `PASS_PRICE_INR`, `GUARANTEE_INTERVIEW_PRICE_INR`, `RAZORPAY_PLAN_PRO` and `RAZORPAY_PLAN_ULTRA` are no longer read.
 - **The Job Guarantee is retired.** It was an India-only talent-partner service paid by a fee after joining. The website, pricing page, terms, privacy notice and app no longer offer it; its tab shows only to an open case or on a server that sets `CONCIERGE=on`. The Interview Guarantee ($59, three interviews in 45 days or the money back, terms and conditions apply) is the one guarantee.

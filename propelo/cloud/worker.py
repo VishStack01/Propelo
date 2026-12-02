@@ -121,6 +121,10 @@ class Worker:
                     moved = guarantee.refresh(c, self.cfg) if self.cfg.guarantee_enabled else []
                     for to, kind, event in moved:
                         repo.enqueue(c, "send_email", dict(zip(("subject", "text"), mail.guarantee(self.cfg.public_url, kind, event)), to=to), max_attempts=6)
+                    for n in plans.notices(c):
+                        price = plans.plan_info(self.cfg, n["plan"])["priceUsd"] if n["kind"] == "renews" else ""
+                        repo.enqueue(c, "send_email", dict(zip(("subject", "text"), mail.plan_notice(self.cfg.public_url, n["kind"], n["plan"], n["end"], price)),
+                                                           to=n["email"]), max_attempts=6)
                     for pid, what in partners.reminders(c):
                         pt = partners.get(c, pid)
                         for to in partners.admin_emails(c, pid):

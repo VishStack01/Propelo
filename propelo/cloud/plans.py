@@ -40,7 +40,7 @@ import json
 import os
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Callable
 from urllib.parse import urlparse
 
@@ -613,6 +613,45 @@ def grant(c: Conn, uid: str, by: str, until: str | None, plan: str = "pro") -> N
     c.execute("DELETE FROM subscriptions WHERE user_id = ?", (uid,))
     c.execute("INSERT INTO subscriptions(user_id, plan, status, provider, current_end, granted_by, created_at, updated_at) "
               "VALUES (?, ?, 'granted', 'manual', ?, ?, ?, ?)", (uid, plan, until, by, now, now))
+
+
+RENEWAL_NOTICE_DAYS = 3   # a card is about to be charged: say so while there is still time to cancel
+PASS_NOTICE_DAYS = 7      # a pass is about to end: say so, and that nothing will be charged
+
+
+def notices(c: Conn, now: datetime | None = None) -> list[dict]:
+    """Accounts to tell that their plan is about to renew or their pass is about to end, each once per end date.
+
+    [{"email", "kind": "renews" | "pass_ends", "plan", "end"}]. A subscription that is already cancelled, a plan
+    given by staff and a plan that has lapsed get nothing: no charge is coming and nothing they chose is ending.
+    """
+    now = now or datetime.now(timezone.utc)
+    out = []
+    rows = c.all("SELECT s.*, u.email FROM subscriptions s JOIN users u ON u.id = s.user_id "
+                 "WHERE s.current_end IS NOT NULL AND s.status IN ('active', 'granted') AND u.disabled_at IS NULL")
+    for s in rows:
+        try:
+            end = datetime.fromisoformat(str(s["current_end"]).replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=timezone.utc)
+        is_pass = s["status"] == "granted" and str(s["granted_by"] or "").startswith("pass:")
+        if is_pass:
+            kind, days = "pass_ends", PASS_NOTICE_DAYS
+        elif s["status"] == "active" and s["provider"] in ("dodo", "razorpay") and not s["cancel_at_period_end"]:
+            kind, days = "renews", RENEWAL_NOTICE_DAYS
+        else:
+            continue
+        if not (now < end <= now + timedelta(days=days)):
+            continue
+        tag = f"{kind}:{s['current_end']}"
+        seen = (s["reminded"] or "").split("|")
+        if tag in seen:
+            continue
+        c.execute("UPDATE subscriptions SET reminded = ? WHERE user_id = ?", ("|".join(seen + [tag]).strip("|")[-400:], s["user_id"]))
+        out.append({"email": s["email"], "kind": kind, "plan": s["plan"], "end": s["current_end"]})
+    return out
 
 
 def billing_view(c: Conn, cfg: Config, user: dict, settings: dict | None = None) -> dict:
