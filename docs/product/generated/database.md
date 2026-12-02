@@ -58,7 +58,7 @@ Generated from `propelo/cloud/migrations/*.sql`. Do not edit by hand.
 
 ## subscriptions
 
-`user_id`, `plan`, `status`, `provider`, `provider_sub_id`, `current_end`, `cancel_at_period_end`, `last_event_at`, `granted_by`, `created_at`, `updated_at`, `currency (0003_ultra)`, `provider_customer_id (0003_ultra)`, `pending_plan (0003_ultra)`, `pending_provider (0003_ultra)`, `pending_sub_id (0003_ultra)`
+`user_id`, `plan`, `status`, `provider`, `provider_sub_id`, `current_end`, `cancel_at_period_end`, `last_event_at`, `granted_by`, `created_at`, `updated_at`, `currency (0003_ultra)`, `provider_customer_id (0003_ultra)`, `pending_plan (0003_ultra)`, `pending_provider (0003_ultra)`, `pending_sub_id (0003_ultra)`, `reminded (0017_plan_notices)`
 
 ## billing_events
 
