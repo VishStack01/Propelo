@@ -36,9 +36,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url || steps.deploy_again.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -55,7 +55,7 @@ jobs:
           ls -la feed
 
       - name: Restore company logos
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .logo-cache
           key: logos-${{ github.run_id }}
@@ -73,9 +73,9 @@ jobs:
           propelo site --feed feed --out site --demo dashboard/index.html --website website --base-url "$base" --logos .logo-cache
           ls site
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
@@ -84,7 +84,7 @@ jobs:
       - run: sleep 15
 
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         continue-on-error: true
 
       - if: steps.deploy.outcome == 'failure'
@@ -92,4 +92,4 @@ jobs:
 
       - id: deploy_again
         if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
