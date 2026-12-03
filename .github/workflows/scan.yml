@@ -41,12 +41,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url || steps.deploy_again.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Note the start time
         run: echo "SCAN_T0=$(date +%s)" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -212,7 +212,7 @@ jobs:
 
       - name: Restore company logos
         if: always()
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .logo-cache
           key: logos-${{ github.run_id }}
@@ -233,10 +233,10 @@ jobs:
           [ -n "$base" ] || base="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
           propelo site --feed feed --out site --demo dashboard/index.html --base-url "$base" --logos .logo-cache
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         if: always()
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: always()
         with:
           path: site
@@ -247,7 +247,7 @@ jobs:
 
       - id: deploy
         if: always()
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         continue-on-error: true
 
       - if: always() && steps.deploy.outcome == 'failure'
@@ -255,7 +255,7 @@ jobs:
 
       - id: deploy_again
         if: always() && steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         continue-on-error: true
 
       - name: Start the next scan
