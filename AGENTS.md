@@ -59,6 +59,21 @@ Then:
 | Coach (prep, practice, debrief, red flags, offers, negotiation) | `coach` + `propelo salary-gap` | strong reasoning model |
 | Analyst | `weekly-review` | any |
 
+**Design skills (other people's work, not committed).** `skills-lock.json` pins seven design skills at a
+commit each; `npx skills install` puts them back into `.claude/skills/`. Use them when you change a screen:
+
+| Skill | Use it for |
+|---|---|
+| `impeccable` | Reviewing and tightening a screen. Its `reference/quieter.md` and `reference/distill.md` are the old `quieter` and `distill` skills |
+| `apple-design` | Anything dragged, swiped or animated (the swipe deck follows it) |
+| `web-design-guidelines` | A last check of a changed screen against the Web Interface Guidelines |
+| `frontend-design` | Choosing a direction for a new page |
+| `canvas-design` | Posters and other still images |
+| `app-icon-gen` | The app icon: layered SVG and PNG from the brand's own letter, with a verifier. The three options it made are in `design/app-icon/` |
+| `shadcn` | Not used: the product has no React. Kept only because the owner asked for it |
+
+The product's own rules in `docs/design.md` win over anything a design skill suggests.
+
 ## General rules
 
 These are hard rules. A change that breaks one is wrong even if every test passes.

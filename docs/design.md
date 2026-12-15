@@ -44,17 +44,22 @@ a pink tile.
 | Secondary text | `--text` (site), `--ink-2` (app) | `#4F4A44` | `#D2CABE` |
 | Muted text | `--muted` | `#6E675D` | `#9E978B` |
 | Hairline | `--line` | ink at 9% | cream at 9% |
-| Primary button | `--btn` / `--btn-ink` | `#151515` / `#FAF3E6` | `#F3ECE0` / `#141311` |
+| Ink fill (the dock, a selected chip, the selected side of a switch) | `--btn` / `--btn-ink` | `#151515` / `#FAF3E6` | `#F3ECE0` / `#141311` |
+| Glossy main button | `--gel-top`, `--gel-mid`, `--gel-low`, `--gel-edge` | `#FFD6E8`, `#FF8FC0`, `#FFB9D8`, `#B42D6A` | the same |
 | Accent | `--pink` | `#FF85BA` | `#FF85BA` |
 | Accent as text | `--pink-ink` | `#B42D6A` | `#FF9CC8` |
 | Notes | `--lav`, `--yellow`, `--orange`, `--gold` | `#BDB6FC`, `#FCF15C`, `#FF7034`, `#FCC63E` | the same |
 | Success, error (app) | `--good`, `--bad` | `#4A6118`, `#C2341D` | `#B5C77F`, `#F27A63` |
 
 - **One accent in the chrome: pink.** It marks the selection (the active tab, today's date) and the brand dot.
-- **The primary button is ink**, with cream text; reversed in dark mode.
+- **The main button is glossy pink with ink text**, the same in light and dark. Every other button is the same
+  shape in paper (a warm grey in dark mode). Both come from one file, `scripts/gel.css`, copied into each page
+  family by `scripts/sync_gel.py`.
 - **The pastels are notes, not accents.** They appear only as paper inside the product's moments (the fit score,
   the Visa-Clock, the sponsor badge, the principle notes), with ink text and a 1.5 px ink outline.
-- **No hue gradients, glows, coloured shadows or decorative blobs.** Shadows are neutral, soft, and only on a card
+- **No hue gradients, glows, coloured shadows or decorative blobs, with one exception: buttons.** A button is
+  the only glossy thing on a page: a lighter cap across its top half, a one-pixel edge and a short drop shadow in
+  its own colour. Cards, panels, notes and pages stay flat. Other shadows are neutral, soft, and only on a card
   that floats over a panel.
 
 **People.** The only illustrations are young people from [Open Peeps](https://www.openpeeps.com/) by Pablo
@@ -95,8 +100,8 @@ above and by the test that reads them back. Sizes are as rendered.
 
 | Component | Looks like | Rules |
 |---|---|---|
-| Primary button | Ink pill, cream text, fully round. 52 px tall on the website and sign-in pages (40 px small), 42 px in the app | One per view. Press scales to 0.98. Label is a verb: "Start free", "Review batch" |
-| Light button | Transparent pill with a 1.5 px hairline ring | For the second action beside a primary button |
+| Main button | Glossy pink pill, ink text, fully round. 52 px tall on the website and sign-in pages (40 px small), 42 px in the app | One per view. Press scales to 0.97 and loses its shine. Label is a verb: "Start free", "Review batch". Goes flat with a 2 px edge when the reader asks for more contrast |
+| Second button | The same pill in glossy paper (warm grey in dark mode) | For the second action beside a main button |
 | Ghost button (app) | No border, muted text | For the third action, or one inside a row |
 | Pill and chip | Fully round, 12.5 to 15 px text | Status and filters. Never more than one colour meaning per screen |
 | Card | 24 px radius. On the app: paper (`#FFFCF7`) with a one-pixel inset hairline. On the website: sand, no border | Cards in a row sit 16 px apart. No shadow unless the card floats over a panel |
@@ -105,6 +110,7 @@ above and by the test that reads them back. Sizes are as rendered.
 | Sidebar (app) | 256 px. Five places, then Ask Propelo, Settings and the theme switch at the foot | A count beside a place only when something waits |
 | Dock (phones) | Ink bar, 62 px tall, the same five places | A dot when something waits. Each place's tabs sit in a row at the top |
 | Job card | Company, title, place, fit score, sponsor badge, the quoted checks | The title is a real button. The card itself is not clickable |
+| Swipe card (Fresh roles, "Swipe" view) | One role at a time on a 24 px card with a 1.5 px ink outline: company, title, place, pay, the sponsor record and what the posting says; the next card waits behind it | Right saves, left is "Not for me". It never applies. Three buttons and the arrow keys do everything a drag does, and the last action can be undone. The card follows the finger exactly, tilts a little, and springs back under the threshold; with reduced motion it fades instead |
 | Fit score | Yellow note with an ink outline: "4.4 / 5 fit" | Always out of 5, always beside the checks that produced it. 4.0 is the apply line |
 | Sponsor badge | Lavender pill: "On the UK sponsor register", "Has sponsored H-1B visas" | The employer's record only. What this posting says is a separate line, quoted |
 | Quoted check | Label, the value, and the sentence from the posting in quotation marks | Every keep or skip has one |

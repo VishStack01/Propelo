@@ -1385,6 +1385,81 @@ input:focus,select:focus,textarea:focus{border-color:color-mix(in srgb,var(--ink
   .dock button[aria-current="true"]::after{display:none}
   .dock .dot{top:9px}
 }
+/* ---------- Fresh roles, one at a time (the swipe deck) ---------- */
+.fhead{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 20px;flex-wrap:wrap}
+.fhead > div:first-child{min-width:0;flex:1 1 320px}
+.fview button{min-height:36px;padding-inline:16px}
+.fview button[aria-pressed="true"]{background:var(--ink);color:var(--page);box-shadow:none}
+#p-today.swiping .hero,#p-today.swiping #sources{display:none}
+#p-today.swiping .fresh-chips + .fresh-chips{margin-top:8px}
+.swipe{display:grid;justify-items:center;gap:16px;padding:6px 0 4px;border-radius:var(--r-xl);outline-offset:6px}
+.swcount{margin:0;font-size:14px}
+.swstack{position:relative;width:min(480px,100%)}
+.swcard{position:relative;z-index:1;background:var(--panel);border-radius:var(--r-xl);box-shadow:inset 0 0 0 1.5px var(--ink),0 22px 36px -26px rgba(21,21,21,.5);padding:22px 22px 18px;display:grid;gap:12px;align-content:start;min-height:380px;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
+.swcard h3{font-size:22px;line-height:1.2}
+.swcard .jtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.swcard.dragging{cursor:grabbing}
+.swcard.next{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:.92;transform:translateY(calc(14px * (1 - var(--swn,0)))) scale(calc(.95 + .05 * var(--swn,0)))}
+.swfacts{display:grid;gap:8px}
+.swfact{background:var(--panel-2);border-radius:var(--r-md);padding:10px 12px;font-size:14px;display:grid;gap:2px}
+.swfact b{font-weight:600}
+.swfact span{color:var(--ink-2)}
+.swfact blockquote{margin:4px 0 0;padding-left:10px;border-left:2px solid var(--line-2,rgba(21,21,21,.16));color:var(--ink-2)}
+.swmore{justify-self:start;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.swstamp{position:absolute;top:16px;z-index:2;padding:6px 12px;border-radius:10px;font-size:15px;font-weight:600;color:#151515;box-shadow:inset 0 0 0 1.5px #151515;pointer-events:none;opacity:0}
+.swstamp.save{left:16px;background:var(--lav);transform:rotate(-7deg);opacity:clamp(0,var(--sw,0),1)}
+.swstamp.pass{right:16px;background:var(--yellow);transform:rotate(7deg);opacity:clamp(0,calc(var(--sw,0) * -1),1)}
+.swact{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.swact .btn:not(.ghost){min-width:156px;min-height:52px;font-size:16px}
+.swact .btn svg{width:18px;height:18px}
+.swhint{margin:0;font-size:13.5px;text-align:center;max-width:52ch}
+.swwhy{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;font-size:14px;color:var(--ink-2);max-width:640px;text-align:center}
+.swwhy > span,.swwhy > small{flex:1 1 100%}
+.swwhy > small{color:var(--muted);font-size:13px}
+.swdone{width:min(480px,100%);text-align:center;display:grid;gap:10px;justify-items:center}
+.swghost{position:fixed;z-index:60;margin:0;pointer-events:none;will-change:transform,opacity}
+@media (max-width:900px){.swact{flex-wrap:nowrap;gap:8px;position:sticky;z-index:6;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:100%;padding:10px 0 6px;background:linear-gradient(180deg,transparent,var(--page) 34%)}#p-today.swiping .fresh-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}#p-today.swiping .fresh-chips .fchip{flex:none}}
+@media (max-width:640px){.swcard{padding:18px 16px 16px;min-height:340px}.swcard h3{font-size:20px}.swact .btn:not(.ghost){flex:1 1 0;min-width:0;padding-inline:12px}.swact .btn.ghost{flex:none}}
+@media (prefers-reduced-motion:reduce){.swstamp{transform:none}}
+/* gel:start (from scripts/gel.css by scripts/sync_gel.py; do not edit here) */
+.btn.solid,.btn:not(.solid):not(.ghost){
+  border:1px solid var(--gel-edge) !important;border-radius:999px;color:var(--gel-ink) !important;opacity:1;
+  background:radial-gradient(130% 78% at 50% -12%,var(--gel-shine) 0 47%,transparent 48%),
+             linear-gradient(180deg,var(--gel-top) 0%,var(--gel-mid) 50%,var(--gel-low) 100%) !important;
+  box-shadow:inset 0 1px 0 var(--gel-rim),inset 0 -7px 10px -7px var(--gel-glow),0 1px 1px rgba(21,21,21,.16),0 9px 16px -11px var(--gel-drop) !important;
+  text-shadow:0 1px 0 var(--gel-lift);
+  transition:transform 100ms ease-out,filter 150ms ease-out;
+}
+.btn.solid{
+  --gel-top:#FFD6E8;--gel-mid:#FF8FC0;--gel-low:#FFB9D8;--gel-edge:#B42D6A;--gel-ink:#151515;
+  --gel-shine:rgba(255,255,255,.5);--gel-rim:rgba(255,255,255,.9);--gel-glow:rgba(255,255,255,.65);
+  --gel-drop:rgba(180,45,106,.75);--gel-lift:rgba(255,255,255,.55);
+}
+.btn:not(.solid):not(.ghost){
+  --gel-top:#FFFFFF;--gel-mid:#F2EADC;--gel-low:#FBF7EE;--gel-edge:rgba(21,21,21,.32);--gel-ink:#151515;
+  --gel-shine:rgba(255,255,255,.75);--gel-rim:#FFFFFF;--gel-glow:rgba(255,255,255,.7);
+  --gel-drop:rgba(21,21,21,.4);--gel-lift:rgba(255,255,255,.8);
+}
+@supports (color:light-dark(#000,#fff)){
+  .btn:not(.solid):not(.ghost){
+    --gel-top:light-dark(#FFFFFF,#4B463F);--gel-mid:light-dark(#F2EADC,#2B2824);--gel-low:light-dark(#FBF7EE,#3A3530);
+    --gel-edge:light-dark(rgba(21,21,21,.32),rgba(243,236,224,.3));--gel-ink:light-dark(#151515,#F3ECE0);
+    --gel-shine:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.09));--gel-rim:light-dark(#FFFFFF,rgba(255,255,255,.3));
+    --gel-glow:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.07));--gel-drop:light-dark(rgba(21,21,21,.4),rgba(0,0,0,.85));
+    --gel-lift:light-dark(rgba(255,255,255,.8),rgba(0,0,0,.45));
+  }
+}
+.btn.solid:hover,.btn:not(.solid):not(.ghost):hover{filter:brightness(1.04) saturate(1.06);opacity:1 !important}
+.btn.solid:active,.btn:not(.solid):not(.ghost):active{
+  transform:scale(.97);filter:brightness(.96);
+  box-shadow:inset 0 2px 5px rgba(21,21,21,.24),inset 0 -7px 10px -7px var(--gel-glow),0 1px 1px rgba(21,21,21,.1) !important;
+}
+.btn.solid:disabled,.btn:not(.solid):not(.ghost):disabled,.btn.solid[aria-disabled="true"],.btn:not(.solid):not(.ghost)[aria-disabled="true"]{filter:grayscale(.7);opacity:.55 !important;transform:none}
+@media (prefers-contrast:more){
+  .btn.solid,.btn:not(.solid):not(.ghost){background:var(--gel-mid) !important;box-shadow:none !important;border-width:2px !important;text-shadow:none}
+}
+@media (prefers-reduced-motion:reduce){.btn.solid,.btn:not(.solid):not(.ghost){transition:none}.btn.solid:active,.btn:not(.solid):not(.ghost):active{transform:none}}
+/* gel:end */
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1474,6 +1549,7 @@ input:focus,select:focus,textarea:focus{border-color:color-mix(in srgb,var(--ink
     <div class="sources" id="sources" aria-label="Where the search looks"><span>Searching</span><span>company career pages</span></div>
     <!-- The roles first: this tab is where people come to see them. The pipeline summary follows. -->
     <div class="section" id="fresh-sec"></div>
+    <p class="sr-only" id="sw-live" role="status" aria-live="polite"></p>
     <div class="section" id="batch-sec"></div>
     <div class="section" id="auto-sec"></div>
     <div class="tiers" id="tiers"></div>
@@ -1752,6 +1828,8 @@ const state = {
   loaded: {jobs:false}, tab: 'home', win: 'week', filter: 'active', q: '', openId: null, formDirty: false,
   selected: new Set(), seenReady: new Set(), enter: true, counted: false,
   freshLimit: 24, region: 'all',
+  freshView: (() => { try { return localStorage.getItem('propelo.freshView') === 'swipe' ? 'swipe' : 'list'; } catch (e) { return 'list'; } })(),
+  sw: {gone: new Set(), last: null, why: null, drag: false, dirty: false},
   applicant: null, runner: null, assets: null, uploading: false,
   me: null, keys: null, newKey: null, prompts: {}, acctMsg: '',
   resume: null, profDraft: null, profDirty: false, profRender: false, importText: '', importing: false,
@@ -2366,7 +2444,106 @@ function renderFresh(){
   const nearBits = [[nearBy('Seniority'), 'are more senior titles', 'is a more senior title'], [nearBy('Posted'), 'were posted before your window', 'was posted before your window'], [nearBy('Experience'), 'ask for more experience', 'asks for more experience'], [nearBy('Location'), 'are somewhere else', 'is somewhere else'], [nearBy('Pay'), 'pay below your floor', 'pays below your floor']].filter(x => x[0]).map(x => x[0] + ' ' + (x[0] === 1 ? x[2] : x[1]));
   const thin = state.loaded.jobs && state.win !== 'day' && all.length < 10 && near.length
     ? `<div class="panel thin"><p><b>${all.length === 1 ? 'One role fits' : all.length + ' roles fit'} every filter right now.</b> ${near.length} more came close${nearBits.length ? ': ' + esc(listJoin(nearBits)) : ''}. Each shows the one thing that ruled it out.</p><div class="ract" style="justify-content:flex-start"><button class="btn" data-act="tab" data-tab="skipped">See the near misses</button><button class="btn ghost" data-act="tab" data-tab="setup">Add job titles or widen filters</button></div></div>` : '';
-  return `<div class="sh"><h2>${esc(title)}</h2><p>${livesAbroad() ? `${obj(state.settings).workAbroad ? 'Roles in the places you chose first' : 'Roles where you live first'}${obj(state.settings).needsSponsorship ? ', employers with a record of sponsoring visas at the top' : ''}, then remote roles open worldwide.` : 'Remote worldwide roles first, then remote in India, then south India.'} ${brainReady() ? 'Scored on the next run.' : 'Fit ratings appear once your Career Brain is built.'}</p></div>${chips}${thin}<div class="panel">${cards ? `<div class="cards">${cards}</div>${more}` : none}</div>`;
+  const swiping = swipingNow();
+  const viewSeg = all.length && state.canWrite && state.db ? `<div class="pseg fview" role="group" aria-label="How to go through the roles"><button type="button" data-act="fresh-view" data-v="list" aria-pressed="${!swiping}">List</button><button type="button" data-act="fresh-view" data-v="swipe" aria-pressed="${swiping}">Swipe</button></div>` : '';
+  const blurb = `${livesAbroad() ? `${obj(state.settings).workAbroad ? 'Roles in the places you chose first' : 'Roles where you live first'}${obj(state.settings).needsSponsorship ? ', employers with a record of sponsoring visas at the top' : ''}, then remote roles open worldwide.` : 'Remote worldwide roles first, then remote in India, then south India.'} ${brainReady() ? 'Scored on the next run.' : 'Fit ratings appear once your Career Brain is built.'}`;
+  const winChips = swiping ? `<div class="filters fresh-chips" role="group" aria-label="How fresh">${[['day', 'Last 24 hours'], ['week', `Last ${f.days} days`]].map(([w, l]) => `<button class="fchip" data-act="window" data-w="${w}" aria-pressed="${state.win === w}">${l}</button>`).join('')}</div>` : '';
+  return `<div class="sh fhead"><div><h2>${esc(title)}</h2>${swiping ? '' : `<p>${blurb}</p>`}</div>${viewSeg}</div>${winChips}${chips}${swiping ? renderSwipe(list) : `${thin}<div class="panel">${cards ? `<div class="cards">${cards}</div>${more}` : none}</div>`}`;
+}
+
+/* ---------- Fresh roles, one at a time ----------
+   The same two actions the list has (Save, Dismiss), given a card to drag. Research on swipe-to-apply apps
+   (docs/swipe.md) set the rules: a swipe never applies, the facts that decide are on the card, both actions have a
+   button and a key, the last one can be undone, and passing can say why. */
+function swSponsor(j){
+  const v = obj(j.visa); if (!Object.keys(v).length) return '';
+  const n = x => Number(x || 0).toLocaleString('en-GB');
+  const uk = v.ukRegister, nl = v.nlRegister;
+  const rec = uk && uk.listed ? `On the UK register of licensed sponsors${uk.name ? ' as ' + uk.name : ''}`
+    : uk && uk.listed === false ? 'Not on the UK register of licensed sponsors'
+    : nl && nl.listed ? `On the Dutch register of recognised sponsors${nl.name ? ' as ' + nl.name : ''}`
+    : v.usLca ? `${n(v.usLca.n)} certified H-1B applications in US Department of Labor data`
+    : v.ieRecord ? `${n(v.ieRecord.n)} employment permits in Irish government data` : '';
+  const says = v.status === 'offers' ? ['Says it sponsors visas', v.quote]
+    : v.status === 'no' ? [v.why === 'citizens' ? 'Citizens or cleared staff only' : 'Says it does not sponsor visas', v.quote]
+    : v.opt === 'yes' ? ['Takes OPT or CPT', v.optQuote] : v.opt === 'no' ? ['Says no OPT or CPT', v.optQuote]
+    : ["Doesn't say whether this role is sponsored", ''];
+  const dot = t => esc(String(t).replace(/[.\s]+$/, '')) + '.';
+  return `<div class="swfact"><b>Sponsorship</b>${rec ? `<span>Employer: ${dot(rec)}</span>` : ''}<span>This posting: ${dot(says[0])}</span>${says[1] ? `<blockquote>${esc(says[1])}</blockquote>` : ''}</div>`;
+}
+function swCard(j, top){
+  const checks = arr(j.checks).filter(c => c && c.quote && c.gate !== 'Posted').slice(0, 2).map(c => `<div class="swfact"><b>${esc(c.gate)}</b><span>${esc(c.value || '')}</span><blockquote>${esc(c.quote)}</blockquote></div>`).join('');
+  return `<article class="swcard${top ? ' top' : ' next'}"${top ? ` data-sw="${esc(j.id)}" aria-labelledby="sw-title"` : ' aria-hidden="true"'}>
+      ${top ? '<span class="swstamp save" aria-hidden="true">Save</span><span class="swstamp pass" aria-hidden="true">Not for me</span>' : ''}
+      <div class="jtop"><span class="eyebrow cow">${coLogo(j.company)}${esc(j.company)}</span>${fitPill(j)}</div>
+      <h3${top ? ' id="sw-title"' : ''}>${top ? `<button class="linkish jtitle" data-act="open" data-id="${esc(j.id)}" aria-label="Open ${esc(j.title)} at ${esc(j.company)}">${esc(j.title)}</button>` : esc(j.title)}</h3>
+      ${metaLine(j)}
+      <div class="pills">${regionPill(j)}${visaPill(j)}${floorPill(j)}${langPill(j)}${payPill(j)}${freshPill(j)}</div>
+      <div class="swfacts">${swSponsor(j)}${checks}</div>
+      ${top ? `<button class="linkish swmore" data-act="open" data-id="${esc(j.id)}">Read the posting and every check</button>` : ''}
+    </article>`;
+}
+function swipingNow(){ return state.freshView === 'swipe' && !!state.canWrite && !!state.db; }
+function swDeck(list){ return list.filter(j => !j.saved && !state.sw.gone.has(j.id)); }
+function renderSwipe(list){
+  const deck = swDeck(list), top = deck[0], nxt = deck[1], last = state.sw.last, why = state.sw.why;
+  const saved = jobsArr().filter(j => (j.stage === 'found' || !j.stage) && j.saved).length;
+  const whyRow = why ? `<div class="swwhy" role="group" aria-label="Why not this role"><span>Passed on ${esc(why.title)} at ${esc(why.company)}. Say why, if you like:</span>
+      <button class="fchip" data-act="swipe-why" data-r="company">Not this company</button><button class="fchip" data-act="swipe-why" data-r="Wrong kind of role">Wrong kind of role</button><button class="fchip" data-act="swipe-why" data-r="Wrong place">Wrong place</button><button class="fchip" data-act="swipe-why" data-r="Pay too low">Pay</button><button class="fchip" data-act="swipe-why" data-r="Too senior or too junior">Level</button>
+      <small>"Not this company" hides its roles from now on. The others are kept with the role in Skipped.</small></div>` : '';
+  const undo = `<button class="btn ghost sm" data-act="swipe-undo" aria-keyshortcuts="U"${last ? '' : ' disabled'}>Undo</button>`;
+  if (!top) return `<div class="swipe" id="swipe" tabindex="-1">${whyRow}<div class="panel swdone"><h3>That's every fresh role${state.region === 'all' ? '' : ' in this group'}</h3><p class="muted">${saved ? `${saved} saved. Start an application from any of them when you're ready.` : 'Nothing saved yet. Passed roles are in Skipped if you change your mind.'}</p>
+      <div class="swact">${last ? undo : ''}${saved ? '<button class="btn solid" data-act="region" data-r="saved">See saved roles</button>' : ''}<button class="btn" data-act="fresh-view" data-v="list">Back to the list</button></div></div></div>`;
+  return `<div class="swipe" id="swipe" tabindex="0" role="group" aria-label="Fresh roles, one at a time. Left arrow passes, right arrow saves, U undoes.">
+    <p class="muted swcount">${deck.length === 1 ? 'Last one' : deck.length + ' to go'}${saved ? ` · ${saved} saved` : ''}</p>
+    <div class="swstack">${nxt ? swCard(nxt, false) : ''}${swCard(top, true)}</div>
+    ${whyRow}
+    <div class="swact"><button class="btn" data-act="swipe-pass" aria-keyshortcuts="ArrowLeft" data-id="${esc(top.id)}">${I.cross}Not for me</button>${undo}<button class="btn solid" data-act="swipe-save" aria-keyshortcuts="ArrowRight" data-id="${esc(top.id)}">${I.check}Save</button></div>
+    <p class="muted swhint">Drag the card, press the buttons, or use the left and right arrow keys. Saving keeps the role for you; it never applies.</p>
+  </div>`;
+}
+/* One swipe, however it was made (drag, button or key). The card leaves at once; the write follows. */
+function swSay(msg){ const el = $('#sw-live'); if (el){ el.textContent = ''; setTimeout(() => { el.textContent = msg; }, 30); } }
+function swAct(id, kind, fly){
+  const j = state.jobs.get(id); if (!j || state.sw.gone.has(id)) return;
+  swGhost(kind === 'save' ? 1 : -1, fly);
+  state.sw.gone.add(id); state.sw.last = {id, kind, stage: j.stage || 'found'}; state.sw.why = kind === 'pass' ? {id, title: j.title, company: j.company} : null;
+  if (kind === 'save') patchJob(id, {saved: true}, 'Saved by you');
+  else patchJob(id, {stage: 'skipped', skip: {gate: 'Your call', reason: 'Not for me', wouldChange: ''}}, 'Passed by you');
+  swSay(`${kind === 'save' ? 'Saved' : 'Passed on'} ${j.title} at ${j.company}.`);
+  swRefresh(kind === 'save' ? 'swipe-save' : 'swipe-pass');
+}
+function swUndo(){
+  const last = state.sw.last; if (!last) return;
+  const j = state.jobs.get(last.id); state.sw.gone.delete(last.id); state.sw.last = null; state.sw.why = null;
+  if (last.kind === 'save') patchJob(last.id, {saved: false}, 'Save undone by you');
+  else patchJob(last.id, {stage: last.stage || 'found', skip: null}, 'Pass undone by you');
+  if (last.blocked){ const next = Object.assign({}, settings(), {companyBlocklist: arr(settings().companyBlocklist).filter(c => c !== last.blocked), updatedAt: nowIso()}); state.settings = next; enqueue('settings/profile', () => state.db.doc('settings/profile').set(next)).catch(() => {}); }
+  swSay(j ? `Undone. ${j.title} at ${j.company} is back.` : 'Undone.');
+  swRefresh('swipe-undo');
+}
+function swWhy(reason){
+  const why = state.sw.why; if (!why) return;
+  const j = state.jobs.get(why.id); state.sw.why = null;
+  if (reason === 'company' && j && j.company){
+    const name = String(j.company).trim(), list = arr(settings().companyBlocklist);
+    if (!list.some(c => String(c).toLowerCase() === name.toLowerCase())){
+      const next = Object.assign({}, settings(), {companyBlocklist: list.concat([name]).slice(-200), updatedAt: nowIso()});
+      state.settings = next; if (state.sw.last && state.sw.last.id === why.id) state.sw.last.blocked = name;
+      enqueue('settings/profile', () => state.db.doc('settings/profile').set(next)).catch(() => {});
+    }
+    patchJob(why.id, {skip: {gate: 'Your call', reason: 'Not for me: not this company', wouldChange: 'Remove the company from "Companies to hide" in Settings'}});
+    toast(`Roles from ${name} are hidden from now on. Change this in Settings.`);
+  } else {
+    patchJob(why.id, {skip: {gate: 'Your call', reason: 'Not for me: ' + String(reason).toLowerCase(), wouldChange: ''}});
+    toast('Noted.');
+  }
+  swRefresh('swipe-pass');
+}
+function swRefresh(focusAct){
+  state.sw.drag = false; renderNow();
+  const box = $('#swipe'), b = box && ((focusAct && box.querySelector(`[data-act="${focusAct}"]:not(:disabled)`)) || box.querySelector('[data-act="swipe-undo"]:not(:disabled)'));
+  if (b) b.focus({preventScroll: true}); else if (box) box.focus({preventScroll: true});
 }
 
 function renderWaiting(){
@@ -2409,6 +2586,19 @@ function renderKpis(){
   </div></div>`;
 }
 
+/* Redrawing a section replaces its buttons. If the keyboard was on one of them, put it back on the same control
+   (or, in the swipe deck, on the same action for the next card), so arrow keys and Tab carry on where they were. */
+function keepFocus(box, draw){
+  const at = document.activeElement, inside = !!(box && at && box.contains(at));
+  const d = inside ? at.dataset : {}, q = v => String(v).replace(/["\\]/g, '\\$&');
+  const base = inside && d.act ? `[data-act="${q(d.act)}"]${d.v ? `[data-v="${q(d.v)}"]` : ''}${d.r ? `[data-r="${q(d.r)}"]` : ''}` : '';
+  draw(box);
+  if (!inside) return;
+  const swiping = /^swipe-/.test(d.act || '') || at.id === 'swipe';
+  const to = (base && d.id && box.querySelector(`${base}[data-id="${q(d.id)}"]:not(:disabled)`)) || (base && (!d.id || swiping) && box.querySelector(base + ':not(:disabled)'))
+    || (swiping && (box.querySelector('[data-act="swipe-undo"]:not(:disabled)') || box.querySelector('#swipe')));
+  if (to) to.focus({preventScroll: true});
+}
 function renderTodayDynamic(){
   const f = filterSummary();
   const found = jobsArr().filter(j => j.stage === 'found' || !j.stage);
@@ -2422,7 +2612,8 @@ function renderTodayDynamic(){
   $('#tiers').innerHTML = renderTiers();
   $('#auto-sec').innerHTML = renderAutoMini();
   $('#batch-sec').innerHTML = renderBatch();
-  $('#fresh-sec').innerHTML = renderFresh();
+  $('#p-today').classList.toggle('swiping', swipingNow());
+  if (state.sw.drag) state.sw.dirty = true; else keepFocus($('#fresh-sec'), box => { box.innerHTML = renderFresh(); });
   $('#wait-sec').innerHTML = renderWaiting();
   $('#kpi-sec').innerHTML = renderKpis();
 }
@@ -3224,6 +3415,7 @@ function renderSetup(){
     <label class="f" for="s-stated" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="s-stated" style="width:auto;margin-top:4px"${s.requireStatedPay ? ' checked' : ''}${ro}><span>Only roles with pay evidence <small>Keep a role only when its posting states pay at or above your floor, or public pay data for freshers at that company does (marked as an estimate). Other roles stay in the skip log.</small></span></label>
     <label class="f full" for="s-langs">Languages you work in <small>Comma separated. Roles that ask for another language, or whose posting is written in one, go to the skip log.</small><input type="text" id="s-langs" value="${esc(workLangs(s).join(', '))}" placeholder="English, Dutch"${ro}></label>
     <label class="f full" for="s-deal">Dealbreakers <small>Anything that should make the search skip a role</small><textarea id="s-deal" rows="3" placeholder="e.g. bond clauses, unpaid probation, night shifts"${ro}>${esc(s.dealbreakers)}</textarea></label>
+    <label class="f full" for="s-block">Companies to hide <small>Comma separated. Their roles go to the skip log. "Not this company" on a swipe adds to this list.</small><input type="text" id="s-block" value="${esc(arr(s.companyBlocklist).join(', '))}" placeholder="e.g. Acme Corp, Globex"${ro}></label>
     <div class="full"><button class="btn solid" type="submit"${ro}>Save preferences</button></div>
   </form>`;
   const ck = `<span class="ck">${I.check}</span>`;
@@ -5699,6 +5891,102 @@ window.addEventListener('popstate', () => {
   if (afterBack){ const f = afterBack; afterBack = null; f(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('sheeting')) closeSheets(); });
+/* ---------- swipe deck: the drag ----------
+   The card stays under the finger from where it was grabbed, a flick carries its speed into the throw, a short
+   drag springs back, and a card in mid-flight can be caught again (Apple, Designing Fluid Interfaces, via the
+   apple-design skill). Reduce Motion: no rotation, no flight, a short fade. */
+const SW = {el: null, id: null, pid: null, x: 0, y: 0, x0: 0, y0: 0, dx: 0, dy: 0, bx: 0, by: 0, on: false, hist: [], raf: 0};
+const swReduce = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function swPaint(){
+  const el = SW.el; if (!el || !el.isConnected) return;
+  const w = el.offsetWidth || 360, p = Math.max(-1, Math.min(1, SW.x / (w * 0.45)));
+  el.style.transform = SW.x || SW.y ? `translate3d(${SW.x.toFixed(1)}px,${SW.y.toFixed(1)}px,0) rotate(${swReduce() ? 0 : Math.max(-14, Math.min(14, SW.x / w * 16)).toFixed(2)}deg)` : '';
+  el.style.setProperty('--sw', p.toFixed(3));
+  if (el.parentElement) el.parentElement.style.setProperty('--swn', Math.abs(p).toFixed(3));
+}
+/* Speed at the moment of release, from the last 90 ms of movement. A card held still and then let go has none. */
+function swVel(now){ const h = SW.hist, n = h.length; if (n < 2 || now - h[n - 1].t > 70) return [0, 0]; const a = h[0], b = h[n - 1], dt = (b.t - a.t) / 1000; return dt > 0.005 ? [(b.x - a.x) / dt, (b.y - a.y) / dt] : [0, 0]; }
+function swSettled(){ state.sw.drag = false; if (state.sw.dirty){ state.sw.dirty = false; render(); } }
+function swBack(vx, vy){
+  if (swReduce()){ SW.x = SW.y = 0; swPaint(); swSettled(); return; }
+  const w0 = 2 * Math.PI / 0.4, k = w0 * w0, c = 2 * 0.8 * w0;   // response 0.4 s, damping 0.8: a flick may overshoot a little
+  let t0 = performance.now();
+  const step = now => {
+    const dt = Math.min(0.032, Math.max(0.001, (now - t0) / 1000)); t0 = now;
+    vx += (-k * SW.x - c * vx) * dt; SW.x += vx * dt; vy += (-k * SW.y - c * vy) * dt; SW.y += vy * dt; swPaint();
+    if (Math.abs(SW.x) < 0.4 && Math.abs(SW.y) < 0.4 && Math.abs(vx) < 8 && Math.abs(vy) < 8){ SW.x = SW.y = 0; swPaint(); swSettled(); }
+    else SW.raf = requestAnimationFrame(step);
+  };
+  SW.raf = requestAnimationFrame(step);
+}
+/* The card that just left: a copy that flies off above the page, so the next card is live at once. */
+function swGhost(dir, fly){
+  const el = document.querySelector('.swcard.top'); if (!el || !el.parentElement) return;
+  const host = el.parentElement.getBoundingClientRect(), w = el.offsetWidth, g = el.cloneNode(true);
+  g.className = 'swcard swghost'; g.removeAttribute('data-sw'); g.setAttribute('aria-hidden', 'true');
+  g.querySelectorAll('[id]').forEach(n => n.removeAttribute('id')); g.querySelectorAll('button, a').forEach(n => n.setAttribute('tabindex', '-1'));
+  Object.assign(g.style, {left: host.left + 'px', top: host.top + 'px', width: w + 'px', height: el.offsetHeight + 'px'});
+  g.style.setProperty('--sw', String(dir));
+  let x = fly ? fly.x : 0, y = fly ? fly.y : 0, vx = fly ? fly.vx : 0, vy = fly ? fly.vy : 0;
+  g.style.transform = `translate3d(${x}px,${y}px,0)`;
+  document.body.appendChild(g);
+  if (swReduce()){ g.style.transition = 'opacity 180ms ease'; requestAnimationFrame(() => { g.style.opacity = '0'; }); setTimeout(() => g.remove(), 240); return; }
+  const target = dir * (window.innerWidth * 0.5 + w * 1.3), w0 = 2 * Math.PI / 0.42, k = w0 * w0, c = 2 * w0;
+  vx = dir * Math.max(Math.abs(vx), 700);   // a button or a key still throws it, in the direction of the choice
+  let t0 = performance.now(), frames = 0;
+  const step = now => {
+    const dt = Math.min(0.032, Math.max(0.001, (now - t0) / 1000)); t0 = now;
+    vx += (k * (target - x) - c * vx) * dt; x += vx * dt; vy *= 0.9; y += vy * dt;
+    g.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${Math.max(-18, Math.min(18, x / w * 16)).toFixed(2)}deg)`;
+    g.style.opacity = String(Math.max(0, 1 - Math.abs(x) / Math.abs(target) * 0.9).toFixed(3));
+    if (Math.abs(target - x) > 6 && ++frames < 90 && g.isConnected) requestAnimationFrame(step); else g.remove();
+  };
+  requestAnimationFrame(step);
+}
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('.swcard.top'); if (!el || e.button > 0 || e.target.closest('button, a')) return;
+  cancelAnimationFrame(SW.raf);                        // caught mid-flight: it stops where it is
+  if (SW.el !== el){ SW.x = 0; SW.y = 0; }
+  Object.assign(SW, {el, id: el.dataset.sw, pid: e.pointerId, x0: SW.x, y0: SW.y, dx: e.clientX, dy: e.clientY, on: false, hist: [{t: e.timeStamp, x: e.clientX, y: e.clientY}]});
+});
+document.addEventListener('pointermove', e => {
+  if (SW.pid !== e.pointerId || !SW.el) return;
+  if (!SW.on){
+    const mx = e.clientX - SW.dx, my = e.clientY - SW.dy;
+    if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+    if (Math.abs(my) > Math.abs(mx)){ SW.pid = null; if (SW.x || SW.y) swBack(0, 0); return; }   // up or down is a scroll, not a choice
+    SW.on = true; SW.bx = e.clientX; SW.by = e.clientY; state.sw.drag = true; SW.el.classList.add('dragging');
+    try { SW.el.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  SW.x = SW.x0 + (e.clientX - SW.bx); SW.y = SW.y0 + (e.clientY - SW.by) * 0.35;
+  SW.hist.push({t: e.timeStamp, x: e.clientX, y: e.clientY}); while (SW.hist.length > 2 && e.timeStamp - SW.hist[0].t > 90) SW.hist.shift();
+  swPaint(); if (e.cancelable) e.preventDefault();
+}, {passive: false});
+function swEnd(e){
+  if (SW.pid !== e.pointerId) return;
+  SW.pid = null; const el = SW.el;
+  if (!SW.on || !el){ if (el && (SW.x || SW.y)) swBack(0, 0); return; }
+  SW.on = false; el.classList.remove('dragging');
+  const [vx, vy] = swVel(e.timeStamp), w = el.offsetWidth || 360;
+  const projected = SW.x + (vx / 1000) * 0.998 / (1 - 0.998);   // where the flick would come to rest
+  if (e.type === 'pointerup' && Math.abs(projected) > w * 0.5 && (SW.x === 0 || Math.sign(projected) === Math.sign(SW.x))){
+    const fly = {x: SW.x, y: SW.y, vx, vy}, id = SW.id; SW.x = 0; SW.y = 0; SW.el = null; state.sw.dirty = false;
+    swAct(id, projected > 0 ? 'save' : 'pass', fly); return;
+  }
+  swBack(vx, vy);
+}
+document.addEventListener('pointerup', swEnd);
+document.addEventListener('pointercancel', swEnd);
+document.addEventListener('keydown', e => {
+  if (state.tab !== 'today' || state.freshView !== 'swipe' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const box = $('#swipe'), at = document.activeElement;
+  if (!box || !at || !box.contains(at) || /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName)) return;
+  const top = box.querySelector('.swcard.top'), id = top && top.dataset.sw;
+  if (e.key === 'ArrowRight' && id){ e.preventDefault(); swAct(id, 'save'); }
+  else if (e.key === 'ArrowLeft' && id){ e.preventDefault(); swAct(id, 'pass'); }
+  else if ((e.key === 'u' || e.key === 'U') && state.sw.last){ e.preventDefault(); swUndo(); }
+});
+
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
@@ -5722,6 +6010,11 @@ document.addEventListener('click', e => {
   else if (act === 'window'){ if (state.win !== el.dataset.w){ state.win = el.dataset.w; state.freshLimit = FRESH_PAGE; state.enter = true; state.filterAnim = true; render(); } }
   else if (act === 'region'){ state.regionPicked = true; if (state.region !== el.dataset.r){ state.region = el.dataset.r; state.freshLimit = FRESH_PAGE; state.enter = true; state.filterAnim = true; render(); } }
   else if (act === 'more-fresh'){ state.freshLimit += FRESH_PAGE; state.enter = false; render(); }
+  else if (act === 'fresh-view'){ state.freshView = el.dataset.v === 'swipe' ? 'swipe' : 'list'; try { localStorage.setItem('propelo.freshView', state.freshView); } catch (e) {} state.sw.why = null; swRefresh(); const b = document.querySelector(`.fview [data-v="${state.freshView}"]`); if (b) b.focus({preventScroll: true}); }
+  else if (act === 'swipe-save') swAct(id, 'save');
+  else if (act === 'swipe-pass') swAct(id, 'pass');
+  else if (act === 'swipe-undo') swUndo();
+  else if (act === 'swipe-why') swWhy(el.dataset.r);
   else if (act === 'go-batch'){ if (state.tab !== 'today'){ state.tab = 'today'; state.enter = true; renderNow(); } const b = $('#batch'); if (b) b.scrollIntoView({behavior:'smooth', block:'start'}); }
   else if (act === 'station'){ state.filter = el.dataset.stage; setTab('pipeline'); render(); }
   else if (act === 'filter'){ state.filter = el.dataset.f; state.enter = true; state.filterAnim = true; render(); }
@@ -6077,7 +6370,7 @@ document.addEventListener('submit', e => {
   const next = Object.assign({}, settings(), {
     yearsExperience: yNum, experienceLevels: [], maxRequiredYears: yNum === '' ? 99 : stretchOf(yNum),
     maxPostingAgeDays: Number($('#s-age').value) || 25, approvalMode: $('#s-mode').value, targetRoles: roles, families: fams, locations: locs, dailyCap: cap, minFit: $('#s-fit').value,
-    salaryFloorLpa: sal === '' ? '' : Number(sal), requireStatedPay: !!($('#s-stated') && $('#s-stated').checked), needsSponsorship: !!($('#s-visa') && $('#s-visa').checked), dealbreakers: $('#s-deal').value.trim(), workLanguages: ($('#s-langs') ? $('#s-langs').value : 'English').split(/[,;\n]/).map(x => x.trim().slice(0, 30)).filter(Boolean).slice(0, 12), updatedAt: nowIso(),
+    salaryFloorLpa: sal === '' ? '' : Number(sal), requireStatedPay: !!($('#s-stated') && $('#s-stated').checked), needsSponsorship: !!($('#s-visa') && $('#s-visa').checked), dealbreakers: $('#s-deal').value.trim(), companyBlocklist: ($('#s-block') ? $('#s-block').value : arr(settings().companyBlocklist).join(',')).split(/[,;\n]/).map(x => x.trim().slice(0, 80)).filter(Boolean).slice(0, 200), workLanguages: ($('#s-langs') ? $('#s-langs').value : 'English').split(/[,;\n]/).map(x => x.trim().slice(0, 30)).filter(Boolean).slice(0, 12), updatedAt: nowIso(),
     ...(usdFloor !== null ? {salaryFloorUsd: usdFloor === '' ? '' : Number(usdFloor)} : {}),
     homeCountry: home, workAbroad: home === 'IN', places: $('#s-places') ? $('#s-places').value.trim().slice(0, 300) : '', remoteOk: $('#s-remote') ? $('#s-remote').checked : true, timezone: TZ,
     ...($('#s-alerts') ? {alerts: $('#s-alerts').value} : {})

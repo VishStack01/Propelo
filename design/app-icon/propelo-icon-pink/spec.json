@@ -1,0 +1,90 @@
+{
+  "name": "PropeloIconPink",
+  "target_platforms": [
+    "Web",
+    "Android",
+    "iOS",
+    "Chrome extension"
+  ],
+  "deliverable_type": "source-package",
+  "source_reference": "website/assets/favicon.svg in the Propelo repository (the current icon: ink p on a pink tile) and the wordmark 'propelo.' used on every page",
+  "brief": "Propelo's app icon: the p from the current icon with the full stop that ends the wordmark. brand pink field (one hue, lighter at the top), ink p, cream full stop. Flat base layers only; platforms add their own mask and material.",
+  "semantic_review": {
+    "status": "exact-enough",
+    "identity_risk": "medium",
+    "route": "semantic-svg",
+    "basis": "the p is the project's own vector path, placed with one uniform scale and no redrawing; the full stop is a new circle taken from the wordmark, so the owner has to accept the new lockup",
+    "notes": "No tracing and no bitmap. The p path is copied unchanged from the project-local favicon. Needs the owner's acceptance because it changes the brand's icon."
+  },
+  "source_analysis": {
+    "fidelity_target": "keep Propelo's p exactly and add the wordmark's full stop on its baseline",
+    "identity_risk": "medium",
+    "route": "semantic-svg",
+    "must_preserve": [
+      "the p glyph outline from the current icon, unchanged",
+      "open round counter of the p",
+      "full stop sitting on the baseline of the bowl, to the right of it",
+      "mark inside the middle 80% of the canvas so a round Android mask never cuts it"
+    ],
+    "must_not_add": [
+      "bevel, glow, shadow, shine or any glass effect in the layers",
+      "rounded tile mask or border in the source layers",
+      "a second letter or any text",
+      "a different typeface for the p"
+    ],
+    "components": [
+      {
+        "id": "p",
+        "layer": "p",
+        "format": "svg",
+        "source_vector": "website/assets/favicon.svg",
+        "source_provenance": "project-local",
+        "alignment_basis": "uniform scale 10.2 from the 100-unit favicon box; p plus full stop centred on the 1024 canvas, then moved 8 right and 14 down for optical balance",
+        "spec_constraints": [
+          "single compound path with one counter",
+          "one flat fill"
+        ]
+      },
+      {
+        "id": "full-stop",
+        "layer": "full stop",
+        "format": "svg",
+        "spec_constraints": [
+          "one circle, radius 60.2, a little wider than the p's stem",
+          "bottom edge on the bowl's baseline",
+          "one flat fill"
+        ]
+      }
+    ],
+    "acceptance_checks": [
+      "the p reads as the same letter as the current icon at 1024 and at 32 px",
+      "the full stop is still visible at 48 px",
+      "nothing touches the edge of a circular mask"
+    ]
+  },
+  "layers": [
+    {
+      "name": "background",
+      "svg": "<defs><linearGradient id=\"bg\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FF9CC9\"/><stop offset=\"1\" stop-color=\"#FF72AF\"/></linearGradient></defs><rect width=\"1024\" height=\"1024\" fill=\"url(#bg)\"/>",
+      "composer": {
+        "include": false
+      }
+    },
+    {
+      "name": "p",
+      "svg": "<path transform=\"translate(-103.7 -60.5) scale(10.2)\" d=\"M33 34h10v4.6c3-3.6 7.2-5.6 12.2-5.6 9.6 0 16.8 7.6 16.8 17.6S64.8 68.2 55.2 68.2c-5 0-9.2-2-12.2-5.4V82H33zm21 25.4c5 0 8.6-3.8 8.6-8.8s-3.6-8.8-8.6-8.8-8.6 3.8-8.6 8.8 3.6 8.8 8.6 8.8z\" fill=\"#151515\"/>",
+      "composer": {
+        "format": "svg",
+        "reason": "flat owned glyph stays editable"
+      }
+    },
+    {
+      "name": "full stop",
+      "svg": "<circle cx=\"746.9\" cy=\"575.0\" r=\"60.2\" fill=\"#FFFAF0\"/>",
+      "composer": {
+        "format": "svg",
+        "reason": "flat circle stays editable"
+      }
+    }
+  ]
+}

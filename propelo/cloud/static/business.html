@@ -61,6 +61,45 @@ label.chk{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;margin:1
 label.chk input{width:18px;min-height:18px;margin-top:3px}
 .err{color:var(--bad);font-size:14px;min-height:20px}
 .ok{background:var(--panel);border-radius:14px;padding:14px;margin-top:8px}
+/* gel:start (from scripts/gel.css by scripts/sync_gel.py; do not edit here) */
+.btn:not(.ghost),.btn.ghost{
+  border:1px solid var(--gel-edge) !important;border-radius:999px;color:var(--gel-ink) !important;opacity:1;
+  background:radial-gradient(130% 78% at 50% -12%,var(--gel-shine) 0 47%,transparent 48%),
+             linear-gradient(180deg,var(--gel-top) 0%,var(--gel-mid) 50%,var(--gel-low) 100%) !important;
+  box-shadow:inset 0 1px 0 var(--gel-rim),inset 0 -7px 10px -7px var(--gel-glow),0 1px 1px rgba(21,21,21,.16),0 9px 16px -11px var(--gel-drop) !important;
+  text-shadow:0 1px 0 var(--gel-lift);
+  transition:transform 100ms ease-out,filter 150ms ease-out;
+}
+.btn:not(.ghost){
+  --gel-top:#FFD6E8;--gel-mid:#FF8FC0;--gel-low:#FFB9D8;--gel-edge:#B42D6A;--gel-ink:#151515;
+  --gel-shine:rgba(255,255,255,.5);--gel-rim:rgba(255,255,255,.9);--gel-glow:rgba(255,255,255,.65);
+  --gel-drop:rgba(180,45,106,.75);--gel-lift:rgba(255,255,255,.55);
+}
+.btn.ghost{
+  --gel-top:#FFFFFF;--gel-mid:#F2EADC;--gel-low:#FBF7EE;--gel-edge:rgba(21,21,21,.32);--gel-ink:#151515;
+  --gel-shine:rgba(255,255,255,.75);--gel-rim:#FFFFFF;--gel-glow:rgba(255,255,255,.7);
+  --gel-drop:rgba(21,21,21,.4);--gel-lift:rgba(255,255,255,.8);
+}
+@supports (color:light-dark(#000,#fff)){
+  .btn.ghost{
+    --gel-top:light-dark(#FFFFFF,#4B463F);--gel-mid:light-dark(#F2EADC,#2B2824);--gel-low:light-dark(#FBF7EE,#3A3530);
+    --gel-edge:light-dark(rgba(21,21,21,.32),rgba(243,236,224,.3));--gel-ink:light-dark(#151515,#F3ECE0);
+    --gel-shine:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.09));--gel-rim:light-dark(#FFFFFF,rgba(255,255,255,.3));
+    --gel-glow:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.07));--gel-drop:light-dark(rgba(21,21,21,.4),rgba(0,0,0,.85));
+    --gel-lift:light-dark(rgba(255,255,255,.8),rgba(0,0,0,.45));
+  }
+}
+.btn:not(.ghost):hover,.btn.ghost:hover{filter:brightness(1.04) saturate(1.06);opacity:1 !important}
+.btn:not(.ghost):active,.btn.ghost:active{
+  transform:scale(.97);filter:brightness(.96);
+  box-shadow:inset 0 2px 5px rgba(21,21,21,.24),inset 0 -7px 10px -7px var(--gel-glow),0 1px 1px rgba(21,21,21,.1) !important;
+}
+.btn:not(.ghost):disabled,.btn.ghost:disabled,.btn:not(.ghost)[aria-disabled="true"],.btn.ghost[aria-disabled="true"]{filter:grayscale(.7);opacity:.55 !important;transform:none}
+@media (prefers-contrast:more){
+  .btn:not(.ghost),.btn.ghost{background:var(--gel-mid) !important;box-shadow:none !important;border-width:2px !important;text-shadow:none}
+}
+@media (prefers-reduced-motion:reduce){.btn:not(.ghost),.btn.ghost{transition:none}.btn:not(.ghost):active,.btn.ghost:active{transform:none}}
+/* gel:end */
 </style>
 </head>
 <body>
