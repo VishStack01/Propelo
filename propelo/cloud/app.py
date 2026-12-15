@@ -513,8 +513,8 @@ def create_app(cfg: Config | None = None, db: Database | None = None) -> FastAPI
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon():
-        svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#FF85BA"/><path d="M33 34h10v4.6c3-3.6 7.2-5.6 12.2-5.6 9.6 0 16.8 7.6 16.8 17.6S64.8 68.2 55.2 68.2c-5 0-9.2-2-12.2-5.4V82H33zm21 25.4c5 0 8.6-3.8 8.6-8.8s-3.6-8.8-8.6-8.8-8.6 3.8-8.6 8.8 3.6 8.8 8.6 8.8z" fill="#151515"/></svg>'
-        return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+        # The owner's icon, 64 px (built by design/app-icon/build_icons.py). Browsers ask for this path by default.
+        return Response((APP_STATIC / "icons" / "favicon-64.png").read_bytes(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
     # ------------------------------------------------------------ health
     @app.get("/api/health")

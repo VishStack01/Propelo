@@ -2,7 +2,7 @@
 
 | version | date | product version | change | why |
 | --- | --- | --- | --- | --- |
-| 1.8 | 15 Dec 2026 | 2.16.2 (unreleased) | Redesign inventory added (16); Fresh roles gained a Swipe view and "Companies to hide"; one glossy button style on every page family; a proposed app icon (a propeller, three colourways) in `design/app-icon/`. Register: R-065 to R-067 added. QA-043 to QA-045 | The owner asked for a swipe option built on research, glossy buttons, and a full list of pages and frames before the redesign |
+| 1.8 | 15 Dec 2026 | 2.16.2 (unreleased) | Redesign inventory added (16); Fresh roles gained a Swipe view and "Companies to hide"; one glossy button style on every page family; the owner's new app icon built into every size from `design/app-icon/source`. Register: R-065 to R-067 added. QA-043 to QA-045 | The owner asked for a swipe option built on research, glossy buttons, and a full list of pages and frames before the redesign |
 | 1.7 | 2 Dec 2026 | 2.16.2 | Four entry documents added or rewritten from the code: product requirements (`docs/prd.md`), design system, architecture, AGENTS.md, with `tests/test_foundation_docs.py` to keep them true. Readiness re-checked for real users (12). R-063 added (dead style blocks, open); R-064 added and fixed (every scan run ended as failed) | The owner asked for the product's foundations to be written down and the product made ready for real users |
 | 1.6 | 23 Nov 2026 | 2.15.0 | R-060 fixed (perk read as open worldwide); R-059 partial (sponsor sweep added, yield not yet measured) | Thin lists outside the US and India |
 | 1.5 | 23 Nov 2026 | 2.14.0 | R-055 to R-058 added and fixed (matching memory and speed, first-run questions, match quality abroad); R-059 to R-062 added, open (thin results outside the US and India, India remote rule, model key for paid plans, rupee prices abroad) | New-member walkthrough and eight profiles run against the live feed |
@@ -15,6 +15,7 @@
 ## Decisions recorded
 | date | decision | reason |
 | --- | --- | --- |
+| 15 Dec 2026 | The app icon is the owner's own artwork, used whole at every size | The owner supplied it after declining two proposed marks; simplifying it for tab sizes is theirs to decide |
 | 15 Dec 2026 | A swipe saves or passes; it never applies | The main complaint about swipe-to-apply apps is not knowing what was sent |
 | 15 Dec 2026 | Buttons are the one glossy element; cards, notes and pages stay flat | The owner asked for glossy buttons; gloss everywhere would bury the notes that carry the facts |
 | 15 Dec 2026 | Design skills from other authors are pinned, not committed | Their licences differ and they are 9 MB; `skills-lock.json` restores them |

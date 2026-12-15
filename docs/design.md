@@ -22,8 +22,9 @@ experience. The person presses Submit.
 **Signature.** A yellow highlighter stroke under the one phrase that matters in a headline. It draws in once, as
 the headline arrives. One phrase per heading; links get an underline, never the highlighter.
 
-**Logo.** The word `propelo` in lowercase Figtree 600 followed by a pink dot. The app icon is a lowercase `p` on
-a pink tile.
+**Logo.** The word `propelo` in lowercase Figtree 600 followed by a pink dot. The app icon is the owner's artwork: a white
+tile with a purple command-key symbol (`#5D00FF`) and an ink line drawing of a person with a magnifying glass. Every
+size is built from one source file by `design/app-icon/build_icons.py`; purple appears only in the icon.
 
 **Voice.**
 
@@ -62,9 +63,9 @@ a pink tile.
   its own colour. Cards, panels, notes and pages stay flat. Other shadows are neutral, soft, and only on a card
   that floats over a panel.
 
-**People.** The only illustrations are young people from [Open Peeps](https://www.openpeeps.com/) by Pablo
+**People.** The only illustrations on the pages are young people from [Open Peeps](https://www.openpeeps.com/) by Pablo
 Stanley (CC0), recoloured to this palette by `scripts/peeps` (`scripts/peeps/cast.json` lists every character and
-where it is used).
+where it is used). The drawing in the app icon is separate: it came with the owner's icon file.
 
 - Where: the sign-up board, the 404 page, the app's first-run questions and its bare empty states. The marketing
   website has none. A page gets one or two, never one per section.

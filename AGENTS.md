@@ -69,7 +69,7 @@ commit each; `npx skills install` puts them back into `.claude/skills/`. Use the
 | `web-design-guidelines` | A last check of a changed screen against the Web Interface Guidelines |
 | `frontend-design` | Choosing a direction for a new page |
 | `canvas-design` | Posters and other still images |
-| `app-icon-gen` | The app icon: layered SVG and PNG with a verifier. The propeller mark it built, in three colourways, is in `design/app-icon/` |
+| `app-icon-gen` | Layered icon sources with a verifier. Not used for the icon in the product, which is the owner's artwork built by `design/app-icon/build_icons.py` |
 | `shadcn` | Not used: the product has no React. Kept only because the owner asked for it |
 
 The product's own rules in `docs/design.md` win over anything a design skill suggests.

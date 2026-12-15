@@ -21,7 +21,7 @@ Nothing else about a screen changed in pass 1: layout, type, colour, cards and c
 
 | Pass | What | State |
 |---|---|---|
-| 1 | One glossy button style on every page family (`scripts/gel.css`), the Swipe view of Fresh roles, a proposed app icon in three colourways | Done on the branch `feat/swipe-and-gel-buttons`; awaiting review |
+| 1 | One glossy button style on every page family (`scripts/gel.css`), the Swipe view of Fresh roles, the owner's new app icon in every size | Done on the branch `feat/swipe-and-gel-buttons`; awaiting review |
 | 2 | Landing page, frame by frame: hero, proof, product, pricing, closing | To do |
 | 3 | Sign-in and first run (the first five minutes of a new member) | To do |
 | 4 | The app's five places on a phone, then on a desktop | To do |
@@ -173,7 +173,7 @@ Emails are plain and text-first on purpose. The redesign there is the button and
 
 | # | Asset | Status |
 |---|---|---|
-| 7.1 | App icon: `website/assets/favicon.svg`, `propelo/cloud/static/app/icons/` (192, 512, maskable 512, Android foreground, home-screen icon), `extension/icons/` (16, 32, 48, 128) | A new icon is proposed: a propeller in three colourways (`design/app-icon/`); **none is in the product until the owner picks one** |
+| 7.1 | App icon: browser tab (`website/assets/favicon.png`, `/favicon.ico`), `propelo/cloud/static/app/icons/` (192, 512, maskable 512, Android foreground, home-screen icon), `extension/icons/` (16, 32, 48, 128), the phone app's icon files | **New**: the owner's artwork, built into every size by `design/app-icon/build_icons.py`. Looked at on light and dark and under Android's masks; not on a real phone |
 | 7.2 | Share picture (`website/assets/og.png`) | To do |
 | 7.3 | People drawings (Open Peeps) on sign-in, 404 and empty states | To do |
 | 7.4 | Shapes (`website/assets/shapes.svg`) | To do |

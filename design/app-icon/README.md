@@ -1,49 +1,61 @@
-# Propelo app icon (proposed, not yet in the product)
+# Propelo app icon
 
-A three-blade propeller with the wordmark's full stop at its centre, made on 15 December 2026 with the
-`app-icon-gen` skill ([xzhih/app-icon-skill](https://github.com/xzhih/app-icon-skill), pinned in
-`skills-lock.json`). `options.png` shows the three colourways at 260, 120, 64, 48, 32 and 16 px on a light and
-a dark surface, and under a round mask.
+The icon is the owner's own artwork, supplied on 15 December 2026: `source/Group_1920.svg`. A white tile, a
+purple command-key symbol (`#5D00FF`) in the upper left, and a line drawing of a person looking through a
+magnifying glass that runs off the lower-right corner.
 
-| Colourway | Looks like | Where it works |
+`build_icons.py` turns that one file into every icon the product ships:
+
+```
+python3 design/app-icon/build_icons.py                    # writes the files below
+python3 design/app-icon/build_icons.py --preview out.png  # one sheet to look at, nothing else written
+python3 design/app-icon/build_icons.py --check             # exits 1 if a web icon is missing or the wrong size
+```
+
+It needs Pillow and Playwright's Chromium (`pip install pillow`, `pip install -e ".[browser]"`).
+
+## What is built, and where it goes
+
+| Where it shows | Files | Shape |
 |---|---|---|
-| `propelo-icon-yellow` (recommended) | The yellow of the fit score; ink propeller; yellow centre dot | Visible on light and dark home screens. The strongest of the three at 32 px |
-| `propelo-icon-lavender` | The lavender of the sponsor badge; ink propeller; lavender centre dot | Visible on light and dark, a little softer |
-| `propelo-icon-ink` | Flat ink; cream propeller; yellow centre dot | On a dark home screen the tile edge disappears and only the propeller shows |
+| Browser tab | `website/assets/favicon.png`, `propelo/cloud/static/app/icons/favicon-64.png` (served at `/favicon.ico`) | Rounded, 64 px |
+| Installed web app | `icons/icon-192.png`, `icon-512.png` | Rounded, clear corners |
+| Android (web app and the phone app) | `icons/maskable-512.png`, `android-foreground-432.png`; `mobile/android/.../mipmap-*/ic_launcher*.png`; `mobile/assets/icon-foreground.png`, `icon-background.png` | Safe layout (see below) |
+| iPhone home screen and App Store | `icons/apple-touch-icon.png` (180 px), `mobile/assets/icon-only.png`, `mobile/ios/.../AppIcon-512@2x.png` (1024 px) | Square, no transparency; the phone adds the corners |
+| Chrome extension | `extension/icons/icon-16.png`, `-32`, `-48`, `-128` | Rounded, clear corners |
 
-**The idea.** Propelo, propeller: the thing that moves you forward. The dot at its centre is the full stop that
-ends the wordmark "propelo." There is no letter and no pink in it, as the owner asked. The style follows the
-icons the owner sent as inspiration (one bold flat mark on one flat colour); none of those icons has a
-propeller, and nothing was copied from them.
+## How the source was adapted
 
-**The mark.** It is drawn from a formula in `make_specs.py`, with no tracing, font or bitmap. Each blade is one
-smooth petal of 14 curve segments; three copies sit 120 degrees apart and curl the same way. A disc covers
-where they meet and the dot sits on top as its own layer. The hub is 20 px above the middle of the canvas
-because a three-blade shape otherwise looks low. The furthest point is 358 px from the centre, inside the
-410 px that Android's round mask leaves.
+The source is a 737 x 763 tile with its own rounded corners, rim and soft shadow. Phones, browsers and stores
+add their own corners and shadow, so the builder takes the two parts out of the file (the symbol, which is a
+vector, and the drawing, which is a 1254 px picture with a clear background) and places them on a plain white
+1024 px square at the same relative size and position as in the source.
 
-**What is in each folder.** `<name>.svg` and `<name>.png` are the square 1024 px artwork with no rounded
-corners (phones, browsers and stores add their own). `<name>.preview.*` shows it with rounded corners, for
-looking at only. `layers/` holds the background, blades, hub and centre dot as separate SVG files.
-`design.json` is the design contract, `spec.json` is what the skill built from, and `visual-review.json` is
-the recorded look-over.
+- **Full.** The owner's composition, edge to edge.
+- **Rounded.** The same with 22.5% corners and a hairline edge (ink at 15%), so a white tile still has an edge
+  on a white page or a light tab strip. This stands in for the shadow in the source.
+- **Safe.** Android cuts icons to a circle or a rounded square of its choosing. Both parts are scaled to 87%
+  about the lower-right corner so the symbol stays inside the middle 80% and the drawing still runs off the
+  corner. A test checks the symbol is inside that zone.
+- **Small sizes.** At 64 px and below the in-between tones are darkened a little after shrinking, so the thin
+  lines do not fade to grey. Nothing is redrawn.
 
-**Checked.** The skill's verifier reports `status: ok`, no warnings and no failures for all three. Its geometry
-audit of the blades reports no noise, only that the path has three parts, which is intended. The layers are
-flat: no bevel, glow or shine is drawn in, because each platform adds its own.
+## What to know
 
-**Not checked.** No trademark search was run. A propeller is a common symbol, so a search is worth doing
-before the icon goes into a store listing.
+- **At 16 px the drawing is a few pixels.** The tile, a purple dot and a dark shape remain; the person does
+  not read. At 32 px it is a recognisable miniature. If a sharper tab icon is wanted, the symbol alone on the
+  white tile stays crisp at 16 px; that would be a design change, so it has not been made.
+- **White on white.** The tile is white. The hairline keeps it visible, but it is quieter on a light home
+  screen than a coloured tile would be.
+- **Where the drawing came from.** The picture inside the source file carries content credentials that say it
+  was made with ChatGPT image generation on 15 December 2026. The exported icons are re-drawn pixels and do not
+  carry that record; the source file here keeps it.
+- **The command-key symbol** is a standard character (U+2318, also the "place of interest" sign), not a logo.
+- **Not checked.** No trademark search was run on the combined icon. Nothing was installed on a real phone;
+  the phone app's icons were written at the sizes its build expects but the app was not built.
+- **The rest of the brand is unchanged**: the wordmark, the pink dot, the cream page and the buttons.
 
-**Not done.** None of these is in the product yet. The icons in use are still the ink p on flat pink in
-`propelo/cloud/static/app/icons/`, `extension/icons/` and `website/assets/favicon.svg`. Once a colourway is
-chosen, the sizes for the web app, Android, the home-screen icon and the Chrome extension are exported from
-its 1024 px file. The wordmark keeps its pink dot unless the owner says otherwise.
+## Earlier proposals
 
-**An earlier round** (the p with a full stop, on pink, ink and paper) was declined on the same day and removed;
-it is in the history of pull request 50.
-
-**Make them again.** `python3 design/app-icon/make_specs.py <output folder>` writes the design and spec for
-each colourway; then, from the skill's folder, `npm --prefix scripts ci` once and, for each,
-`npm --prefix scripts run author-icon -- --spec <folder>/<name>/tmp/work/spec.json --out <folder>/<name>` and
-`npm --prefix scripts run verify -- --out <folder>/<name>`.
+Two rounds made with the `app-icon-gen` skill (a "p." mark, then a propeller) were declined on the same day in
+favour of the owner's artwork. They are in the history of pull request 50.
