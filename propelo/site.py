@@ -181,7 +181,7 @@ def _rss(jobs: list[dict], base_url: str, now: datetime) -> str:
 PAGES = ("index.html", "jobs.html", "docs.html", "check.html", "sponsor-check.html")
 NOT_FOUND = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Page not found · Propelo</title><meta name="robots" content="noindex"><link rel="icon" href="{base}assets/favicon.svg" type="image/svg+xml">
+<title>Page not found · Propelo</title><meta name="robots" content="noindex"><link rel="icon" href="{base}assets/favicon.png" type="image/png">
 <style>:root{{--page:#FAF3E6;--card:#FFFCF7;--ink:#151515;--muted:#5E574E}}@media (prefers-color-scheme:dark){{:root{{--page:#141311;--card:#1C1A17;--ink:#F3ECE0;--muted:#B3AB9F}}}}
 body{{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}}
 main{{max-width:460px;background:var(--card);border-radius:22px;padding:28px 26px}}h1{{font-size:24px;margin:0 0 8px}}p{{color:var(--muted);margin:0 0 16px}}

@@ -28,6 +28,7 @@ New here? Read the four short documents first: [product requirements](../prd.md)
 | 13 | [Roadmap](13-roadmap.md) | Ordered work to launch and after |
 | 14 | [Change history](14-history.md) | Versions of this repository and the decisions behind them |
 | 15 | [Consistency report](15-consistency.md) | Where the docs and the product disagree |
+| 16 | [Redesign inventory](16-redesign.md) | Every page, frame, view, dialog, state, email and icon, with what the redesign has reached |
 | gen | [Routes](generated/routes.md), [database](generated/database.md), [site and workflows](generated/site-and-workflows.md) | Generated from the code; never edited by hand |
 
 ## How it stays true (continuous synchronisation)

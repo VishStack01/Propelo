@@ -115,7 +115,7 @@ required before a real user can use it) or **Not built**.
 | 15 | Your data | Export everything, delete everything | Tested |
 | 16 | Business portal | Seats, invites, consent, a roles feed | Tested |
 | 17 | Admin and staff desks | Accounts, plans, guarantee reviews, audit log, funnel counts | Tested |
-| 18 | One-click "not for me" that matching learns from | | Not built |
+| 18 | Swipe through fresh roles; "not for me" that matching learns from | Fresh roles has a Swipe view: right saves, left passes, nothing is applied. After a pass, "Not this company" hides that employer from then on (Settings, "Companies to hide"). The other reasons are recorded on the role but do not change matching yet | Tested in the browser on demo data. Research and limits: [docs/swipe.md](swipe.md) |
 | 19 | Mobile apps in the stores | | Not built (shell exists) |
 
 Requirements that hold for every feature, enforced in code and listed in [AGENTS.md](../AGENTS.md):
