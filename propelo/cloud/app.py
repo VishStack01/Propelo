@@ -459,7 +459,11 @@ def create_app(cfg: Config | None = None, db: Database | None = None) -> FastAPI
         if extras:
             extras = ('<section class="addons"><h2>Guarantees for Pro and Ultra members</h2><p class="note">Not part of any plan. Apply in the app; '
                       'a person on our team reviews every application. Terms and conditions apply: <a href="/terms#guarantees">read the guarantee terms</a>.</p>' + extras + '</section>')
+        # Say so while nothing can be bought: a price with no way to pay reads as a broken page.
+        notice = "" if cfg.billing_enabled else ('<p class="note" id="billing-off" role="status">Paid plans are not on sale yet. You can start on '
+                                                 'Free today; nothing will be charged.</p>')
         text = (STATIC / "pricing.html").read_text(encoding="utf-8").replace("<!--PLANS-->", "".join(cards)).replace("<!--ADDONS-->", extras) \
+            .replace("<!--BILLING-->", notice) \
             .replace("<script>", f'<script nonce="{request.state.nonce}">') \
             .replace("</title>", f'</title>\n<link rel="canonical" href="{cfg.public_url}/pricing">', 1)
         return HTMLResponse(text)
@@ -513,8 +517,8 @@ def create_app(cfg: Config | None = None, db: Database | None = None) -> FastAPI
 
     @app.get("/favicon.ico", include_in_schema=False)
     def favicon():
-        svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#FF85BA"/><path d="M33 34h10v4.6c3-3.6 7.2-5.6 12.2-5.6 9.6 0 16.8 7.6 16.8 17.6S64.8 68.2 55.2 68.2c-5 0-9.2-2-12.2-5.4V82H33zm21 25.4c5 0 8.6-3.8 8.6-8.8s-3.6-8.8-8.6-8.8-8.6 3.8-8.6 8.8 3.6 8.8 8.6 8.8z" fill="#151515"/></svg>'
-        return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+        # The owner's icon, 64 px (built by design/app-icon/build_icons.py). Browsers ask for this path by default.
+        return Response((APP_STATIC / "icons" / "favicon-64.png").read_bytes(), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
     # ------------------------------------------------------------ health
     @app.get("/api/health")

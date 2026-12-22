@@ -4,10 +4,29 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Launch
+- **`render.launch.yaml`**: the launch hosting, one always-on service with the worker inside and a paid database (about $14.50 a month), instead of the free setup whose database is deleted after 30 days.
+- The pricing page says paid plans are not on sale while no payment provider is connected.
+- **Sign-in emails go out within seconds.** They used to wait behind the job feed: over 40 seconds on a new server. Email now has its own lane in the worker.
+- Pay on a job card is shown as the posting states it, in its own currency. Members outside India were shown US pay converted to lakhs ("52.8–105.6 LPA").
+- On a phone, the first questions a new member sees have proper margins; the text used to touch the edge of the card.
+
+### Design
+- **Swipe through fresh roles.** Fresh roles has a second view beside the list: one role at a time, with place, pay, the employer's sponsor record and what the posting says. Drag right (or press Save, or the right arrow) to save it; drag left (Not for me, or the left arrow) to pass. **A swipe never applies.** The last action can be undone. After a pass you can say why; "Not this company" hides that employer from then on and shows up in Settings under the new "Companies to hide". Research, sources and limits are in [docs/swipe.md](docs/swipe.md).
+- **Glossy buttons everywhere.** The main button on every page is now a glossy pink pill with ink text; other buttons are the same shape in paper (warm grey in dark mode). One definition, `scripts/gel.css`, is copied into the website, job board, app, sign-in, pricing, business, operator pages and the extension by `scripts/sync_gel.py`, and a test fails if a copy goes stale. The buttons go flat for readers who ask for more contrast.
+- **A complete list of every page, frame, view, dialog, state, email and icon**, with what the redesign has reached: [docs/product/16-redesign.md](docs/product/16-redesign.md). This pass covers buttons and the swipe view; the rest is listed there in order.
+- **New app icon.** The owner's artwork (a white tile, a purple command-key symbol and a line drawing of a person with a magnifying glass) replaces the p on pink everywhere: browser tab, installed web app, Android and iPhone icons, the phone app's files and the Chrome extension. One script, `design/app-icon/build_icons.py`, builds all 39 files from the one source file, with a layout for Android's round mask and a hairline edge so the white tile shows on a white page. The website's tab icon is now `assets/favicon.png`. Limits are in `design/app-icon/README.md`: at 16 px the drawing does not read.
+- Seven design skills are pinned in `skills-lock.json` (`npx skills install` restores them); their folders are not committed.
+
 ### Foundations
 - **Four documents to read first**, written from the code and kept true by `tests/test_foundation_docs.py`: [product requirements](docs/prd.md) (overview, problem, goal, users, features, success metrics), [design system](docs/design.md) (brand, typography, components, UI rules, with colours read back from the rendered pages in light and dark), [architecture](docs/architecture.md) (overview, stack, structure, data flow, scaling) and [AGENTS.md](AGENTS.md) (purpose, before you start, rules, code guidelines, security, commands, help).
 - **The hourly scan no longer ends as "failed".** Its last 100 runs were all red because the one-file copy of Propelo published beside the feed crashed on start (it read data files by path, which does not exist inside a zip). Data files are now read through `propelo/pkgdata.py`, and a test builds and runs the one-file copy. The feed itself was being published throughout.
 - Readiness for real users re-checked on 2 December 2026 (`docs/product/12-readiness.md`): the website is up, the app is down, and the eight owner actions are listed in order.
+
+### From competitors' reviews
+- **A notice before any renewal.** Monthly plans now email the member 3 days before each renewal with the date, the price and how to stop it; a 90-day pass emails a week before it ends, saying nothing will be charged. Each notice is sent once. A cancelled plan, a plan given by staff and a lapsed plan get none. The terms and the pricing page say so.
+- **Marketing consent is in the privacy terms**: a member's name, photo, words or results are never used to promote Propelo without written agreement.
+- `docs/competitors.md` lists the complaints in competitors' public reviews (billing, silent support, stale or irrelevant roles, invented resume content, autofill that fails quietly, wrong sponsorship labels) with links, what Propelo does about each and where that is tested, and what is still unanswered.
 
 ### Focus: the United States, the United Kingdom, Ireland and the Netherlands
 - **Dollars only for members.** The India plans (Pro ₹799, Ultra ₹1,999, with smaller AI allowances) are removed before anyone bought them. Every member pays in US dollars through Dodo Payments, which charges in their own currency. A rupee checkout or pass is refused with "Plans are priced in US dollars". Razorpay stays only for rupee payment links from consultancies and agencies in India, and for any older rupee subscription until it ends. `PRO_PRICE_INR`, `ULTRA_PRICE_INR`, `PRO_AI_CREDITS_INR`, `ULTRA_AI_CREDITS_INR`, `PASS_PRICE_INR`, `GUARANTEE_INTERVIEW_PRICE_INR`, `RAZORPAY_PLAN_PRO` and `RAZORPAY_PLAN_ULTRA` are no longer read.

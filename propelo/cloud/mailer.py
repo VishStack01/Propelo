@@ -15,6 +15,7 @@ import smtplib
 import urllib.error
 import urllib.request
 import ssl
+from datetime import datetime
 from email.message import EmailMessage
 from email.utils import make_msgid
 from urllib.parse import unquote, urlparse
@@ -151,6 +152,27 @@ def pass_started(public_url: str, days: int, ends_at: str, plan: str = "pro") ->
     until, name = (ends_at or "")[:10], "Ultra" if plan == "ultra" else "Pro"
     return (f"Your {name} pass has started", f"Thanks. Your payment went through and {name} is on for {days} days, until {until}. "
             f"Nothing renews and there is nothing to cancel.\n\n{public_url}/app\n")
+
+
+def plan_notice(public_url: str, kind: str, plan: str, end: str, price_usd: str = "") -> tuple[str, str]:
+    """Sent ahead of time so nobody is surprised: a monthly plan about to renew, or a pass about to end."""
+    name = "Ultra" if plan == "ultra" else "Pro"
+    try:
+        d = datetime.fromisoformat(str(end).replace("Z", "+00:00"))
+        day = f"{d.day} {d.strftime('%B %Y')}"
+    except ValueError:
+        day = str(end)[:10]
+    if kind == "pass_ends":
+        return (f"Your {name} pass ends on {day}",
+                f"Your Propelo {name} pass ends on {day}. Nothing will be charged: a pass never renews.\n\n"
+                f"After that your account moves to Free and keeps all your data. If you want {name} for longer, you can buy "
+                f"another pass from Settings, Plan.\n\n{public_url}/app\n")
+    cost = f" for ${price_usd}" if price_usd else ""
+    return (f"Your Propelo {name} plan renews on {day}",
+            f"Your Propelo {name} plan renews on {day}{cost}, charged to the payment method you used before.\n\n"
+            f"To keep {name}, there is nothing to do.\n\n"
+            f"To stop it, open Settings, Plan and press Cancel plan before {day}. You keep {name} until then and are not charged again.\n\n"
+            f"If a renewal ever goes through after you cancelled, write to us within 7 days and we refund it in full.\n\n{public_url}/app\n")
 
 
 def business(public_url: str, what: str, name: str = "") -> tuple[str, str]:

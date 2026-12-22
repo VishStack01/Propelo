@@ -258,6 +258,27 @@ def gate_location(job: Job, s: Settings) -> tuple[Check, str]:
     return Check("Location", True, "Location not stated. Check before applying.", job.location), "south-india"
 
 
+def _india_search(s: Settings) -> bool:
+    """Lakhs a year mean something only to someone living in India and looking there."""
+    return s.location.home == "IN" and not s.location.by_places
+
+
+def _floor_text(s: Settings) -> str:
+    if _india_search(s):
+        return f"{s.salary_floor_lpa:g} LPA"
+    return f"${round(s.salary_floor_lpa * 1e5 / s.usd_inr, -2):,.0f} a year"
+
+
+def pay_text(job: Job, sal, s: Settings) -> str:
+    """Pay for the job card. Lakhs for a search inside India; for everyone else what the posting states, in its own
+    currency, and never the converted figure the gates compare with."""
+    if _india_search(s):
+        return sal.describe()
+    from . import pay
+    stated = pay.native(job.salary_text or "") or pay.native(sal.quote or "")
+    return pay.label(stated) if stated else "Stated on the posting"
+
+
 def gate_pay(job: Job, s: Settings) -> tuple[Check, extract.Salary | None]:
     f = _facts(job)
     sal = extract.parse_salary(job.salary_text, s.usd_inr)
@@ -269,15 +290,17 @@ def gate_pay(job: Job, s: Settings) -> tuple[Check, extract.Salary | None]:
         from . import paydata
         band = (f or {}).get("payBand") if f is not None else paydata.band(job.company)
         floor = s.salary_floor_lpa
+        if not _india_search(s):
+            band = None  # public pay data is for freshers in India
         if band and (floor is None or band["low"] >= floor):
             return Check("Pay", True, f"Not stated; public data: {paydata.describe(band)}", band.get("url", "")), None
         if s.require_stated_pay and floor is not None:
             why = f" Public data for freshers here: {paydata.describe(band)}." if band else ""
-            return Check("Pay", False, f"Pay not stated; you only want roles that state {floor:g} LPA or more.{why}"), None
+            return Check("Pay", False, f"Pay not stated; you only want roles that state {_floor_text(s)} or more.{why}"), None
         return Check("Pay", True, "Not stated"), None
     if s.salary_floor_lpa is not None and sal.high_lpa < s.salary_floor_lpa:
-        return Check("Pay", False, f"Pays {sal.describe()}, below your {s.salary_floor_lpa:g} LPA floor.", sal.quote), sal
-    return Check("Pay", True, sal.describe(), sal.quote), sal
+        return Check("Pay", False, f"Pays {pay_text(job, sal, s)}, below your {_floor_text(s)} floor.", sal.quote), sal
+    return Check("Pay", True, pay_text(job, sal, s), sal.quote), sal
 
 
 _REGION_LOC = {"remote-global": "remote-open", "remote-india": "remote-india", "south-india": "india"}
@@ -391,7 +414,7 @@ def evaluate(job: Job, s: Settings, now: datetime | None = None) -> Decision:
     if visa is not None:
         checks.append(visa)
     if sal and not job.salary_text:
-        job.salary_text = sal.describe()
+        job.salary_text = pay_text(job, sal, s)
     kept = all(c.passed for c in checks)
     return Decision(kept, checks, region if kept else "", priority if kept else False)
 
