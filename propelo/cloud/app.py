@@ -459,7 +459,11 @@ def create_app(cfg: Config | None = None, db: Database | None = None) -> FastAPI
         if extras:
             extras = ('<section class="addons"><h2>Guarantees for Pro and Ultra members</h2><p class="note">Not part of any plan. Apply in the app; '
                       'a person on our team reviews every application. Terms and conditions apply: <a href="/terms#guarantees">read the guarantee terms</a>.</p>' + extras + '</section>')
+        # Say so while nothing can be bought: a price with no way to pay reads as a broken page.
+        notice = "" if cfg.billing_enabled else ('<p class="note" id="billing-off" role="status">Paid plans are not on sale yet. You can start on '
+                                                 'Free today; nothing will be charged.</p>')
         text = (STATIC / "pricing.html").read_text(encoding="utf-8").replace("<!--PLANS-->", "".join(cards)).replace("<!--ADDONS-->", extras) \
+            .replace("<!--BILLING-->", notice) \
             .replace("<script>", f'<script nonce="{request.state.nonce}">') \
             .replace("</title>", f'</title>\n<link rel="canonical" href="{cfg.public_url}/pricing">', 1)
         return HTMLResponse(text)

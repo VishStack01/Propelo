@@ -189,3 +189,8 @@ def test_reduced_motion_swaps_the_fly_out_for_a_fade(browser):
     page.wait_for_timeout(500)
     assert _top(page) != first
     page.context.close()
+
+
+def test_first_questions_keep_their_margins_on_a_phone():
+    src = (ROOT / "dashboard" / "app.html").read_text()
+    assert "@media (max-width:900px){.today > .hl.qs{padding:20px 16px}" in src

@@ -1,5 +1,26 @@
 # 12 · Launch readiness
 
+## Launch rehearsal, 22 December 2026
+
+The launch setup (`render.launch.yaml`: one service, PostgreSQL, real feed, encrypted email) was run on a test machine
+and a first member was walked through it.
+
+| Step | Result |
+| --- | --- |
+| Empty database to running app | 17 migrations applied, `/api/ready` answers ok |
+| Sign up, confirmation email, confirm, sign in | Works. Email in 2 s (was over 40 s on a new server: fixed) |
+| First questions as a UK student, then matches | 6 roles in 9 s from 7,421 read, employers who sponsor first |
+| Reset email, data export, every public page | Work |
+| Memory | About 200 MB of the 512 MB on the smallest paid server |
+| Payments and AI while their keys are missing | Checkout answers "not switched on yet"; the pricing page now says so |
+
+**Still true:** nothing is hosted. The connected Render account has no Propelo service, and the Dodo account has no
+products. **Not tested:** real email delivery to Gmail and Outlook, a real payment, a real phone, more than one member at a time.
+
+The owner's steps for a free launch, in order: 1. create the `render.launch.yaml` blueprint in Render, 2. give it a
+working Resend key, 3. point `app.propelo.org` at the new service, 4. sign in as admin and turn on two-step sign-in,
+5. add an uptime check. AI, payments, the Chrome Web Store and the lawyer's read come before anyone pays.
+
 ## Ready for real users? 2 December 2026
 
 **Not yet. The code is ready; the service a user would reach is switched off.** Nothing below can be fixed from

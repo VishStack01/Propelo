@@ -247,3 +247,62 @@ def test_the_server_wakes_its_worker_child(tmp_path):
         assert flag.read_text() == "yes"
     finally:
         child.close()
+
+
+def test_the_launch_blueprint_is_paid_private_and_starts_without_ai_or_payments():
+    import yaml
+    d = yaml.safe_load((ROOT / "render.launch.yaml").read_text())
+    (db,), (web,) = d["databases"], d["services"]
+    assert db["plan"] != "free" and web["plan"] != "free", "free means a database deleted after 30 days and an app that sleeps"
+    assert db["ipAllowList"] == [] and db["region"] == web["region"]
+    env = {e["key"]: e for e in web["envVars"]}
+    assert env["DATABASE_URL"]["fromDatabase"]["name"] == db["name"]
+    assert env["ALL_IN_ONE"]["value"] == "on" and env["STORAGE"]["value"] == "db"       # one service, no disk
+    assert env["PUBLIC_URL"]["value"] == "https://" + web["domains"][0]
+    assert env["SECRETS_KEY"] == {"key": "SECRETS_KEY", "generateValue": True}
+    assert env["DODO_MODE"]["value"] == "test"
+    for secret in ("SMTP_URL", "ANTHROPIC_API_KEY", "DODO_API_KEY", "DODO_WEBHOOK_SECRET", "BOOTSTRAP_ADMIN_EMAIL"):
+        assert env[secret] == {"key": secret, "sync": False}, secret                       # typed into Render, never committed
+
+
+def test_email_goes_out_while_the_feed_is_still_loading(tmp_path, monkeypatch):
+    import threading
+    import time
+
+    from propelo.cloud import repo, worker
+    from propelo.cloud.config import Config
+    from propelo.cloud.db import Database
+    db = Database(f"sqlite:///{tmp_path}/lane.db")
+    db.migrate(log=lambda m: None)
+    loading, release, sent = threading.Event(), threading.Event(), []
+
+    def slow_ingest(*a, **k):
+        loading.set()
+        release.wait(20)
+        return {"status": "unchanged"}
+    monkeypatch.setattr(worker, "ingest", slow_ingest)
+
+    class Box:
+        def send(self, to, subject, text):
+            sent.append(to)
+    cfg = Config.from_env()
+    cfg.worker_poll_seconds = 0.1
+    w, stop = worker.Worker(cfg, db, mailer=Box()), threading.Event()
+    threads = [threading.Thread(target=f, args=(stop,), daemon=True) for f in (w.run_forever, w.mail_forever)]
+    try:
+        for t in threads:
+            t.start()
+        assert loading.wait(10)                                   # the main loop is busy with the feed
+        with db.tx() as c:
+            repo.enqueue(c, "send_email", {"to": "a@example.com", "subject": "s", "text": "t"}, max_attempts=6)
+        end = time.monotonic() + 8
+        while not sent and time.monotonic() < end:
+            time.sleep(0.05)
+        assert sent == ["a@example.com"] and not release.is_set()
+    finally:
+        release.set()
+        stop.set()
+        for t in threads:
+            t.join(10)
+        db.close()
+    assert sent == ["a@example.com"]                              # once, not once per lane

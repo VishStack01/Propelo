@@ -4,6 +4,13 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Launch
+- **`render.launch.yaml`**: the launch hosting, one always-on service with the worker inside and a paid database (about $14.50 a month), instead of the free setup whose database is deleted after 30 days.
+- The pricing page says paid plans are not on sale while no payment provider is connected.
+- **Sign-in emails go out within seconds.** They used to wait behind the job feed: over 40 seconds on a new server. Email now has its own lane in the worker.
+- Pay on a job card is shown as the posting states it, in its own currency. Members outside India were shown US pay converted to lakhs ("52.8–105.6 LPA").
+- On a phone, the first questions a new member sees have proper margins; the text used to touch the edge of the card.
+
 ### Design
 - **Swipe through fresh roles.** Fresh roles has a second view beside the list: one role at a time, with place, pay, the employer's sponsor record and what the posting says. Drag right (or press Save, or the right arrow) to save it; drag left (Not for me, or the left arrow) to pass. **A swipe never applies.** The last action can be undone. After a pass you can say why; "Not this company" hides that employer from then on and shows up in Settings under the new "Companies to hide". Research, sources and limits are in [docs/swipe.md](docs/swipe.md).
 - **Glossy buttons everywhere.** The main button on every page is now a glossy pink pill with ink text; other buttons are the same shape in paper (warm grey in dark mode). One definition, `scripts/gel.css`, is copied into the website, job board, app, sign-in, pricing, business, operator pages and the extension by `scripts/sync_gel.py`, and a test fails if a copy goes stale. The buttons go flat for readers who ask for more contrast.

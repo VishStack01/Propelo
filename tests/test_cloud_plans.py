@@ -242,6 +242,7 @@ def test_public_pages_and_installable_app(cloud):
         r = c.get(path)
         assert r.status_code == 200 and text in r.text, path
     assert "{{" not in c.get("/privacy").text
+    assert "not on sale yet" in c.get("/pricing").text          # no payment provider connected: say so
     m = c.get("/manifest.webmanifest")
     assert m.status_code == 200 and m.headers["content-type"].startswith("application/manifest+json") and m.json()["display"] == "standalone"
     sw = c.get("/sw.js")
