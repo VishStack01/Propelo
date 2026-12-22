@@ -439,3 +439,79 @@ def test_pricing_page_offers_the_90_day_passes(cloud):
     page = c.get("/pricing").text
     assert "buy%3Dpass-pro" in page and "buy%3Dpass-ultra" in page
     assert "Job Guarantee" not in page and "India" not in page
+
+
+# ---------------------------------------------------------------- notice before money moves or access ends
+
+def _set_sub(cloud, email, **cols):
+    with cloud.db.tx() as t:
+        uid = t.one("SELECT id FROM users WHERE email = ?", (email,))["id"]
+        t.execute("DELETE FROM subscriptions WHERE user_id = ?", (uid,))
+        row = {"user_id": uid, "plan": "pro", "status": "active", "provider": "dodo", "provider_sub_id": f"sub_{uid}", "current_end": None,
+               "cancel_at_period_end": 0, "granted_by": None, "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T00:00:00Z", **cols}
+        t.execute(f"INSERT INTO subscriptions({', '.join(row)}) VALUES ({', '.join('?' for _ in row)})", tuple(row.values()))
+    return uid
+
+
+def test_a_renewal_is_announced_three_days_ahead_once_and_never_after_cancelling(cloud):
+    from datetime import datetime, timedelta, timezone
+
+    from propelo.cloud import plans
+    now = datetime(2026, 12, 10, 9, 0, tzinfo=timezone.utc)
+    iso = lambda d: d.strftime("%Y-%m-%dT%H:%M:%SZ")  # noqa: E731
+    cloud.user()
+    cloud.user("ben@example.com", name="Ben")
+    cloud.user("cy@example.com", name="Cy")
+    cloud.user("di@example.com", name="Di")
+    _set_sub(cloud, "asha@example.com", current_end=iso(now + timedelta(days=2)))                               # renews in 2 days
+    _set_sub(cloud, "ben@example.com", current_end=iso(now + timedelta(days=2)), cancel_at_period_end=1)        # already cancelled
+    _set_sub(cloud, "cy@example.com", current_end=iso(now + timedelta(days=9)))                                 # too far ahead
+    _set_sub(cloud, "di@example.com", status="granted", provider="manual", provider_sub_id=None,
+             current_end=iso(now + timedelta(days=2)), granted_by="staff")                                       # a gift: no charge is coming
+    with cloud.db.tx() as t:
+        first = plans.notices(t, now)
+        again = plans.notices(t, now + timedelta(hours=6))
+    assert [(n["email"], n["kind"], n["plan"]) for n in first] == [("asha@example.com", "renews", "pro")]
+    assert first[0]["end"].startswith("2026-12-12") and again == []
+    # The charge went through and the next period began: the next renewal is announced in its turn.
+    _next = iso(now + timedelta(days=32))
+    with cloud.db.tx() as t:
+        t.execute("UPDATE subscriptions SET current_end = ? WHERE user_id = (SELECT id FROM users WHERE email = ?)", (_next, "asha@example.com"))
+        assert plans.notices(t, now + timedelta(days=3)) == []
+        later = plans.notices(t, now + timedelta(days=30))
+    assert [(n["email"], n["kind"]) for n in later] == [("asha@example.com", "renews")]
+
+
+def test_a_pass_owner_hears_a_week_before_it_ends_that_nothing_will_be_charged(cloud):
+    from datetime import datetime, timedelta, timezone
+
+    from propelo.cloud import mailer, plans
+    now = datetime(2026, 12, 10, 9, 0, tzinfo=timezone.utc)
+    cloud.user()
+    _set_sub(cloud, "asha@example.com", plan="ultra", status="granted", provider="manual", provider_sub_id=None,
+             current_end=(now + timedelta(days=5)).strftime("%Y-%m-%dT%H:%M:%SZ"), granted_by="pass:ps_1")
+    with cloud.db.tx() as t:
+        got = plans.notices(t, now)
+        assert plans.notices(t, now) == []
+    assert [(n["email"], n["kind"], n["plan"]) for n in got] == [("asha@example.com", "pass_ends", "ultra")]
+    subject, text = mailer.plan_notice("https://app.example", "pass_ends", "ultra", got[0]["end"])
+    assert "15 December 2026" in subject and "Nothing will be charged" in text and "—" not in subject + text
+    subject, text = mailer.plan_notice("https://app.example", "renews", "pro", "2026-12-12T09:00:00Z", "39")
+    assert "renews on 12 December 2026" in subject and "$39" in text and "Cancel plan" in text and "7 days" in text
+
+
+def test_the_alerts_run_queues_the_renewal_notice(cloud):
+    from datetime import datetime, timedelta, timezone
+
+    from propelo.cloud.worker import Worker
+    cloud.user()
+    soon = (datetime.now(timezone.utc) + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    _set_sub(cloud, "asha@example.com", current_end=soon)
+    cloud.outbox.clear()
+    with cloud.db.tx() as t:     # nothing else is due, so the run below is only the alerts and the email they queue
+        t.execute("INSERT INTO feed_state(key, value, updated_at) VALUES ('next_ingest_at', '2999-01-01', 'x'), ('next_cleanup_at', '2999-01-01', 'x') "
+                  "ON CONFLICT (key) DO UPDATE SET value = excluded.value")
+    w = Worker(cloud.cfg, cloud.db)
+    w.drain()
+    mine = [m for m in cloud.outbox if m["to"] == "asha@example.com" and "renews on" in m["subject"]]
+    assert len(mine) == 1 and "Settings" in mine[0]["text"]
