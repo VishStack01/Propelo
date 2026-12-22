@@ -9,7 +9,7 @@
     "sync": "node scripts/set-url.mjs && cap sync",
     "android": "node scripts/set-url.mjs && cap sync android && cap open android",
     "ios": "node scripts/set-url.mjs && cap sync ios && cap open ios",
-    "assets": "capacitor-assets generate --iconBackgroundColor '#F5B8DB' --iconBackgroundColorDark '#F5B8DB' --splashBackgroundColor '#FAF3E6' --splashBackgroundColorDark '#12110F'"
+    "assets": "capacitor-assets generate --iconBackgroundColor '#FFFFFF' --iconBackgroundColorDark '#FFFFFF' --splashBackgroundColor '#FAF3E6' --splashBackgroundColorDark '#12110F'"
   },
   "dependencies": {
     "@capacitor/android": "8.5.3",
