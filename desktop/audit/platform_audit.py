@@ -44,6 +44,10 @@ def wait(fn, t=60):
     return False
 
 
+# newer files say "minos 11.0"; Intel ones may use the older load command, "LC_VERSION_MIN_MACOSX … version 10.13"
+MINOS = re.compile(r"(?:minos|LC_VERSION_MIN_MACOSX\s+cmdsize \d+\s+version) (\d+(?:\.\d+)?)")
+
+
 def main():
     global SHOTS
     ap = argparse.ArgumentParser(); ap.add_argument("--bundle", required=True); ap.add_argument("--out", default="platform.json"); ap.add_argument("--shots", default="shots"); a = ap.parse_args()
@@ -61,8 +65,8 @@ def main():
         c, o = sh("xcrun", "stapler", "validate", str(app)); rec("OS-06", "Notarised by Apple", "a ticket is attached", o[-160:], c == 0, "High")
         pl = plistlib.loads((app / "Contents/Info.plist").read_bytes()); rec("OS-07", "Version, id and minimum macOS", "0.1.0, org.propelo.desktop, 11.0", (pl.get("CFBundleShortVersionString"), pl.get("CFBundleIdentifier"), pl.get("LSMinimumSystemVersion")), pl.get("CFBundleIdentifier") == "org.propelo.desktop", "Low")
         c, o = sh("lipo", "-archs", str(exe)); c2, o2 = sh("lipo", "-archs", str(rt)); rec("OS-08", "Processor types in the app and its service", platform.machine(), (o, o2), platform.machine() in o and platform.machine() in o2, "High")
-        c, o = sh("otool", "-l", str(rt)); m = re.findall(r"minos ([\d.]+)", o); rec("OS-09", "The bundled service can run on the oldest macOS the app claims (11.0)", "11.0 or lower", m[:2], bool(m) and float(m[0].split(".")[0]) <= 11, "High")
-        libs = [f for f in (app / "Contents/Resources/runtime").rglob("*") if f.is_file() and (f.suffix in (".dylib", ".so") or f.name == "Python")]; worst = max((float(x) for f in libs for x in re.findall(r"minos (\d+(?:\.\d+)?)", sh("otool", "-l", str(f))[1])), default=0); rec("OS-10", "The newest macOS any bundled library needs", "11.0 or lower", worst, 0 < worst <= 11.0, "High")
+        c, o = sh("otool", "-l", str(rt)); m = re.findall(MINOS, o); rec("OS-09", "The bundled service can run on the oldest macOS the app claims (11.0)", "11.0 or lower", m[:2], bool(m) and float(m[0].split(".")[0]) <= 11, "High")
+        libs = [f for f in (app / "Contents/Resources/runtime").rglob("*") if f.is_file() and (f.suffix in (".dylib", ".so") or f.name == "Python")]; worst = max((float(x) for f in libs for x in re.findall(MINOS, sh("otool", "-l", str(f))[1])), default=0); rec("OS-10", "The newest macOS any bundled library needs", "11.0 or lower", worst, 0 < worst <= 11.0, "High")
     else:
         inst = next(b.glob("nsis/*.exe")); c, o = ps(f"(Get-AuthenticodeSignature '{inst}').Status"); rec("OS-03", "The installer is signed", "Valid", o, o.strip() == "Valid", "High")
         t0 = time.time(); c, o = sh(str(inst), "/S", t=300); time.sleep(3); root = Path(os.environ["LOCALAPPDATA"]) / "Propelo"; exe, rt = root / "propelo-desktop.exe", root / "runtime/propelo-runtime.exe"; data = Path(os.environ["APPDATA"]) / "org.propelo.desktop"
@@ -82,7 +86,7 @@ def main():
     try:
         z = service(kd); r = z.call("PUT", "/v1/providers/openai", {"apiKey": key, "baseUrl": base, "model": "ok"}, timeout=40); z.stop(); z = service(kd); r2 = z.call("GET", "/v1/providers", timeout=40); saved = isinstance(r2[1], dict) and next(p for p in r2[1]["providers"] if p["id"] == "openai")["keySaved"]
         rec("OS-13", "A key is kept in the system's own store across a restart", "Keychain or Credential Manager, still there", (z.info.get("keysPersist"), r[0], saved), bool(saved), "Critical")
-        if MAC: c, o = sh("security", "find-generic-password", "-s", "Propelo Desktop", "-a", "openai", "-w"); there = key in o
+        if MAC: c, o = sh("security", "find-generic-password", "-s", "Propelo Desktop", "-a", "openai"); there = c == 0 and "Propelo Desktop" in o  # the entry, not its secret: macOS asks the person before another program may read that
         else: c, o = sh("cmdkey", "/list"); there = "Propelo Desktop" in o
         rec("OS-14", "The key is really in that store, seen from outside Propelo", "found", there, there, "High")
         z.call("DELETE", "/v1/data", timeout=40); z.stop()

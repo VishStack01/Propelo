@@ -117,7 +117,7 @@ def main():
     import psutil
     lis = [c.laddr.ip for c in psutil.Process(app.p.pid).net_connections(kind="inet") if c.status == "LISTEN"]
     rec("RT-SEC-04", "Which address it listens on", "127.0.0.1 only", lis, lis == ["127.0.0.1"], "Critical")
-    app.call("PUT", "/v1/providers/openai", {"apiKey": "sk-secret-1234567890", "baseUrl": base, "model": "ok"}); app.call("POST", "/v1/providers/openai/check")
+    app.call("PUT", "/v1/providers/openai", {"apiKey": FAKE, "baseUrl": base, "model": "ok"}); app.call("POST", "/v1/providers/openai/check")
     # --- replies
     cid, st, _ = app.chat("ok"); m = app.conv(cid)["messages"][-1]
     rec("RT-CHAT-01", "A normal reply", "done, text kept, tokens 1000/500", (m["status"], m["content"], m["input_tokens"], m["output_tokens"]), m["status"] == "done" and m["content"] == "w0 w1 w2 " and m["output_tokens"] == 500, "Critical")
@@ -160,7 +160,7 @@ def main():
 
     # --- keys
     out = json.dumps([app.call("GET", p)[1] for p in ("/v1/providers", "/v1/settings", "/v1/export")]) + "".join(p.read_bytes().decode("latin1") for p in d.iterdir())
-    rec("RT-SEC-05", "The key in any answer or in the data folder", "absent", "found" if "sk-secret-1234567890" in out else "absent", "sk-secret-1234567890" not in out, "Critical")
+    rec("RT-SEC-05", "The key in any answer or in the data folder", "absent", "found" if FAKE in out else "absent", FAKE not in out, "Critical")
     s = app.call("PUT", "/v1/providers/anthropic", {"apiKey": "sk-ant-abcdefgh", "baseUrl": "http://example.com"}); rec("RT-SEC-06", "Sending a key to a plain http address on the internet", "refused or warned", s[0], s[0] != 200, "High")
     SEEN.clear(); app.call("PUT", "/v1/providers/openai", {"baseUrl": base + "/redir"}); app.call("POST", "/v1/providers/openai/check")
     leaked = [x for x in SEEN if x["path"].startswith("/stolen") and x["auth"]]

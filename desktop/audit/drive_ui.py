@@ -81,7 +81,13 @@ def main():
     rec("UI-00", "Clean start: no data from an earlier run", "no data folder", data.exists(), not data.exists())
     up = ThreadingHTTPServer(("127.0.0.1", 0), Up); up.other = 0; up.daemon_threads = True; threading.Thread(target=up.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{up.server_address[1]}"
-    drv = subprocess.Popen([a.driver, "--native-driver", a.native], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(2)
+    drvlog = open("tauri-driver.log", "w"); drv = subprocess.Popen([a.driver, "--native-driver", a.native], stdout=drvlog, stderr=subprocess.STDOUT)
+    for _ in range(40):   # the first start on Windows can take a while
+        time.sleep(1)
+        try: urllib.request.urlopen(WD.url + "/status", timeout=3); break
+        except urllib.error.HTTPError: break
+        except OSError:
+            if drv.poll() is not None: print("the test driver stopped:", drv.returncode, open("tauri-driver.log", errors="replace").read()[-800:], "| native driver exists:", Path(a.native).exists()); break
     d = None
     def step(fn):
         try: fn()
