@@ -36,7 +36,7 @@ DEF-34,Medium,'Failed' label hard to read in dark mode,desktop/ui/app.css,4.5 to
 DEF-35,Medium,Three known weaknesses in serde_json,Cargo.lock,None known,"RUSTSEC-2026-0650, 0659, 0649",cargo audit,Depends on the input,cargo audit,1.0.157,"Fixed, PR 54"
 DEF-36,Medium,Chats stay after uninstalling without a word,installers,Told,Not told,"Uninstall, look in the data folder",Private text left behind,OS-26,Say so in the app and help,Open
 DEF-37,Medium,The phone shows only the last linked computer,app.py agent_heartbeat(),Each one,The second overwrites the first,Two computers report in,Can't tell which is running,PH-12,One record per computer,Open
-DEF-38,Medium,Slow first start on Windows,desktop service,A few seconds,7 to 10 s on the build machine,"Install, open",Feels broken,OS-16,"Measure on a real PC, then lighten the service",Open
+DEF-38,Medium,Slow first start on Windows,desktop service,A few seconds,6 to 10 s on the build machine,"Install, open",Feels broken,OS-16,"Measure on a real PC, then lighten the service",Open
 DEF-39,Low,The question appeared twice after Try again,runtime.py,Once,Twice after a partly written reply,"Fail part-way, Try again","Untidy, costs tokens",RT-CHAT-08,Old attempt replaced,"Fixed, PR 54"
 DEF-40,Low,Two questions at once could mix,runtime.py,In turn,Mixed in one of two runs,Send from both windows together,Confusing chat,RT-CHAT-12,They take turns,"Fixed, PR 54"
 DEF-41,Low,Wrong kinds of values crashed a request,runtime.py _route(),A reason,No answer,Send a list as the provider,Developers only,"RT-IN-01 to 03, 05, 06",Always answered,"Fixed, PR 54"

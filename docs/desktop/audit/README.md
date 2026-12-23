@@ -7,7 +7,7 @@
 ## 1. Executive summary
 
 - **What works.** The desktop app installs, opens, chats, stops, recovers from a crash and quits cleanly on macOS and Windows build machines. The phone app signs in and approves roles on an Android emulator.
-- **What does not exist.** Nothing on a phone can see or control the desktop app: no pairing, no connection, no commands. All 17 phone-control features in the brief are unbuilt. The desktop app also has no jobs, no resume and no Propelo sign-in.
+- **What does not exist.** Nothing on a phone can see or control the desktop app: no pairing, no connection, no commands. None of the 17 parts that phone control would need is built. The desktop app also has no jobs, no resume and no Propelo sign-in.
 - **What blocks everyone.** The Propelo server has never started, because `SMTP_URL` is not set on Render. The phone app therefore opens to an error page. The desktop installers are unsigned, so a Mac refuses to open them.
 - **What the audit found.** 45 defects, 5 of them critical. 38 are fixed and re-tested. Two of the critical ones were in the main product: two computers could send the same application, and the card on the phone could change just before the person tapped Approve.
 - **What was not tried.** A person's own Mac, PC or phone; a real AI account; a screen reader; a day of use. No feature is marked production-ready for that reason.
@@ -15,8 +15,8 @@
 | Measure | Result | Out of |
 | --- | --- | --- |
 | Built | 72% | 130 features the brief or the app calls for; partly built counts as half |
-| Working when run, on every system it is for | 42% | the same 130 features |
-| The same, for the desktop app as it exists today | 51% | 67 features |
+| Working when run, on every system it is for | 44% | the same 130 features |
+| The same, for the desktop app as it exists today | 54% | 67 features |
 | Production-ready | 0% | 130 features |
 
 ## 2. Architecture
@@ -42,11 +42,11 @@ The full matrix has 196 rows, because macOS and Windows are judged separately, a
 | Yes | 157 | | |
 | Partly | 5 | | |
 | No | 34 | | |
-| Pass | | 92 |  |
-| Partially verified | |  | 92 |
+| Pass | | 94 |  |
+| Partially verified | |  | 94 |
 | Partially implemented | | 1 |  |
 | Fail | | 7 | 42 |
-| Not tested | | 83 | 49 |
+| Not tested | | 81 | 47 |
 | Blocked | | 13 | 13 |
 
 ## 4. How the three statuses were given
@@ -65,7 +65,7 @@ The full matrix has 196 rows, because macOS and Windows are judged separately, a
 
 ### Working but not production-ready
 
-All 92 working rows. The common reasons: not signed, and never used on a person's own computer or phone.
+All 94 working rows. The common reasons: not signed, and never used on a person's own computer or phone.
 
 ### Partly built
 
@@ -103,20 +103,20 @@ None. See the rule for production-ready above.
 
 ## 5. macOS
 
-Machines: macOS 15 on Apple Silicon and on Intel, both GitHub build machines.
+Machines: macOS 15 on Apple Silicon and on Intel, both GitHub build machines. On Apple Silicon the last two steps, removing the app and what stays behind, come from the run an hour earlier.
 
 | Check | Result |
 | --- | --- |
 | Install, open, one copy, menu bar, quit, forced stop | Pass on both |
-| Service checks | 42 of 42 pass; before the fixes 19 to 20 of 42 |
+| Service checks | 44 of 44 pass; before the fixes 19 to 20 of 42 (two checks were added later) |
 | Typing, streaming, Escape to stop, finishing a reply, recovery after a crash, in the real window by keyboard | Pass on both |
 | Command+Shift+Space quick window | Opens |
 | Key in Keychain, seen from outside, removed again | Pass |
-| Time to open | 0.6 s Apple Silicon, 2.4 to 3.2 s Intel |
-| Memory, 5 minutes idle | 129 to 165 MB Apple Silicon, about 130 MB Intel; no growth |
+| Time to open | under 1 s Apple Silicon, 1 to 3 s Intel |
+| Memory, 5 minutes idle | 123 to 169 MB Apple Silicon, about 130 MB Intel; no growth |
 | Signature, Gatekeeper, notarisation | **Fail**: a downloaded copy will not open |
 
-Not tried: macOS 11 to 14, a person's own Mac, sleep and wake, two screens, VoiceOver. macOS offers no tool to click inside the window, so rename, export, delete and drafts were run on Linux and Windows only.
+Not tried: macOS 11 to 14, a person's own Mac, sleep and wake, two screens, VoiceOver. macOS offers no tool to click inside the window, so the buttons for rename, export, delete and drafts were only clicked in the real app on Linux.
 
 ## 6. Windows
 
@@ -125,14 +125,14 @@ Machine: Windows Server 2025, a GitHub build machine. This is not Windows 10 or 
 | Check | Result |
 | --- | --- |
 | Silent install without administrator rights, Start menu, Installed apps | Pass |
-| Service checks | 41 of 41 pass; before the fixes 19 to 20 of 41 |
+| Service checks | 43 of 43 pass; before the fixes 19 to 20 of 41 (two checks were added later) |
 | Typing, streaming, Escape to stop, finishing a reply, recovery after a crash, in the real window by keyboard | Pass |
 | Ctrl+Shift+Space quick window | Opens and closes |
-| Clicking inside the window | **Not tested**: Microsoft's test driver could not attach to the installed app in three tries. The same pages pass in the real app on Linux: 51 of 52 checks |
+| Clicking inside the window | **Not tested**: Microsoft's test driver could not attach to the installed app in repeated tries. The same pages pass in the real app on Linux: 51 of 52 checks |
 | Key in Credential Manager, seen from outside, removed again | Pass |
 | Install again over a running app | Chats kept |
 | Uninstall | Program, shortcut and list entry gone; **the chats stay without a word** |
-| Time to open | 7 to 10 s on this machine: slow |
+| Time to open | 6 to 10 s on this machine: slow |
 | Memory, 5 minutes idle | Falls from 370 to 160 MB |
 | Signature | **Fail**: not signed |
 
@@ -151,9 +151,9 @@ There is no phone-to-desktop control. The nearest thing is approving a role on t
 | Situation | Before | After (PR 52) |
 | --- | --- | --- |
 | Two computers start the same application | Both allowed in 22 of 30 tries | 0 of 30 |
-| Pause on the phone, computer already has the role | Sent anyway | Refused |
-| Dismiss on the phone just before sending | Sent anyway | Refused |
-| A role nobody approved | Could be sent | Refused |
+| Pause on the phone, computer already has the role | Still allowed to send | Refused |
+| Dismiss on the phone just before sending | Still allowed to send | Refused |
+| A role nobody approved | Allowed to send | Refused |
 | The computer dies half way | Phone shows "approved" for ever | "Needs you" within about 90 minutes |
 | Two computers linked | Only the last is shown | Unchanged |
 | Approve by a tap on the Android emulator | | The computer is offered the role 1.4 to 3.5 s later |
@@ -171,7 +171,7 @@ There is no phone-to-desktop control. The nearest thing is approving a role on t
 
 ## 9. Interface and accessibility
 
-- Automatic accessibility checks (WCAG 2.2 AA) on 11 screens in light and dark: one failure, fixed (the "Failed" label in dark mode).
+- Automatic accessibility checks (WCAG 2.2 AA) on 12 screens in light and dark: one failure, fixed (the "Failed" label in dark mode).
 - Every control has a label and can be reached by keyboard; focus is always visible.
 - Fixed: Enter cancelled a rename; a draft moved to another chat; asking while another chat was being answered did nothing; the window opened partly behind the taskbar on a small screen; a locked password store left the window blank.
 - The desktop app now carries your icon.
@@ -218,7 +218,8 @@ Held up: only the app can reach its service; a web page, another computer or a w
 - **Before:** 21 desktop tests, covering 84% of the desktop service. They missed most of the defects below.
 - **Added:** 9 desktop tests, 3 for the computer route, 4 for the phone app and its queue. Each was written for a defect found here.
 - **Audit tools kept in the repo:** `desktop/audit/` and `mobile/audit/`. They install the real app on macOS and Windows, use its window, and run the phone app on an emulator, on every push to an `audit/` branch.
-- Full suite on the desktop branch: 788 passed before the last small changes; PR 52: 921; PR 53: 759.
+- Full suite on the desktop branch: 788 passed; PR 52: 921; PR 53: 759.
+- One of my own fixes had a bug: for a moment while a chat was opening, a quick Enter could send its draft to the chat being left. The window test on GitHub caught it, and it is fixed.
 - Some of my own checks were wrong and were corrected, among them a Retry check that passed while Chrome was opening, and an offline check whose connection was still open.
 
 ## 15. Defects

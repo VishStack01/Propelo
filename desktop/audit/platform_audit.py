@@ -44,6 +44,12 @@ def wait(fn, t=60):
     return False
 
 
+def end_all():
+    for p in procs("propelo"):
+        try: p.kill()
+        except psutil.NoSuchProcess: pass   # the service ends by itself when the app goes
+
+
 # newer files say "minos 11.0"; Intel ones may use the older load command, "LC_VERSION_MIN_MACOSX … version 10.13"
 MINOS = re.compile(r"(?:minos|LC_VERSION_MIN_MACOSX\s+cmdsize \d+\s+version) (\d+(?:\.\d+)?)")
 
@@ -140,7 +146,7 @@ def main():
         was_ = seen(); press_shortcut(); on = wait(seen, 15); time.sleep(3); shot("21-shortcut"); press_shortcut(); off = wait(lambda: not seen(), 8); rec("OS-19", "Ctrl+Shift+Space opens the quick window, and closes it", "hidden, shown, hidden", (was_, on, off), not was_ and on and off, "High")
         by_keyboard()
         ps("(Get-Process propelo-desktop).CloseMainWindow()"); gone = wait(lambda: not procs("propelo"), 10); rec("OS-21", "Close the window", "app and service gone", [p.info["name"] for p in procs("propelo")], gone, "High")
-    for p in procs("propelo"): p.kill()
+    end_all()
     # crash
     launch(); wait(lambda: procs("propelo-runtime"), 40); time.sleep(4); [p.kill() for p in procs("propelo-desktop")]; gone = wait(lambda: not procs("propelo"), 8); rec("OS-22", "The app is killed", "the service stops by itself", [p.info["name"] for p in procs("propelo")], gone, "High")
     # a longer run
@@ -158,10 +164,10 @@ def main():
     con = sqlite3.connect(data / "propelo-desktop.db"); con.execute("INSERT INTO conversations VALUES('" + "a" * 32 + "','keep me','2026-12-01','2026-12-01')"); con.commit(); con.close()
     if not MAC:
         c, o = sh(str(inst), "/S", t=300); time.sleep(3); con = sqlite3.connect(data / "propelo-desktop.db"); n = con.execute("SELECT count(*) FROM conversations WHERE title='keep me'").fetchone()[0]; con.close(); rec("OS-24", "Install again over a running app", "works; chats kept", (c, n), c == 0 and n == 1, "High")
-        for p in procs("propelo"): p.kill()
+        end_all()
         time.sleep(1); un = root / "uninstall.exe"; c, o = sh(str(un), "/S", t=120); wait(lambda: not any(x.exists() for x in lnk) and not un.exists(), 60); time.sleep(2); left = [str(p.relative_to(root)) for p in root.rglob("*")][:8] if root.exists() else []; c2, o2 = ps("@(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' | ? DisplayName -like 'Propelo*').Count"); rec("OS-25", "Uninstall", "program, shortcut and list entry gone", (left, o2, [x.exists() for x in lnk]), not left and o2.strip() in ("0", "") and not any(x.exists() for x in lnk), "High")
     else:
-        for p in procs("propelo"): p.kill()
+        end_all()
         time.sleep(1); shutil.rmtree(app); rec("OS-25", "Move the app to the Bin", "app gone", app.exists(), not app.exists(), "Medium")
     left = [p.name for p in data.iterdir()] if data.exists() else []; rec("OS-26", "What stays after removing the app", "nothing, or the person was told", left, not left, "Medium")
     json.dump({"platform": platform.platform(), "machine": platform.machine(), "when": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "system": sys_name, "results": R, "extra": extra}, open(a.out, "w"), indent=1, ensure_ascii=False)
