@@ -10,12 +10,12 @@ Nothing here guesses a date: a clock without its date says which date is missing
 
 from __future__ import annotations
 
-import json
 import re
 from datetime import date, timedelta
-from pathlib import Path
 
-RULES = json.loads((Path(__file__).parent / "data" / "visa_rules.json").read_text(encoding="utf-8"))
+from . import pkgdata
+
+RULES = pkgdata.load("visa_rules.json")
 BY_ID = {s["id"]: s for s in RULES["statuses"]}
 STATUSES = tuple(BY_ID)
 

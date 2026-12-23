@@ -8,6 +8,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -29,6 +30,9 @@ struct Rt {
     started: Instant,
     runtime_ready_ms: Mutex<Option<u64>>,
     shortcut_ok: Mutex<bool>,
+    quitting: AtomicBool,
+    restarts: Mutex<Vec<Instant>>,
+    runtime_error: Mutex<Option<String>>,
 }
 
 impl Rt {
@@ -44,6 +48,9 @@ impl Rt {
 fn runtime_state(state: &Rt) -> &'static str {
     if state.port.lock().unwrap().is_some() {
         return "ready";
+    }
+    if state.runtime_error.lock().unwrap().is_some() {
+        return "failed"; // it said why; starting it again would say the same
     }
     match state.child.lock().unwrap().as_mut() {
         None => "missing",
@@ -118,14 +125,44 @@ fn start_runtime(app: &AppHandle) -> Result<(), String> {
                         }
                     }
                 }
+            } else if let Some(rest) = line.strip_prefix("PROPELO_RUNTIME_ERROR ") {
+                let why = serde_json::from_str::<Value>(rest).ok().and_then(|v| v.get("error").and_then(Value::as_str).map(String::from));
+                *handle.state::<Rt>().runtime_error.lock().unwrap() = why;
             }
         }
+        runtime_ended(&handle);
     });
     Ok(())
 }
 
+/// The runtime's output has closed, so it is gone. Unless Propelo is quitting, start it again: chats are on disk, and
+/// a window that can't answer is worse than a second's pause. After three tries in a minute it stays down and says so.
+fn runtime_ended(app: &AppHandle) {
+    let state: State<Rt> = app.state();
+    *state.port.lock().unwrap() = None;
+    if state.quitting.load(Ordering::SeqCst) || state.runtime_error.lock().unwrap().is_some() {
+        return;
+    }
+    {
+        let mut tries = state.restarts.lock().unwrap();
+        tries.retain(|t| t.elapsed() < Duration::from_secs(60));
+        if tries.len() >= 3 {
+            return;
+        }
+        tries.push(Instant::now());
+    }
+    if let Some(mut old) = state.child.lock().unwrap().take() {
+        let _ = old.kill();
+        let _ = old.wait();
+    }
+    if let Err(e) = start_runtime(app) {
+        eprintln!("Propelo: {e}");
+    }
+}
+
 fn stop_runtime(app: &AppHandle) {
     let state: State<Rt> = app.state();
+    state.quitting.store(true, Ordering::SeqCst);
     let port = *state.port.lock().unwrap();
     if let Some(p) = port {
         // Ask it to finish cleanly; a plain socket, because the async client can't be used while the app shuts down.
@@ -188,6 +225,7 @@ async fn rt_stream(state: State<'_, Rt>, path: String, body: Value, on_event: Ch
     }
     let mut stream = resp.bytes_stream();
     let mut buf: Vec<u8> = Vec::new();
+    let mut last: Option<Value> = None;
     while let Some(chunk) = stream.next().await {
         let chunk = match chunk {
             Ok(c) => c,
@@ -206,11 +244,15 @@ async fn rt_stream(state: State<'_, Rt>, path: String, body: Value, on_event: Ch
                 }
             }
             if let (Some(e), Some(d)) = (event, data) {
+                if e == "done" {
+                    last = Some(d.clone());
+                }
                 let _ = on_event.send(json!({ "event": e, "data": d }));
             }
         }
     }
-    Ok(json!({ "status": 200, "body": {} }))
+    // The page can hear that this call is over before it hears the last event, so how the reply ended is said here too.
+    Ok(json!({ "status": 200, "body": { "done": last } }))
 }
 
 #[tauri::command]
@@ -222,6 +264,7 @@ fn app_info(app: AppHandle, state: State<'_, Rt>) -> Value {
         "platform": std::env::consts::OS,
         "elapsedMs": state.started.elapsed().as_millis() as u64,
         "runtime": runtime_state(&state),
+        "runtimeError": *state.runtime_error.lock().unwrap(),
         // Set only by the build check, which points the page at a stand-in provider for one test chat.
         "smokeUpstream": std::env::var("PROPELO_SMOKE_UPSTREAM").ok(),
     })
@@ -328,6 +371,9 @@ pub fn run() {
         started: Instant::now(),
         runtime_ready_ms: Mutex::new(None),
         shortcut_ok: Mutex::new(false),
+        quitting: AtomicBool::new(false),
+        restarts: Mutex::new(Vec::new()),
+        runtime_error: Mutex::new(None),
     };
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))

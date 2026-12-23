@@ -86,7 +86,7 @@ flowchart TD
 | Home | `#home` | Today's summary, getting started, guarantee card, queue card | Implemented |
 | Profile | `#profile` | Career brain, applicant facts | Implemented |
 | Base resume | `#resume` | Upload, edit, preview | Implemented |
-| Fresh roles | `#today` | Matched roles with quotes, sponsorship pill, keep/skip | Implemented |
+| Fresh roles | `#today` | Matched roles with quotes, sponsorship pill, keep/skip. Two views: List, and Swipe (one role at a time; right saves, left passes, never applies) | Implemented; Swipe view Verified on demo data (QA-043) |
 | Review queue | `#queue` | Phone apply queue, apply kit | Implemented |
 | Applications | `#pipeline` | Board and list by stage | Implemented |
 | Auto-apply | `#auto` | Agent status, rules, runs (needs Claude desktop on the user's computer) | Implemented; Not verified end to end |

@@ -1,0 +1,117 @@
+name: desktop-audit
+
+# Installs the real desktop app on macOS and Windows and tries to break it. Reports what it finds; it does not gate anything.
+on:
+  push:
+    branches: ["audit/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: ${{ matrix.id }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: macos-arm64, os: macos-15, bundles: "app,dmg" }
+          - { id: macos-x64, os: macos-15-intel, bundles: "app,dmg" }
+          - { id: windows-x64, os: windows-latest, bundles: "nsis" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "desktop/src-tauri" }
+      - run: |
+          python -m pip install pyinstaller keyring psutil pytest pillow
+          npm install --global @tauri-apps/cli@2
+      - run: python desktop/build_runtime.py
+      - name: Build
+        working-directory: desktop/src-tauri
+        run: tauri build --bundles ${{ matrix.bundles }}
+      - name: Installer, system and lifecycle checks
+        shell: bash
+        env: { PYTHONUTF8: "1" }
+        run: python desktop/audit/platform_audit.py --bundle desktop/src-tauri/target/release/bundle --out "audit-${{ matrix.id }}.json" --shots shots || true
+      - name: Drive the windows
+        if: runner.os == 'Windows'
+        shell: bash
+        env: { PYTHONUTF8: "1" }
+        run: |
+          cargo install tauri-driver --locked
+          # Microsoft's own driver, in the version of the WebView2 this machine has
+          V="$(powershell -Command "(Get-ItemProperty 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdate\\Clients\\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}').pv" | tr -d '\r')"; echo "WebView2 $V"
+          curl -fsSL -o edgedriver.zip "https://msedgedriver.microsoft.com/$V/edgedriver_win64.zip" && powershell -Command "Expand-Archive edgedriver.zip edgedriver" ; DRIVER="$PWD/edgedriver/msedgedriver.exe"; ls -l "$DRIVER"
+          powershell -Command "Start-Process -Wait -FilePath (Get-ChildItem desktop/src-tauri/target/release/bundle/nsis/*.exe).FullName -ArgumentList '/S'"
+          taskkill //F //IM propelo-desktop.exe //T || true; taskkill //F //IM msedgewebview2.exe //T || true; sleep 3   # a web view left over from the last step would keep its old settings
+          rm -rf "$APPDATA/org.propelo.desktop" "$LOCALAPPDATA/org.propelo.desktop"
+          python desktop/audit/drive_ui.py "$LOCALAPPDATA/Propelo/propelo-desktop.exe" --native "$(cygpath -w "$DRIVER")" --out "ui-${{ matrix.id }}.json" --shots shots || true
+          cat tauri-driver.log || true
+      # The iPhone app shares this machine: a job of its own waited 15 minutes for a Mac and was cancelled, three times.
+      - if: matrix.id == 'macos-arm64' && always()
+        uses: actions/checkout@v5
+        with: { ref: fix/phone-app, path: main }
+      - name: iPhone app in the simulator
+        if: matrix.id == 'macos-arm64' && always()
+        shell: bash
+        run: python -m pip install -q -e "./main[cloud]" && bash mobile/audit/ios.sh || true
+      - name: Pictures
+        if: always()
+        shell: bash
+        run: python desktop/audit/print_shots.py shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit-${{ matrix.id }}
+          retention-days: 30
+          path: |
+            *.json
+            shots/
+
+  android:
+    name: android (${{ matrix.ref }})
+    strategy:
+      fail-fast: false
+      matrix: { ref: [main, fix/phone-app] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with: { ref: "${{ matrix.ref }}", path: main }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install -e "./main[cloud]" httpx websocket-client pillow
+      - name: Build the app as shipped, and one that opens a server on this machine
+        working-directory: main/mobile
+        run: |
+          npm ci && npx cap sync android && cd android && chmod +x gradlew && ./gradlew --no-daemon -q assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../../../shipped.apk && cd ..
+          python -c 'import json; f="capacitor.config.json"; c=json.load(open(f)); c["server"].update(url="http://localhost:8010", cleartext=True); json.dump(c, open(f,"w"))'
+          sed -i 's#https://app.propelo.org#http://localhost:8010#g' www/offline.html
+          sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
+          npx cap sync android && cd android && ./gradlew --no-daemon -q assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../../../local.apk
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          script: bash mobile/audit/android.sh
+      - if: always()
+        run: python desktop/audit/print_shots.py shots || true

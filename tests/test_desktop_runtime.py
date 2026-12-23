@@ -5,16 +5,21 @@ parsing, retry and cancel paths run for real without an account or a cost.
 """
 
 import json
+import os
+import sqlite3
 import threading
 import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
 from propelo.desktop import keys as keystore
 from propelo.desktop import providers, runtime
+from propelo.desktop.store import NewerData, Store
+from propelo.llm import LLMError
 
 TOKEN = "t" * 40
 
@@ -67,7 +72,7 @@ class Upstream(BaseHTTPRequestHandler):
                 w('event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":11}}}\n\n')
                 for t in ("Hello", " there"):
                     w('data: ' + json.dumps({"type": "content_block_delta", "delta": {"type": "text_delta", "text": t}}) + "\n\n")
-                w('data: {"type":"message_delta","usage":{"output_tokens":2}}\n\n')
+                w('data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":2}}\n\ndata: {"type":"message_stop"}\n\n')
             elif self.path == "/chat/completions":
                 for t in ("Hello", " there"):
                     w("data: " + json.dumps({"choices": [{"delta": {"content": t}}]}) + "\n\n")
@@ -75,6 +80,7 @@ class Upstream(BaseHTTPRequestHandler):
             elif "streamGenerateContent" in self.path:
                 for t in ("Hello", " there"):
                     w("data: " + json.dumps({"candidates": [{"content": {"parts": [{"text": t}]}}], "usageMetadata": {"promptTokenCount": 11, "candidatesTokenCount": 2}}) + "\n\n")
+                w('data: {"candidates":[{"finishReason":"STOP"}]}\n\n')
             elif self.path == "/api/chat":
                 for t in ("Hello", " there"):
                     w(json.dumps({"message": {"content": t}, "done": False}) + "\n")
@@ -299,3 +305,98 @@ def test_the_development_page_server_hands_out_only_its_own_listed_pages(tmp_pat
             assert get(path)[0] == 404, path
     finally:
         srv.shutdown()
+
+
+# ---------------------------------------------------------------- found by the 23 December 2026 audit
+def test_every_chat_is_listed_and_exported_and_search_finds_what_was_typed(tmp_path):
+    s = Store(tmp_path / "a.db")
+    for i in range(620):
+        s.new_conversation(f"chat {i}")
+    assert len(s.export_all()["conversations"]) == 620 and len(s.conversations()) == 620
+    for title in ("path a\\b here", "école days", "100% real"):
+        s.new_conversation(title)
+    assert [[c["title"] for c in s.conversations(q)] for q in ("a\\b", "ÉCOLE", "100%")] == [["path a\\b here"], ["école days"], ["100% real"]]
+    s.close()
+
+
+def test_deleted_text_is_gone_from_the_disk(tmp_path):
+    s = Store(tmp_path / "a.db")
+    for word in ("one-private-thing", "another-private-thing"):
+        c = s.new_conversation(word)
+        s.add_message(c["id"], "user", word * 50)
+    def left(word):
+        return [f.name for f in tmp_path.iterdir() if word.encode() in f.read_bytes()]
+    s.delete_conversation(c["id"])
+    assert left("another-private-thing") == [] and left("one-private-thing")
+    s.delete_everything()
+    assert left("one-private-thing") == []
+    s.close()
+
+
+def test_a_damaged_file_is_kept_and_the_app_still_opens_and_newer_data_is_left_alone(tmp_path):
+    f = tmp_path / "a.db"
+    f.write_bytes(b"this is not a database" * 100)
+    s = Store(f)
+    assert s.conversations() == [] and Path(s.damaged_copy).read_bytes().startswith(b"this is not")
+    s._c.execute("PRAGMA user_version=99")
+    s.close()
+    with pytest.raises(NewerData):
+        Store(f)
+    c = sqlite3.connect(f)
+    assert c.execute("PRAGMA user_version").fetchone()[0] == 99
+    c.close()
+
+
+def test_usage_survives_deleting_a_chat_and_old_files_carry_theirs_over(tmp_path):
+    f = tmp_path / "a.db"
+    s = Store(f)
+    c = s.new_conversation("x")
+    m = s.add_message(c["id"], "assistant", "", "streaming", "openai", "m")
+    s.finish_message(m["id"], "hi", "done", "", 100, 20, "openai", "m")
+    s._c.executescript("DROP TABLE usage; PRAGMA user_version=1;")   # what version 1 wrote
+    s.close()
+    s = Store(f)
+    assert (s.usage_this_month()["inputTokens"], s.usage_this_month()["replies"]) == (100, 1)
+    s.delete_conversation(c["id"])
+    assert s.usage_this_month()["outputTokens"] == 20
+    s.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Windows keeps the folder private through the profile's own permissions")
+def test_chats_are_private_to_this_account(tmp_path):
+    s = Store(tmp_path / "d" / "a.db")
+    assert oct((tmp_path / "d").stat().st_mode & 0o777) == "0o700" and oct((tmp_path / "d" / "a.db").stat().st_mode & 0o777) == "0o600"
+    s.close()
+
+
+def test_a_key_never_travels_in_the_clear_or_to_another_server():
+    ok = ("https://api.example.com/v1", "http://127.0.0.1:1", "http://localhost:1", "http://192.168.1.5:8000", "http://nas.local", "http://[::1]:1")
+    bad = ("http://example.com", "http://8.8.8.8/v1", "http://127.0.0.1.example.com")
+    assert [providers.safe_address(u) for u in ok] == [True] * len(ok) and [providers.safe_address(u) for u in bad] == [False] * len(bad)
+    seen = []
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append(self.path)
+            self.send_response(302)
+            self.send_header("Location", "/elsewhere")
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    with pytest.raises(LLMError, match="didn't follow"):
+        providers.list_models("openai", "good-key-1234", f"http://127.0.0.1:{srv.server_address[1]}")
+    assert seen == ["/models"]
+    srv.shutdown()
+
+
+def test_wrong_types_get_an_answer_and_a_refused_address_saves_nothing(world):
+    world.setup("openai")
+    cid = world.call("POST", "/v1/conversations")[1]["id"]
+    assert world.call("POST", f"/v1/conversations/{cid}/messages", {"content": "x", "provider": ["a"]})[0] == 400
+    assert world.call("PUT", "/v1/settings", {"monthlyTokenLimit": [1]})[0] == 400
+    assert world.call("PUT", "/v1/providers/gemini", {"apiKey": "good-key-1234", "baseUrl": "http://example.com"})[0] == 400
+    assert next(p for p in world.call("GET", "/v1/providers")[1]["providers"] if p["id"] == "gemini")["keySaved"] is False
+    assert world.call("POST", "/v1/providers/gemini/check")[1]["error"] == "Paste your API key first."

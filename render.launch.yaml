@@ -1,0 +1,75 @@
+# Propelo on Render, the launch setup: one always-on web service that also migrates and runs the worker, and a paid
+# database. In Render: New > Blueprint, pick this repository and set the Blueprint file path to render.launch.yaml.
+#
+# About $14.50 a month in July 2026 (web Starter $7, Postgres Basic-256mb $6, 5 GB of storage $1.50).
+# Check render.com/pricing before you confirm.
+#
+# Measured on 22 December 2026: web and worker together peak near 200 MB of the 512 MB, and a fresh database holds
+# about 330 MB once the job feed is in. When there is more than one web instance, move to render.yaml, which runs the
+# worker as its own service.
+#
+# The region cannot be changed later. Frankfurt is close to the UK, Ireland and the Netherlands and keeps members'
+# data in the EU. Asked for when the blueprint is created: SMTP_URL, MAIL_FROM, SUPPORT_EMAIL, BOOTSTRAP_ADMIN_EMAIL.
+# Everything about AI and payments can wait: the app says so honestly until those keys are set.
+databases:
+  - name: propelo-launch-db
+    plan: basic-256mb
+    diskSizeGB: 5
+    region: frankfurt
+    databaseName: propelo
+    user: propelo
+    ipAllowList: []   # only this Render account can reach it, never the internet
+
+services:
+  - type: web
+    name: propelo-app
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    domains:
+      - app.propelo.org
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: propelo-launch-db
+          property: connectionString
+      - key: APP_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ALL_IN_ONE
+        value: "on"
+      - key: STORAGE
+        value: db
+      - key: PUBLIC_URL
+        value: https://app.propelo.org
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: SECRETS_KEY
+        generateValue: true
+      - key: SIGNUP_MODE
+        value: open
+      - key: GUARANTEE
+        value: "on"
+      - key: CONCIERGE
+        value: "off"
+      - key: DODO_MODE
+        value: test
+      - key: PROPELO_LLM
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: DODO_API_KEY
+        sync: false
+      - key: DODO_WEBHOOK_SECRET
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
