@@ -184,3 +184,52 @@ def test_extension_tracks_an_application_once(cloud):
     assert d["stage"] == "applied" and d["appliedAt"] and "extension" in d["timeline"][-1]["event"]
     saved = k.post("/api/agent/track", json={"url": "https://jobs.lever.co/gamma/1", "title": "Data Analyst", "company": "Gamma", "applied": False}).json()
     assert saved["stage"] == "found" and not c.get(f"/api/d/jobs/{saved['id']}").json()["data"].get("appliedAt")
+
+
+def test_begin_respects_what_the_person_did_since(cloud):
+    """The phone can pause, dismiss or un-approve after a computer has already been handed the role."""
+    c = cloud.user()
+    k = _agent(cloud, c)
+    _job(c, "j1", "Acme", stage="approved")
+    c.patch("/api/d/settings/profile", json={"approvalMode": "paused"})
+    r = k.post("/api/agent/jobs/j1/begin")
+    assert r.status_code == 409 and r.json()["code"] == "paused"
+    c.patch("/api/d/settings/profile", json={"approvalMode": "approve-each"})
+    c.patch("/api/d/jobs/j1", json={"stage": "skipped"})
+    r = k.post("/api/agent/jobs/j1/begin")
+    assert r.status_code == 409 and r.json()["code"] == "dismissed"
+    c.patch("/api/d/jobs/j1", json={"stage": "found"})
+    r = k.post("/api/agent/jobs/j1/begin")
+    assert r.status_code == 409 and r.json()["code"] == "not_approved"
+    c.patch("/api/d/jobs/j1", json={"stage": "approved"})
+    assert k.post("/api/agent/jobs/j1/begin").status_code == 200
+
+
+def test_only_one_of_many_computers_may_begin(cloud):
+    from concurrent.futures import ThreadPoolExecutor
+
+    c = cloud.user()
+    ks = [_agent(cloud, c) for _ in range(4)]
+    for n in range(8):
+        _job(c, f"r{n}", f"Co {n}", stage="approved")
+        with ThreadPoolExecutor(4) as pool:
+            codes = list(pool.map(lambda k: k.post(f"/api/agent/jobs/r{n}/begin").status_code, ks))
+        assert sorted(codes) == [200, 409, 409, 409], codes
+
+
+def test_a_computer_that_never_reports_back_is_shown_to_the_person(cloud):
+    from propelo.cloud.worker import flag_unreported
+
+    c = cloud.user()
+    k = _agent(cloud, c)
+    _job(c, "j1", "Acme", stage="approved")
+    assert k.post("/api/agent/jobs/j1/begin").status_code == 200
+    with cloud.db.tx() as t:
+        assert flag_unreported(t) == 0  # it may still be working
+        assert flag_unreported(t, minutes=-1) == 1
+        assert flag_unreported(t, minutes=-1) == 0  # said once
+    d = c.get("/api/d/jobs/j1").json()["data"]
+    assert "never reported back" in d["needsYou"] and d["stage"] == "approved" and not d.get("appliedAt")
+    # A late report still counts.
+    assert k.post("/api/agent/jobs/j1/finish", json={"confirmed": True, "confirmation": "Thanks"}).status_code == 200
+    assert c.get("/api/d/jobs/j1").json()["data"]["stage"] == "applied"
