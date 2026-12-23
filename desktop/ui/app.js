@@ -101,8 +101,17 @@ function notice(html, bad){ const n = $('#notice'); n.hidden = !html; n.classNam
 function swapDraft(next){ const ta = $('#composer'); state.drafts[state.conv ? state.conv.id : ''] = ta.value; ta.value = state.drafts[next || ''] || ''; ta.dispatchEvent(new Event('input')); }
 
 async function loadChats(){ const r = await sure('GET', '/v1/conversations' + (state.q ? '?q=' + encodeURIComponent(state.q) : '')); state.convs = (r.body.conversations || []); renderChats(); }
-async function openConv(id){ if (!QUICK && !(state.conv && state.conv.id === id)) swapDraft(id); const r = await sure('GET', '/v1/conversations/' + id); if (state.busy && state.busy.conv && state.busy.conv.id === id){ state.conv = state.busy.conv; state.view = 'chat'; show(); renderChats(); renderThread(); return; }
-  if (r.status !== 200){ state.conv = null; await loadChats(); renderThread(); return; } state.conv = r.body; state.view = 'chat'; show(); renderChats(); renderThread(); }
+/* The draft, the title and the messages change together, once the chat is here: swapping the draft any earlier would let
+   a quick Enter send it to the chat being left. If another chat is chosen meanwhile, this one is dropped. */
+let opening = 0;
+async function openConv(id){
+  const mine = ++opening, r = await sure('GET', '/v1/conversations/' + id);
+  if (mine !== opening) return;
+  if (r.status !== 200){ state.conv = null; await loadChats(); renderThread(); return; }
+  if (!QUICK && !(state.conv && state.conv.id === id)) swapDraft(id);
+  state.conv = state.busy && state.busy.conv && state.busy.conv.id === id ? state.busy.conv : r.body;   // the one being written is live
+  state.view = 'chat'; show(); renderChats(); renderThread();
+}
 async function loadCore(){
   const [p, s] = await Promise.all([sure('GET', '/v1/providers'), sure('GET', '/v1/settings')]);
   state.providers = p.body.providers || []; state.settings = s.body || {};
@@ -200,7 +209,7 @@ async function download(name, text, type){
 const asMarkdown = c => `# ${c.title || 'Chat'}\n\n` + c.messages.filter(m => m.content).map(m => `**${m.role === 'user' ? 'You' : 'Propelo' + (m.model ? ' (' + m.model + ')' : '')}:**\n\n${m.content}`).join('\n\n---\n\n') + '\n';
 
 function wireMain(){
-  $('#new-chat').onclick = () => { if (state.conv) swapDraft(''); state.conv = null; state.view = 'chat'; show(); renderChats(); renderThread(); $('#composer').focus(); };
+  $('#new-chat').onclick = () => { opening++; if (state.conv) swapDraft(''); state.conv = null; state.view = 'chat'; show(); renderChats(); renderThread(); $('#composer').focus(); };
   $('#chats').onclick = e => { const b = e.target.closest('[data-conv]'); if (b) openConv(b.dataset.conv); };
   let st; $('#search').oninput = e => { clearTimeout(st); st = setTimeout(() => { state.q = e.target.value.trim(); loadChats(); }, 180); };
   $('#open-settings').onclick = openSettings;

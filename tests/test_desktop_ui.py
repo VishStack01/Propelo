@@ -176,6 +176,19 @@ def test_rename_with_enter_drafts_per_chat_and_a_busy_chat_says_so(app):
     assert page.input_value("#composer") == ""
     page.click("#chats >> text=Renamed")
     page.wait_for_function("document.querySelector('#composer').value === 'half a thought'")
+    # On a slow computer the chat takes a moment to open. Until it has, Enter must not send its draft to the chat being left.
+    page.fill("#composer", "for Renamed only")
+    page.click("#chats >> text=First")
+    page.wait_for_function("document.querySelector('#chat-title').textContent === 'First'")
+    page.evaluate("""() => { const real = window.fetch; window.unslow = () => { window.fetch = real; };
+      window.fetch = async (u, o) => { if (/conversations\\/\\w+$/.test(u) && o.method === 'GET') await new Promise(r => setTimeout(r, 1500)); return real(u, o); }; }""")
+    page.click("#chats >> text=Renamed")
+    assert page.input_value("#composer") == ""
+    page.focus("#composer")
+    page.keyboard.press("Enter")
+    page.wait_for_function("document.querySelector('#composer').value === 'for Renamed only'")
+    assert page.inner_text("#chat-title") == "Renamed" and page.locator(".msg.user").count() == 1
+    page.evaluate("window.unslow()")
     Upstream.slow = 1.5                                                              # one chat is being answered; asking in another says so
     page.keyboard.press("Enter") if page.evaluate("document.activeElement.id") == "composer" else (page.focus("#composer"), page.keyboard.press("Enter"))
     page.wait_for_selector(".tag.writing")
