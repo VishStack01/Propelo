@@ -67,7 +67,8 @@ class Page:
             for k in ("mousePressed", "mouseReleased"): self.cmd("Input.dispatchMouseEvent", type=k, x=x, y=y, button="left", clickCount=1)
         time.sleep(.6)
     def top(self):   # where the WebView starts on the glass, in pixels
-        adb("shell", "uiautomator", "dump", "/sdcard/u.xml"); m = re.search(r'class="android.webkit.WebView"[^>]*bounds="\[(\d+),(\d+)\]', adb("shell", "cat", "/sdcard/u.xml")); return int(m.group(2)) if m else 0
+        if getattr(self, "_top", None): return self._top
+        adb("shell", "uiautomator", "dump", "/sdcard/u.xml"); m = re.search(r'class="android.webkit.WebView"[^>]*bounds="\[(\d+),(\d+)\]', adb("shell", "cat", "/sdcard/u.xml")); self._top = int(m.group(2)) if m else 0; return self._top
     def type(self, css, t):
         self.tap(css)
         if self.adb: adb("shell", "input", "text", t.replace(" ", "%s")); time.sleep(.8); adb("shell", "input", "keyevent", "111")  # Escape closes the keyboard without leaving the page
@@ -81,10 +82,10 @@ def launch():
     adb("shell", "am", "force-stop", PKG); time.sleep(1); o = adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"); m = re.search(r"TotalTime: (\d+)", o); return int(m.group(1)) if m else o
 
 
-def front(): m = re.search(r"mCurrentFocus=.*? ([\w.]+)/", adb("shell", "dumpsys", "window")); return m.group(1) if m else "?"
+def front_app(): m = re.search(r"mCurrentFocus=.*? ([\w.]+)/", adb("shell", "dumpsys", "window")); return m.group(1) if m else "?"
 
 
-def crashes(): return re.findall(r"FATAL EXCEPTION.*|ANR in org\.propelo.*", adb("logcat", "-d", "-t", "4000"))
+def crashes(): return re.findall(r"FATAL EXCEPTION: (?!UiAutomation).*|ANR in org\.propelo.*", adb("logcat", "-d", "-t", "4000"))  # UiAutomation is this test's own tool
 
 
 def shipped(p):
@@ -92,7 +93,7 @@ def shipped(p):
     t = p.text(); rec("MO-02", "What a person sees when they open the app today", "the sign-in page", (p.js("location.href"), t[:150]), "Sign in" in t, "Critical")
     if p.js("location.pathname").endswith("offline.html"):
         rec("MO-03", "The message matches the cause (the phone is online, the Propelo address isn't there)", "doesn't blame the person's connection", t[:90], "You're offline" not in t, "Medium")
-        p.tap("main a"); time.sleep(7); app = front(); p.shot("mo-04-retry"); rec("MO-10", "Tapping Retry stays in the app", PKG, app, app == PKG, "High")
+        p.tap("main a"); time.sleep(7); app = front_app(); p.shot("mo-04-retry"); rec("MO-10", "Tapping Retry stays in the app", PKG, app, app == PKG, "High")
         if app != PKG: launch(); time.sleep(6)
         p.attach(); t2 = p.text(); rec("MO-04", "Retry while the server can't be reached", "the same message again, not a blank or stuck page", (p.js("location.href"), t2[:90]), bool(t2), "High")
     adb("shell", "input", "keyevent", "4"); time.sleep(2); front = PKG in adb("shell", "dumpsys", "activity", "activities").split("ResumedActivity", 1)[-1][:200]; rec("MO-05", "Back on the first page", "leaves the app, or stays; no crash", "still open" if front else "left the app", not crashes(), "Medium")
@@ -160,7 +161,7 @@ def local(p, server):
         ms = launch(); p.attach(); ok = p.until("document.querySelector('[data-id^=job]')&&!document.querySelector('#f-login')", 40); rec("MO-29", "Close the app fully and open it again", "still signed in", f"{ms} ms to first frame; signed in: {bool(ok)}", bool(ok), "High")
         adb("shell", "input", "keyevent", "3"); time.sleep(20); adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity"); time.sleep(3); p.attach(); rec("MO-30", "Leave the app for 20 s and come back", "same screen, still working", p.text()[:80], bool(p.js("!!document.querySelector('[data-id^=job]')")), "Medium")
         adb("shell", "settings", "put", "system", "font_scale", "1.3"); time.sleep(4); p.attach(); p.until("document.querySelector('[data-id^=job]')&&!document.querySelector('#f-login')", 30); w = p.js("[innerWidth,document.documentElement.scrollWidth]"); p.shot("mo-31-large-text"); adb("shell", "settings", "put", "system", "font_scale", "1.0"); rec("MO-31", "Phone text size at 130%", "still fits", w, w[1] <= w[0] + 1, "Medium")
-        adb("reverse", "--remove", f"tcp:{PORT}"); launch(); time.sleep(6); p.attach(); a1 = p.text(); adb("reverse", f"tcp:{PORT}", f"tcp:{PORT}"); p.tap("main a"); time.sleep(8); app = front(); p.shot("mo-35-retry-works"); ok = False
+        adb("reverse", "--remove", f"tcp:{PORT}"); launch(); time.sleep(6); p.attach(); a1 = p.text(); adb("reverse", f"tcp:{PORT}", f"tcp:{PORT}"); p.tap("main a"); time.sleep(8); app = front_app(); p.shot("mo-35-retry-works"); ok = False
         if app == PKG: p.attach(); ok = p.until("!!document.querySelector('[data-id^=job]')", 30)
         rec("MO-35", "Open with no connection, get it back, tap Retry", "Propelo loads, inside the app", (a1[:60], "->", app, bool(ok)), bool(ok), "High")
         if app != PKG: launch(); time.sleep(6)
