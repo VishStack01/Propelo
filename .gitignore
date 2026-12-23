@@ -30,3 +30,12 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+
+# Design skills from other authors: pinned in skills-lock.json, restored with `npx skills install`
+.claude/skills/app-icon-gen/
+.claude/skills/apple-design/
+.claude/skills/canvas-design/
+.claude/skills/frontend-design/
+.claude/skills/impeccable/
+.claude/skills/shadcn/
+.claude/skills/web-design-guidelines/

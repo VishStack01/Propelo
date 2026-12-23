@@ -27,7 +27,7 @@ h3{font-size:15px;font-weight:650;margin-top:14px}
 .app{display:grid;grid-template-columns:264px minmax(0,1fr);height:100%}
 .side{display:flex;flex-direction:column;gap:10px;padding:14px 12px;background:var(--panel);border-right:1px solid var(--line);min-height:0}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;padding:2px 4px 6px}
-.mark{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--pink);color:#151515;font-weight:800;flex:none}
+.mark{width:28px;height:28px;border-radius:8px;flex:none}
 .chats{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
 .chat-item{all:unset;box-sizing:border-box;display:block;width:100%;padding:8px 10px;border-radius:9px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
 .chat-item:hover{background:var(--panel-2)}

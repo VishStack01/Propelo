@@ -11,7 +11,8 @@ Scheduled work:
   autosend     every 15 minutes: recruiter emails from connected Gmail accounts (see autosend.py)
   match_user   one account's filters against the inventory (also queued when settings change)
   alerts       hourly: queue the opt-in job alert digests that are due (see alerts.py)
-  send_email   verification, reset and notice emails, with retries
+  send_email   verification, reset and notice emails, with retries; also sent by their own lane, so a
+               long ingest never holds up a sign-in link
   cleanup      daily: expired sessions and links, old tasks, rate-limit windows, long-closed roles
 """
 
@@ -37,6 +38,7 @@ from .matching import match_user
 log = logging.getLogger("propelo.worker")
 # Set by SIGUSR1 from the all-in-one server when it queues a task, and by SIGTERM.
 WAKE = threading.Event()
+MAIL_WAKE = threading.Event()  # the same signal, for the email lane
 BURST_SECONDS = 30  # after a wake, look often for a while: the task may still be committing
 
 
@@ -73,14 +75,16 @@ class Worker:
                 repo.enqueue(c, "autosend", dedupe_key="autosend", max_attempts=1)
 
     # ------------------------------------------------------------ queue
-    def claim(self) -> dict | None:
+    def claim(self, kind: str | None = None) -> dict | None:
+        """The next due task; with `kind`, only of that kind."""
         now = now_iso()
+        only, extra = ("kind = ? AND ", (kind,)) if kind else ("", ())
         with self.db.tx() as c:
             return c.one(
                 "UPDATE tasks SET status = 'running', locked_by = ?, locked_until = ?, attempts = attempts + 1, updated_at = ? "
-                "WHERE id = (SELECT id FROM tasks WHERE (status = 'queued' AND run_after <= ?) OR (status = 'running' AND locked_until < ?) "
+                f"WHERE id = (SELECT id FROM tasks WHERE {only}((status = 'queued' AND run_after <= ?) OR (status = 'running' AND locked_until < ?)) "
                 "ORDER BY run_after LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *",
-                (self.id, now_iso(timedelta(minutes=self.cfg.worker_lease_minutes)), now, now, now))
+                (self.id, now_iso(timedelta(minutes=self.cfg.worker_lease_minutes)), now, *extra, now, now))
 
     def finish(self, task: dict, error: str | None = None) -> None:
         now = now_iso()
@@ -121,6 +125,10 @@ class Worker:
                     moved = guarantee.refresh(c, self.cfg) if self.cfg.guarantee_enabled else []
                     for to, kind, event in moved:
                         repo.enqueue(c, "send_email", dict(zip(("subject", "text"), mail.guarantee(self.cfg.public_url, kind, event)), to=to), max_attempts=6)
+                    for n in plans.notices(c):
+                        price = plans.plan_info(self.cfg, n["plan"])["priceUsd"] if n["kind"] == "renews" else ""
+                        repo.enqueue(c, "send_email", dict(zip(("subject", "text"), mail.plan_notice(self.cfg.public_url, n["kind"], n["plan"], n["end"], price)),
+                                                           to=n["email"]), max_attempts=6)
                     for pid, what in partners.reminders(c):
                         pt = partners.get(c, pid)
                         for to in partners.admin_emails(c, pid):
@@ -170,6 +178,26 @@ class Worker:
         while n < limit and self.tick():
             n += 1
         return n
+
+    def mail_forever(self, stop: threading.Event) -> None:
+        """The email lane: only sends email, beside the main loop. Loading the job feed takes from half a minute to
+        a few minutes, and someone waiting for a sign-in link must not wait for that."""
+        burst_until = time.monotonic() + BURST_SECONDS
+        while not stop.is_set():
+            try:
+                task = self.claim("send_email")
+                if task:
+                    self.run(task)
+                    continue
+            except Exception:  # noqa: BLE001 - a database blip must not end the lane
+                log.exception("email lane failed")
+            if not self.quiet:
+                stop.wait(self.cfg.worker_poll_seconds)
+            elif time.monotonic() < burst_until:
+                stop.wait(1)
+            elif MAIL_WAKE.wait(self.cfg.worker_idle_seconds):
+                MAIL_WAKE.clear()
+                burst_until = time.monotonic() + BURST_SECONDS
 
     def run_forever(self, stop: threading.Event | None = None) -> None:
         stop = stop or threading.Event()
@@ -239,15 +267,19 @@ def main(cfg: Config | None = None) -> None:
     stop = threading.Event()
     try:
         import signal
-        signal.signal(signal.SIGTERM, lambda *_: (stop.set(), WAKE.set()))
+        signal.signal(signal.SIGTERM, lambda *_: (stop.set(), WAKE.set(), MAIL_WAKE.set()))
         if quiet:
-            signal.signal(signal.SIGUSR1, lambda *_: WAKE.set())
+            signal.signal(signal.SIGUSR1, lambda *_: (WAKE.set(), MAIL_WAKE.set()))
     except (ValueError, OSError, AttributeError):
         pass
+    lane = threading.Thread(target=w.mail_forever, args=(stop,), name="email-lane", daemon=True)
+    lane.start()
     try:
         w.run_forever(stop)
     except KeyboardInterrupt:
         pass
     finally:
+        stop.set()
+        MAIL_WAKE.set()
+        lane.join(5)  # let an email that is being sent finish
         db.close()
-        time.sleep(0)

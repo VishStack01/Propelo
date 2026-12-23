@@ -11,15 +11,15 @@ rewrites anything itself.
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import asdict, dataclass
-from pathlib import Path
+
+from . import pkgdata
 
 # 142 phrases that make writing sound machine-made or empty, each with why and what to do instead. Some have a safe
 # plain replacement ("spearheaded" -> "led", "utilised" -> "used") or are a word that can simply go ("robust",
 # "successfully"); clean() applies those to AI drafts. The dashboard runs the same rules (scripts/sync_slop_rules.py).
-RULES = json.loads((Path(__file__).parent / "data" / "slop_rules.json").read_text(encoding="utf-8"))["rules"]
+RULES = pkgdata.load("slop_rules.json")["rules"]
 _FLAGS = re.IGNORECASE | re.MULTILINE
 
 

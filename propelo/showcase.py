@@ -16,15 +16,12 @@ scan has no suitable role, the page keeps its built-in illustration, so the site
 from __future__ import annotations
 
 import html
-import json
 import re
 from datetime import datetime, timezone
 from functools import lru_cache
-from pathlib import Path
 
-from . import countries, pay
+from . import countries, pay, pkgdata
 
-DATA = Path(__file__).resolve().parent / "data" / "top_companies.json"
 CORE4 = {"US", "GB", "IE", "NL"}
 
 
@@ -46,7 +43,7 @@ def visa_line(r: dict) -> str:
 
 @lru_cache(maxsize=1)
 def _top() -> dict[str, str]:
-    raw = json.loads(DATA.read_text(encoding="utf-8"))["companies"]
+    raw = pkgdata.load("top_companies.json")["companies"]
     return {k.strip().lower(): v for k, v in raw.items()}
 
 

@@ -12,14 +12,12 @@ brief markers in dashboard/app.html, with the JSON copied in by scripts/sync_spo
 
 from __future__ import annotations
 
-import json
 import re
 from datetime import date
-from pathlib import Path
 
-from . import visaclock
+from . import pkgdata, visaclock
 
-RULES = json.loads((Path(__file__).parent / "data" / "sponsor_brief.json").read_text(encoding="utf-8"))
+RULES = pkgdata.load("sponsor_brief.json")
 
 _US_STATES = ("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD "
               "TN TX UT VT VA WA WV WI WY DC").split()
