@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TOKEN = "t" * 40
 R: list[dict] = []
+FAKE = "not-a-real-key-" + "x" * 12  # recognisable, and plainly not a secret
 SEEN: list[dict] = []           # what the stand-in provider received
 STREAMED = {"n": 0, "closed": 0}
 
