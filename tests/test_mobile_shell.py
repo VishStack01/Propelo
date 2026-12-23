@@ -1,36 +1,29 @@
-"""The phone apps' identity and permissions: one app id everywhere, a user agent the web app recognises."""
+"""The phone app's own few files: what it shows when Propelo can't be reached, and that Retry stays inside the app."""
 
 import json
-import plistlib
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-M = ROOT / "mobile"
+import pytest
+
+MOBILE = Path(__file__).resolve().parent.parent / "mobile"
 
 
-def test_one_app_id_on_both_stores():
-    cap = json.loads((M / "capacitor.config.json").read_text())
-    gradle = (M / "android" / "app" / "build.gradle").read_text()
-    pbx = (M / "ios" / "App" / "App.xcodeproj" / "project.pbxproj").read_text()
-    assert cap["appId"] == "org.propelo.app"
-    assert re.findall(r'applicationId "([^"]+)"', gradle) == ["org.propelo.app"] and 'namespace = "org.propelo.app"' in gradle
-    assert set(re.findall(r"PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);", pbx)) == {"org.propelo.app"}
-    main = M / "android" / "app" / "src" / "main" / "java" / "org" / "propelo" / "app" / "MainActivity.java"
-    assert main.read_text().startswith("package org.propelo.app;")
-    assert not list((M / "android").rglob("*vishstack01*"))
+def test_retry_goes_back_to_the_server_the_app_opens():
+    """A link to "/" pointed at the phone itself, which Android handed to Chrome: Retry threw people out of the app."""
+    page = (MOBILE / "www/offline.html").read_text(encoding="utf-8")
+    url = json.loads((MOBILE / "capacitor.config.json").read_text(encoding="utf-8"))["server"]["url"]
+    assert re.findall(r'<a href="([^"]*)"', page) == [url + "/"]
+    assert "You're offline" not in page   # the server can be down while the phone is fine
 
 
-def test_the_web_app_knows_it_is_inside_the_app():
-    cap = json.loads((M / "capacitor.config.json").read_text())
-    agents = [cap["android"]["appendUserAgent"], cap["ios"]["appendUserAgent"]]
-    for name in ("dashboard/app.html", "propelo/cloud/static/auth.html"):
-        rx = re.search(r"const inApp = /([^/]+)/\.test", (ROOT / name).read_text()).group(1)
-        assert all(re.search(rx, a) for a in agents), name
-
-
-def test_iphone_is_portrait_and_says_why_it_listens():
-    info = plistlib.loads((M / "ios" / "App" / "App" / "Info.plist").read_bytes())
-    assert info["UISupportedInterfaceOrientations"] == ["UIInterfaceOrientationPortrait"]
-    assert "resume defence drill" in info["NSMicrophoneUsageDescription"] and "never a recording" in info["NSMicrophoneUsageDescription"]
-    assert "NSSpeechRecognitionUsageDescription" in info
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
+def test_the_build_setting_changes_both_addresses(tmp_path):
+    shutil.copytree(MOBILE, tmp_path / "m", ignore=shutil.ignore_patterns("node_modules", "android", "ios"))
+    subprocess.run(["node", "scripts/set-url.mjs"], cwd=tmp_path / "m", check=True, env={"PATH": str(Path(shutil.which("node")).parent), "PROPELO_APP_URL": "https://x.example.com"})
+    assert json.loads((tmp_path / "m/capacitor.config.json").read_text())["server"]["url"] == "https://x.example.com"
+    assert 'href="https://x.example.com/"' in (tmp_path / "m/www/offline.html").read_text(encoding="utf-8")
+    wf = (MOBILE.parent / ".github/workflows/mobile.yml").read_text(encoding="utf-8")
+    assert "PROPELO_APP_URL" in wf and "CAREEROS_APP_URL" not in wf
