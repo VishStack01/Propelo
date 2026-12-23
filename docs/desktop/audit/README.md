@@ -224,7 +224,7 @@ Held up: only the app can reach its service; a web page, another computer or a w
 
 ## 15. Defects
 
-All 45 with steps, evidence and corrections: `docs/desktop/audit/defects.csv` and the second sheet of the spreadsheet.
+All 45 with steps, evidence and corrections: `docs/desktop/audit/defects.csv` and the third sheet of the spreadsheet.
 
 | No. | Defect | Severity | State |
 | --- | --- | --- | --- |
