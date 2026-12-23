@@ -27,3 +27,10 @@ def test_the_build_setting_changes_both_addresses(tmp_path):
     assert 'href="https://x.example.com/"' in (tmp_path / "m/www/offline.html").read_text(encoding="utf-8")
     wf = (MOBILE.parent / ".github/workflows/mobile.yml").read_text(encoding="utf-8")
     assert "PROPELO_APP_URL" in wf and "CAREEROS_APP_URL" not in wf
+
+
+def test_every_page_that_draws_under_the_cutout_keeps_clear_of_it():
+    """The sign-in page's header sat under the iPhone's clock and camera."""
+    pages = [p for p in sorted((MOBILE.parent / "propelo/cloud/static").glob("*.html")) if "viewport-fit=cover" in p.read_text(encoding="utf-8")]
+    assert len(pages) >= 10
+    assert [p.name for p in pages if "env(safe-area-inset-top" not in p.read_text(encoding="utf-8")] == []

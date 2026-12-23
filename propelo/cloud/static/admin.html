@@ -69,6 +69,8 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
 }
 @media (prefers-reduced-motion:reduce){.btn:not(.ghost):not(.bad),.btn.ghost{transition:none}.btn:not(.ghost):not(.bad):active,.btn.ghost:active{transform:none}}
 /* gel:end */
+/* In the iPhone app the page runs under the clock and the camera cutout: keep clear of both. 0 everywhere else. */
+body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 </head>
 <body>
