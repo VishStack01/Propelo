@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 import uuid
@@ -16,9 +17,15 @@ CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY, conversation_id TEXT NO
   provider TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '', input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS messages_conv ON messages(conversation_id, created_at);
+CREATE TABLE IF NOT EXISTS usage(month TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL, input_tokens INTEGER NOT NULL DEFAULT 0,
+  output_tokens INTEGER NOT NULL DEFAULT 0, replies INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(month, provider, model));
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
-VERSION = 1
+VERSION = 2   # 2: usage is kept on its own, so deleting a chat can't bring a used-up monthly limit back
+
+
+class NewerData(RuntimeError):
+    """The file was written by a later version of the app. Opening it could lose what that version added."""
 
 
 def now() -> str:
@@ -27,19 +34,68 @@ def now() -> str:
 
 class Store:
     def __init__(self, path: str | Path):
-        self.path = str(path)
-        if self.path != ":memory:":
-            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        self.path, self.damaged_copy = str(path), ""
         self._lock = threading.RLock()
-        self._c = sqlite3.connect(self.path, check_same_thread=False)
-        self._c.row_factory = sqlite3.Row
-        self._c.execute("PRAGMA foreign_keys=ON")
-        self._c.execute("PRAGMA journal_mode=WAL")
-        self._c.executescript(SCHEMA)
-        self._c.execute(f"PRAGMA user_version={VERSION}")
-        # A reply that was still being written when the app last closed can never finish: say so instead of spinning.
-        self._c.execute("UPDATE messages SET status='stopped', error='The app closed before this reply finished.' WHERE status='streaming'")
-        self._c.commit()
+        if self.path != ":memory:":
+            p = Path(self.path)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            if os.name == "posix":   # chats are this person's own: no other account on the computer may read them
+                try:
+                    p.parent.chmod(0o700)
+                    p.touch(mode=0o600)
+                    p.chmod(0o600)
+                except OSError:
+                    pass
+        try:
+            self._open()
+        except sqlite3.OperationalError:   # locked, full or read-only: nothing is wrong with the file itself
+            raise
+        except sqlite3.DatabaseError:
+            if self.path == ":memory:":
+                raise
+            self._set_aside()
+            self._open()
+
+    def _open(self) -> None:
+        c = sqlite3.connect(self.path, check_same_thread=False)
+        try:
+            c.row_factory = sqlite3.Row
+            found = c.execute("PRAGMA user_version").fetchone()[0]
+            if found > VERSION:
+                raise NewerData(f"These chats were saved by a newer version of Propelo (data version {found}, this app reads up to {VERSION}).")
+            c.execute("PRAGMA foreign_keys=ON")
+            c.execute("PRAGMA journal_mode=WAL")
+            c.execute("PRAGMA secure_delete=ON")   # deleted text is overwritten, not just unlinked
+            c.executescript(SCHEMA)
+            if found == 1:
+                c.execute("INSERT OR IGNORE INTO usage(month, provider, model, input_tokens, output_tokens, replies) "
+                          "SELECT substr(created_at, 1, 7), provider, model, SUM(input_tokens), SUM(output_tokens), COUNT(*) FROM messages "
+                          "WHERE role='assistant' AND provider<>'' GROUP BY 1, 2, 3")
+            c.execute(f"PRAGMA user_version={VERSION}")
+            # A reply that was still being written when the app last closed can never finish: say so instead of spinning.
+            c.execute("UPDATE messages SET status='stopped', error='The app closed before this reply finished.' WHERE status='streaming'")
+            c.commit()
+        except BaseException:
+            c.close()
+            raise
+        c.create_function("fold", 1, lambda t: (t or "").casefold(), deterministic=True)
+        self._c = c
+
+    def _set_aside(self) -> None:
+        """The file can't be read. Keep it, under another name, and start a new one, so the app still opens."""
+        p = Path(self.path)
+        keep = p.with_name(f"{p.stem}.damaged-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}{p.suffix}")
+        p.replace(keep)
+        for end in ("-wal", "-shm"):
+            q = Path(self.path + end)
+            if q.exists():
+                q.replace(str(keep) + end)
+        self.damaged_copy = str(keep)
+
+    def _wipe_log(self) -> None:
+        """SQLite keeps recent changes in a second file. After a deletion, fold it in and empty it, so the text is really gone."""
+        with self._lock:
+            self._c.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
 
     def _q(self, sql: str, args: tuple = ()) -> list[dict]:
         with self._lock:
@@ -63,11 +119,15 @@ class Store:
         return {"id": cid, "title": title, "created_at": t, "updated_at": t}
 
     def conversations(self, q: str = "") -> list[dict]:
-        if q.strip():
-            like = "%" + q.strip().replace("%", r"\%").replace("_", r"\_") + "%"
-            return self._q("SELECT DISTINCT c.* FROM conversations c LEFT JOIN messages m ON m.conversation_id=c.id "
-                           r"WHERE c.title LIKE ? ESCAPE '\' OR m.content LIKE ? ESCAPE '\' ORDER BY c.updated_at DESC LIMIT 200", (like, like))
-        return self._q("SELECT * FROM conversations ORDER BY updated_at DESC LIMIT 500")
+        q = q.strip()
+        if not q:
+            return self._q("SELECT * FROM conversations ORDER BY updated_at DESC")
+        if q.isascii():
+            like = "%" + q.replace("\\", r"\\").replace("%", r"\%").replace("_", r"\_") + "%"
+            where, args = r"c.title LIKE ? ESCAPE '\' OR m.content LIKE ? ESCAPE '\'", (like, like)
+        else:   # SQLite's LIKE only knows that A and a are the same letter in English
+            where, args = "instr(fold(c.title), ?) OR instr(fold(m.content), ?)", (q.casefold(), q.casefold())
+        return self._q(f"SELECT DISTINCT c.* FROM conversations c LEFT JOIN messages m ON m.conversation_id=c.id WHERE {where} ORDER BY c.updated_at DESC", args)
 
     def conversation(self, cid: str) -> dict | None:
         r = self._q("SELECT * FROM conversations WHERE id=?", (cid,))
@@ -80,6 +140,7 @@ class Store:
 
     def delete_conversation(self, cid: str) -> None:
         self._q("DELETE FROM conversations WHERE id=?", (cid,))
+        self._wipe_log()
 
     def add_message(self, cid: str, role: str, content: str = "", status: str = "done", provider: str = "", model: str = "") -> dict:
         mid, t = uuid.uuid4().hex, now()
@@ -92,25 +153,33 @@ class Store:
         for mid in ids:
             self._q("DELETE FROM messages WHERE id=?", (mid,))
 
-    def finish_message(self, mid: str, content: str, status: str, error: str = "", input_tokens: int = 0, output_tokens: int = 0) -> None:
+    def save_partial(self, mid: str, content: str) -> None:
+        self._q("UPDATE messages SET content=? WHERE id=? AND status='streaming'", (content, mid))
+
+    def finish_message(self, mid: str, content: str, status: str, error: str = "", input_tokens: int = 0, output_tokens: int = 0,
+                       provider: str = "", model: str = "") -> None:
         self._q("UPDATE messages SET content=?, status=?, error=?, input_tokens=?, output_tokens=? WHERE id=?",
                 (content, status, error[:500], int(input_tokens or 0), int(output_tokens or 0), mid))
+        if provider:
+            self._q("INSERT INTO usage(month, provider, model, input_tokens, output_tokens, replies) VALUES(?,?,?,?,?,1) ON CONFLICT(month, provider, model) DO UPDATE SET "
+                    "input_tokens=input_tokens+excluded.input_tokens, output_tokens=output_tokens+excluded.output_tokens, replies=replies+1",
+                    (now()[:7], provider, model, int(input_tokens or 0), int(output_tokens or 0)))
 
     def usage_this_month(self) -> dict:
-        start = datetime.now(UTC).strftime("%Y-%m-01")
-        r = self._q("SELECT COALESCE(SUM(input_tokens),0) i, COALESCE(SUM(output_tokens),0) o, COUNT(*) n FROM messages WHERE role='assistant' AND created_at>=?", (start,))[0]
-        by = self._q("SELECT provider, model, SUM(input_tokens) i, SUM(output_tokens) o FROM messages WHERE role='assistant' AND created_at>=? AND provider<>'' GROUP BY provider, model ORDER BY (SUM(input_tokens)+SUM(output_tokens)) DESC", (start,))
-        return {"since": start, "inputTokens": r["i"], "outputTokens": r["o"], "replies": r["n"],
-                "byModel": [{"provider": b["provider"], "model": b["model"], "inputTokens": b["i"] or 0, "outputTokens": b["o"] or 0} for b in by]}
+        month = now()[:7]
+        by = self._q("SELECT provider, model, input_tokens i, output_tokens o, replies n FROM usage WHERE month=? ORDER BY input_tokens+output_tokens DESC", (month,))
+        return {"since": month + "-01", "inputTokens": sum(b["i"] for b in by), "outputTokens": sum(b["o"] for b in by), "replies": sum(b["n"] for b in by),
+                "byModel": [{"provider": b["provider"], "model": b["model"], "inputTokens": b["i"], "outputTokens": b["o"]} for b in by]}
 
     def export_all(self) -> dict:
         return {"exported_at": now(), "conversations": [self.conversation(c["id"]) for c in self.conversations()]}
 
     def delete_everything(self) -> None:
         with self._lock:
-            self._c.executescript("DELETE FROM messages; DELETE FROM conversations; DELETE FROM settings;")
+            self._c.executescript("DELETE FROM messages; DELETE FROM conversations; DELETE FROM settings; DELETE FROM usage;")
             self._c.commit()
             self._c.execute("VACUUM")
+        self._wipe_log()
 
     def close(self) -> None:
         with self._lock:

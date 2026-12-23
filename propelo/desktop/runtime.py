@@ -15,6 +15,7 @@ import os
 import queue
 import re
 import secrets
+import sqlite3
 import sys
 import threading
 import time
@@ -27,9 +28,10 @@ from pathlib import Path
 from ..llm import LLMError
 from . import VERSION, providers
 from . import keys as keystore
-from .store import Store
+from .store import NewerData, Store
 
 MAX_BODY = 2_000_000          # bytes in one request
+MAX_DRAIN = 32_000_000         # how much of a refused request is read and thrown away before answering
 MAX_HISTORY = 400_000         # characters of earlier messages sent with a new one
 RELEASES = "https://api.github.com/repos/VishStack01/Propelo/releases"
 SYSTEM = ("You are Propelo, an AI assistant running in a desktop app on the user's computer. Today is {today}. "
@@ -52,6 +54,7 @@ class Runtime:
                     self.ui_files[f.name] = (f.read_bytes(), types[f.suffix])
         self.live: dict[str, dict] = {}       # message id -> {"cancel": Event, "resp": connection}
         self.lock = threading.Lock()
+        self.turns: dict[str, threading.Lock] = {}   # conversation id -> one question and answer at a time
         self.server: ThreadingHTTPServer | None = None
 
     # ---- providers and settings
@@ -72,7 +75,7 @@ class Runtime:
         ready = [p for p in providers.PROVIDERS if self.provider_public(p)["ready"]]
         if s["defaultProvider"] not in ready:
             s["defaultProvider"] = ready[0] if ready else ""
-        return {**s, "keysPersist": self.keys.persistent, "version": VERSION}
+        return {**s, "keysPersist": self.keys.persistent, "version": VERSION, "damagedCopy": self.store.damaged_copy}
 
     # ---- chat
     def history(self, conv: dict) -> list[dict]:
@@ -95,6 +98,12 @@ class Runtime:
                 merged.append(dict(m))
         return merged
 
+    def cancel_conversation(self, cid: str) -> None:
+        with self.lock:
+            mids = [m for m, v in self.live.items() if v.get("conversation") == cid]
+        for m in mids:
+            self.cancel(m)
+
     def cancel(self, mid: str) -> bool:
         with self.lock:
             live = self.live.get(mid)
@@ -112,10 +121,13 @@ class Runtime:
 
 def _json(h: BaseHTTPRequestHandler, status: int, body) -> None:
     data = json.dumps(body).encode()
+    h.finish_reading()   # an unread body would be taken for the next request on this connection
     h.send_response(status)
     h.send_header("Content-Type", "application/json")
     h.send_header("Content-Length", str(len(data)))
     h.send_header("Cache-Control", "no-store")
+    if h.close_connection:
+        h.send_header("Connection", "close")
     h.end_headers()
     h.wfile.write(data)
 
@@ -141,16 +153,36 @@ def make_handler(rt: Runtime):
             return True
 
         def _body(self) -> dict:
-            n = int(self.headers.get("Content-Length") or 0)
+            n = self._unread
             if n > MAX_BODY:
-                raise ValueError("too large")
-            raw = self.rfile.read(n) if n else b""
+                raise ValueError("that message is too long")
+            raw, self._unread = (self.rfile.read(n) if n else b""), 0
             d = json.loads(raw or b"{}")
             if not isinstance(d, dict):
                 raise ValueError("body must be an object")
             return d
 
+        def begin_reading(self) -> None:
+            try:
+                self._unread = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                self._unread = -1
+            if self._unread < 0 or self.headers.get("Transfer-Encoding"):
+                self._unread, self.close_connection = 0, True
+
+        def finish_reading(self) -> None:
+            left, self._unread = getattr(self, "_unread", 0), 0
+            if left > MAX_DRAIN:
+                self.close_connection = True
+                return
+            while left > 0:
+                got = self.rfile.read(min(left, 65536))
+                if not got:
+                    break
+                left -= len(got)
+
         def do_OPTIONS(self):
+            self.begin_reading()
             _json(self, 403, {"error": "forbidden"})
 
         def do_GET(self):
@@ -180,6 +212,7 @@ def make_handler(rt: Runtime):
             self.wfile.write(data)
 
         def _route(self, method: str) -> None:
+            self.begin_reading()
             url = urllib.parse.urlsplit(self.path)
             path, q = url.path.rstrip("/") or "/", urllib.parse.parse_qs(url.query)
             if not path.startswith("/v1"):
@@ -190,12 +223,14 @@ def make_handler(rt: Runtime):
                 return
             try:
                 self._api(method, path, q)
-            except (ValueError, KeyError, json.JSONDecodeError) as e:
-                _json(self, 400, {"error": f"bad request: {e}"})
             except LLMError as e:
                 _json(self, 502, {"error": str(e)})
-            except BrokenPipeError:
+            except (ValueError, KeyError, TypeError, AttributeError) as e:
+                _json(self, 400, {"error": f"bad request: {e}"})
+            except (BrokenPipeError, ConnectionResetError):
                 pass
+            except Exception as e:  # noqa: BLE001 - the window must always get an answer it can show
+                _json(self, 500, {"error": f"Propelo couldn't do that: {e}"[:300]})
 
         # -- the API
         def _api(self, method: str, path: str, q: dict) -> None:
@@ -213,17 +248,19 @@ def make_handler(rt: Runtime):
                 pid, sub = m.group(1), m.group(2)
                 if method == "PUT" and not sub:
                     b, conf = self._body(), s.get(f"provider:{pid}", {}) or {}
+                    if "baseUrl" in b:
+                        base = str(b["baseUrl"] or "").strip().rstrip("/")
+                        if base and not re.fullmatch(r"https?://[^\s/]+(/[^\s]*)?", base):
+                            raise ValueError("the address must start with http:// or https://")
+                        if base and providers.PROVIDERS[pid]["needsKey"] and not providers.safe_address(base):
+                            raise ValueError("use an https:// address, so your key can't be read on the way")
+                        conf["baseUrl"] = base
+                        conf["checkedAt"], conf["models"] = "", []
                     if "apiKey" in b and providers.PROVIDERS[pid]["needsKey"]:
                         key = str(b["apiKey"]).strip()
                         if not key or len(key) > 500 or any(ch.isspace() for ch in key):
                             raise ValueError("that doesn't look like an API key")
                         rt.keys.set(pid, key)
-                    if "baseUrl" in b:
-                        base = str(b["baseUrl"] or "").strip().rstrip("/")
-                        if base and not re.fullmatch(r"https?://[^\s/]+(/[^\s]*)?", base):
-                            raise ValueError("the address must start with http:// or https://")
-                        conf["baseUrl"] = base
-                        conf["checkedAt"], conf["models"] = "", []
                     if "model" in b:
                         conf["model"] = str(b["model"] or "").strip()[:200]
                     s.put(f"provider:{pid}", conf)
@@ -233,6 +270,11 @@ def make_handler(rt: Runtime):
                     return _json(self, 200, rt.provider_public(pid))
                 if method == "POST" and sub == "/check":   # lists the models the key can use; spends no tokens
                     c = rt.provider_conf(pid)
+                    if providers.PROVIDERS[pid]["needsKey"]:
+                        if not rt.keys.get(pid):
+                            raise LLMError("Paste your API key first.")
+                        if not providers.safe_address(c["baseUrl"]):
+                            raise LLMError("Use an https:// address, so your key can't be read on the way.")
                     models = providers.list_models(pid, rt.keys.get(pid), c["baseUrl"])
                     conf = s.get(f"provider:{pid}", {}) or {}
                     conf["models"], conf["checkedAt"] = models[:2000], time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -281,10 +323,15 @@ def make_handler(rt: Runtime):
                     s.rename(cid, str(self._body().get("title") or "").strip())
                     return _json(self, 200, s.conversation(cid))
                 if method == "DELETE" and not sub:
+                    rt.cancel_conversation(cid)   # the provider would otherwise keep writing, and charging
                     s.delete_conversation(cid)
                     return _json(self, 200, {"ok": True})
                 if method == "POST" and sub:
-                    return self._send(conv)
+                    with rt.lock:
+                        turn = rt.turns.setdefault(cid, threading.Lock())
+                    with turn:   # the main and the quick window can write to one chat; the second waits its turn
+                        conv = s.conversation(cid)
+                        return self._send(conv) if conv else _json(self, 404, {"error": "That chat no longer exists."})
             m = re.fullmatch(r"/v1/messages/([0-9a-f]{32})/cancel", path)
             if m and method == "POST":
                 return _json(self, 200, {"ok": rt.cancel(m.group(1))})
@@ -311,14 +358,16 @@ def make_handler(rt: Runtime):
             limit, used = s.get("monthlyTokenLimit", 0), s.usage_this_month()
             if limit and used["inputTokens"] + used["outputTokens"] >= limit:
                 return _json(self, 402, {"error": f"You've reached the monthly limit you set ({limit:,} tokens). Raise it in Settings to keep going.", "code": "limit"})
+            if providers.PROVIDERS[pid]["needsKey"] and not providers.safe_address(pub["baseUrl"]):
+                return _json(self, 409, {"error": f"The address for {pub['name']} must start with https://. Change it in Settings.", "code": "no_provider"})
             ms = conv["messages"]   # "Try again" after a failed reply replaces that attempt instead of repeating the question
-            if len(ms) >= 2 and ms[-1]["role"] == "assistant" and ms[-1]["status"] == "error" and not ms[-1]["content"] and ms[-2]["role"] == "user" and ms[-2]["content"] == text:
+            if len(ms) >= 2 and ms[-1]["role"] == "assistant" and ms[-1]["status"] == "error" and ms[-2]["role"] == "user" and ms[-2]["content"] == text:
                 s.delete_messages([ms[-1]["id"], ms[-2]["id"]])
             if not conv["messages"] and not conv["title"]:
                 s.rename(conv["id"], re.sub(r"\s+", " ", text)[:60])
             s.add_message(conv["id"], "user", text)
             reply = s.add_message(conv["id"], "assistant", "", "streaming", pid, model)
-            cancel, live = threading.Event(), {}
+            cancel, live = threading.Event(), {"conversation": conv["id"]}
             live["cancel"] = cancel
             with rt.lock:
                 rt.live[reply["id"]] = live
@@ -350,6 +399,8 @@ def make_handler(rt: Runtime):
                         out.put(("error", str(e)))
                         return
                     except Exception as e:  # noqa: BLE001 - never leave the reply spinning
+                        if cancel.is_set():
+                            return
                         out.put(("error", f"Something went wrong while reading the reply: {e}"[:300]))
                         return
 
@@ -360,7 +411,7 @@ def make_handler(rt: Runtime):
             self.end_headers()
             self.close_connection = True
             threading.Thread(target=work, daemon=True).start()
-            text_out, usage, status, error = "", {"input": 0, "output": 0}, "done", ""
+            text_out, usage, status, error, saved_at = "", {"input": 0, "output": 0}, "done", "", time.monotonic()
             try:
                 self._event("start", {"messageId": reply["id"], "provider": pid, "model": model})
                 while True:
@@ -374,12 +425,18 @@ def make_handler(rt: Runtime):
                     if kind == "delta":
                         text_out += val
                         self._event("delta", {"text": val})
+                        if time.monotonic() - saved_at > 1:   # a crash loses at most the last second
+                            s.save_partial(reply["id"], text_out)
+                            saved_at = time.monotonic()
                     elif kind == "usage":
                         usage = val
+                    elif kind == "note":
+                        error = val
                     elif kind == "retry":
                         self._event("retry", {})
                     elif kind == "error":
-                        status, error = "error", val
+                        # Stop closes the provider's connection, which can surface here as a failure; it is still a stop.
+                        status, error = ("stopped", "") if cancel.is_set() else ("error", val)
                         break
                     elif kind == "end":
                         break
@@ -389,7 +446,9 @@ def make_handler(rt: Runtime):
             finally:
                 with rt.lock:
                     rt.live.pop(reply["id"], None)
-                s.finish_message(reply["id"], text_out, status, error, usage["input"], usage["output"])
+                if status != "done" and text_out:   # the provider charges for a reply cut short but never says how much: estimate, about 4 characters a token
+                    usage = {"input": usage["input"] or sum(len(m["content"]) for m in history) // 4 + 1, "output": max(usage["output"], len(text_out) // 4 + 1)}
+                s.finish_message(reply["id"], text_out, status, error, usage["input"], usage["output"], pid, model)
             try:
                 self._event("done", {"messageId": reply["id"], "status": status, "error": error,
                                      "inputTokens": usage["input"], "outputTokens": usage["output"]})
@@ -456,7 +515,12 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         token = secrets.token_urlsafe(32)
         print("PROPELO_DEV_TOKEN " + token, flush=True)
-    srv, rt = serve(a.data_dir, token, a.port, a.serve_ui, keystore.MemoryKeys() if a.ephemeral_keys else None, watch_stdin=not a.no_stdin_watch)
+    try:
+        srv, rt = serve(a.data_dir, token, a.port, a.serve_ui, keystore.MemoryKeys() if a.ephemeral_keys else None, watch_stdin=not a.no_stdin_watch)
+    except (NewerData, sqlite3.Error, OSError) as e:   # say why, so the window can
+        why = f"{e} Install the latest Propelo Desktop to open them." if isinstance(e, NewerData) else f"Propelo couldn't open its data file: {e}."
+        print("PROPELO_RUNTIME_ERROR " + json.dumps({"error": why}), flush=True)
+        return 3
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

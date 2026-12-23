@@ -111,7 +111,7 @@ def test_first_run_to_first_answer_then_stop_and_restart(app):
     assert page.locator(".msg.user", has_text="Will fail").count() == 1
     # Usage is counted, and the limit the user sets is kept.
     page.keyboard.press("Control+,")
-    page.wait_for_selector("#usage:has-text('22 tokens sent')")                      # two finished replies, 11 in each
+    page.wait_for_selector("#usage:has-text('33 tokens sent')")                      # two finished replies and the stopped one, 11 in each
     page.fill("#limit", "10")
     page.click("#limit-form button")
     page.click("#close-settings")
@@ -151,3 +151,53 @@ def test_dark_theme_narrow_window_and_keyboard_only(app):
     page.wait_for_function("document.documentElement.dataset.theme === 'light'")
     assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(250, 243, 230)"
     assert errors == [], errors
+
+
+def test_rename_with_enter_drafts_per_chat_and_a_busy_chat_says_so(app):
+    page, errors = _open(app)
+    page.click("#welcome-setup")
+    page.fill("#b-openai", app["upstream"])
+    page.fill("#k-openai", "good-key-1234")
+    page.click('[data-save="openai"]')
+    page.wait_for_selector('[data-msg="openai"].ok')
+    page.click("#close-settings")
+    for t in ("First", "Second"):
+        page.click("#new-chat")
+        page.fill("#composer", t)
+        page.keyboard.press("Enter")
+        page.wait_for_selector(".msg.assistant .meta >> text=tokens in")
+    page.click("#chat-rename")                                                       # Enter means OK, not Cancel
+    page.fill("#dialog-input", "Renamed")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#chats >> text=Renamed")
+    page.fill("#composer", "half a thought")                                         # it stays with the chat it was typed in
+    page.click("#chats >> text=First")
+    page.wait_for_function("document.querySelector('#chat-title').textContent === 'First'")
+    assert page.input_value("#composer") == ""
+    page.click("#chats >> text=Renamed")
+    page.wait_for_function("document.querySelector('#composer').value === 'half a thought'")
+    Upstream.slow = 1.5                                                              # one chat is being answered; asking in another says so
+    page.keyboard.press("Enter") if page.evaluate("document.activeElement.id") == "composer" else (page.focus("#composer"), page.keyboard.press("Enter"))
+    page.wait_for_selector(".tag.writing")
+    page.click("#chats >> text=First")
+    page.wait_for_function("document.querySelector('#chat-title').textContent === 'First'")
+    page.fill("#composer", "Wait for me")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#notice.bad >> text=still writing in")
+    assert page.input_value("#composer") == "Wait for me"
+    assert errors == [], errors
+
+
+def test_a_message_is_never_lost_when_the_service_is_gone(app):
+    page, _ = _open(app)
+    page.click("#welcome-setup")
+    page.fill("#b-openai", app["upstream"])
+    page.fill("#k-openai", "good-key-1234")
+    page.click('[data-save="openai"]')
+    page.wait_for_selector('[data-msg="openai"].ok')
+    page.click("#close-settings")
+    page.route("**/v1/**", lambda r: r.abort())
+    page.fill("#composer", "Don't lose this")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#notice.bad >> text=wasn't sent", timeout=20000)
+    assert page.input_value("#composer") == "Don't lose this"

@@ -6,6 +6,7 @@ Default model names come from propelo.llm so the desktop app and the rest of Pro
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import urllib.error
 import urllib.parse
@@ -43,6 +44,30 @@ def _headers(provider: str, key: str) -> dict:
     return {}
 
 
+class _StayPut(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect: Python would send the API key on to wherever it points."""
+
+    def redirect_request(self, *a, **k):
+        return None
+
+
+_open = urllib.request.build_opener(_StayPut).open
+
+
+def safe_address(base: str) -> bool:
+    """A key may travel over plain http only inside this computer or the local network."""
+    u = urllib.parse.urlsplit(base)
+    host = (u.hostname or "").lower()
+    if u.scheme == "https":
+        return True
+    if host == "localhost" or host.endswith((".localhost", ".local", ".lan", ".internal")) or "." not in host and ":" not in host:
+        return True
+    try:
+        return not ipaddress.ip_address(host).is_global
+    except ValueError:
+        return False
+
+
 def _fail(e: Exception) -> LLMError:
     if isinstance(e, urllib.error.HTTPError):
         detail = ""
@@ -54,6 +79,8 @@ def _fail(e: Exception) -> LLMError:
             pass
         hint = {401: " Check your API key.", 403: " Your key can't use this.", 404: " Check the model name.",
                 429: " Rate limited or out of credit; try again later."}.get(e.code, "")
+        if 300 <= e.code < 400:
+            hint = " The address sends requests somewhere else; Propelo didn't follow, so your key stays private. Check the address in Settings."
         err = LLMError(f"The provider refused the request (HTTP {e.code}).{hint} {detail or ''}"[:400].strip())
         err.status = e.code  # type: ignore[attr-defined]
         return err
@@ -69,7 +96,7 @@ def _fail(e: Exception) -> LLMError:
 def _get(url: str, headers: dict, timeout: float = 15) -> dict:
     req = urllib.request.Request(url, headers={"User-Agent": "propelo-desktop", **headers})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _open(req, timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
         raise _fail(e) from None
@@ -103,7 +130,8 @@ def _lines(resp) -> Iterator[str]:
 
 def stream_chat(provider: str, key: str, base: str, model: str, messages: list[dict], system: str = "",
                 max_tokens: int = 4096, timeout: float = 60, on_open=None) -> Iterator[tuple[str, object]]:
-    """Yield ("delta", text) as the reply arrives and ("usage", {"input": n, "output": n}) when the provider reports it.
+    """Yield ("delta", text) as the reply arrives, ("usage", {"input": n, "output": n}) when the provider reports it, and
+    ("note", why) when the provider ended the reply before the model was done. A reply that just stops arriving is an error.
 
     `messages` is [{"role": "user"|"assistant", "content": str}]. `timeout` is how long to wait for the next piece.
     `on_open(response)` hands the open connection to the caller, so a Stop can close it.
@@ -130,12 +158,13 @@ def stream_chat(provider: str, key: str, base: str, model: str, messages: list[d
         raise LLMError(f"Unknown provider {provider!r}.")
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers=h)
     try:
-        resp = urllib.request.urlopen(req, timeout=timeout)
+        resp = _open(req, timeout=timeout)
     except (urllib.error.URLError, TimeoutError) as e:
         raise _fail(e) from None
     if on_open:
         on_open(resp)
     usage = {"input": 0, "output": 0}
+    ended, why = False, ""   # did the provider say the reply is over, and its reason
     try:
         with resp:
             for line in _lines(resp):
@@ -147,26 +176,39 @@ def stream_chat(provider: str, key: str, base: str, model: str, messages: list[d
                     if text:
                         yield "delta", text
                     if d.get("done"):
+                        ended, why = True, d.get("done_reason") or ""
                         usage = {"input": d.get("prompt_eval_count") or 0, "output": d.get("eval_count") or 0}
                     continue
                 if not line.startswith("data:"):
                     continue
                 data = line[5:].strip()
-                if data == "[DONE]" or not data:
+                if data == "[DONE]":
+                    ended = True
+                    continue
+                if not data:
                     continue
                 d = json.loads(data)
                 if provider == "anthropic":
                     t = d.get("type")
                     if t == "message_start":
                         usage["input"] = ((d.get("message") or {}).get("usage") or {}).get("input_tokens") or 0
+                        yield "usage", dict(usage)
                     elif t == "content_block_delta" and (d.get("delta") or {}).get("type") == "text_delta":
                         yield "delta", d["delta"].get("text") or ""
+                    elif t == "message_stop":
+                        ended = True
                     elif t == "message_delta":
+                        why = (d.get("delta") or {}).get("stop_reason") or why
                         usage["output"] = (d.get("usage") or {}).get("output_tokens") or usage["output"]
                     elif t == "error":
                         raise LLMError(str((d.get("error") or {}).get("message") or "The provider reported an error.")[:400])
                 elif provider == "gemini":
+                    blocked = (d.get("promptFeedback") or {}).get("blockReason")
+                    if blocked:
+                        raise LLMError(f"The provider wouldn't answer this message ({blocked}).")
                     for c in d.get("candidates") or []:
+                        if c.get("finishReason"):
+                            ended, why = True, c["finishReason"]
                         text = "".join(p.get("text", "") for p in ((c.get("content") or {}).get("parts") or []))
                         if text:
                             yield "delta", text
@@ -177,6 +219,8 @@ def stream_chat(provider: str, key: str, base: str, model: str, messages: list[d
                     if d.get("error"):
                         raise LLMError(str((d["error"] or {}).get("message") or d["error"])[:400])
                     for c in d.get("choices") or []:
+                        if c.get("finish_reason"):
+                            ended, why = True, c["finish_reason"]
                         text = (c.get("delta") or {}).get("content") or ""
                         if text:
                             yield "delta", text
@@ -188,3 +232,11 @@ def stream_chat(provider: str, key: str, base: str, model: str, messages: list[d
             raise
         raise _fail(e) from None
     yield "usage", usage
+    if not ended:
+        err = LLMError("The connection to the provider ended before the reply was finished.")
+        err.status = 0  # type: ignore[attr-defined]
+        raise err
+    if str(why).lower() in ("max_tokens", "length"):
+        yield "note", "The reply reached its length limit, so it may stop mid-way. Ask Propelo to continue."
+    elif str(why).lower() in ("content_filter", "refusal", "safety", "recitation", "prohibited_content", "blocklist", "spii"):
+        yield "note", "The provider ended this reply under its own content rules."

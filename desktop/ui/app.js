@@ -14,6 +14,18 @@ async function api(method, path, body){
   const r = await fetch(path, {method, headers: {Authorization: 'Bearer ' + DEV_TOKEN, 'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)});
   return {status: r.status, body: await r.json().catch(() => ({}))};
 }
+/* The shell starts the local service again if it stops. Wait for it, briefly, before telling the person. */
+async function awake(ms){
+  for (const end = Date.now() + ms; Date.now() < end; ){
+    try { if ((await api('GET', '/v1/health')).status === 200) return true; } catch (e){ /* not yet */ }
+    await new Promise(r => setTimeout(r, 200));
+  }
+  return false;
+}
+/* For requests that are safe to repeat. */
+async function sure(method, path, body){
+  try { return await api(method, path, body); } catch (e){ if (!await awake(12000)) throw e; return api(method, path, body); }
+}
 async function stream(path, body, onEvent){
   if (T){ const ch = new T.core.Channel(); ch.onmessage = onEvent; return T.core.invoke('rt_stream', {path, body, onEvent: ch}); }
   const r = await fetch(path, {method: 'POST', headers: {Authorization: 'Bearer ' + DEV_TOKEN, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
@@ -31,7 +43,7 @@ async function stream(path, body, onEvent){
   return {status: 200, body: {}};
 }
 
-const state = {convs: [], conv: null, providers: [], settings: {}, pick: '', busy: null, view: 'chat', q: ''};
+const state = {convs: [], conv: null, providers: [], settings: {}, pick: '', busy: null, view: 'chat', q: '', drafts: {}};
 
 /* Text from a model is shown as text. Only code fences, inline code, bold and simple lists get markup. */
 function md(src){
@@ -85,49 +97,64 @@ function renderThread(){
 function setStatus(t){ $('#status').textContent = t || ''; }
 function notice(html, bad){ const n = $('#notice'); n.hidden = !html; n.className = 'notice' + (bad ? ' bad' : ''); n.innerHTML = html || ''; }
 
-async function loadChats(){ const r = await api('GET', '/v1/conversations' + (state.q ? '?q=' + encodeURIComponent(state.q) : '')); state.convs = (r.body.conversations || []); renderChats(); }
-async function openConv(id){ const r = await api('GET', '/v1/conversations/' + id); if (r.status !== 200){ state.conv = null; await loadChats(); renderThread(); return; } state.conv = r.body; state.view = 'chat'; show(); renderChats(); renderThread(); }
+/* What was typed but not sent belongs to the chat it was typed in. */
+function swapDraft(next){ const ta = $('#composer'); state.drafts[state.conv ? state.conv.id : ''] = ta.value; ta.value = state.drafts[next || ''] || ''; ta.dispatchEvent(new Event('input')); }
+
+async function loadChats(){ const r = await sure('GET', '/v1/conversations' + (state.q ? '?q=' + encodeURIComponent(state.q) : '')); state.convs = (r.body.conversations || []); renderChats(); }
+async function openConv(id){ if (!QUICK && !(state.conv && state.conv.id === id)) swapDraft(id); const r = await sure('GET', '/v1/conversations/' + id); if (state.busy && state.busy.conv && state.busy.conv.id === id){ state.conv = state.busy.conv; state.view = 'chat'; show(); renderChats(); renderThread(); return; }
+  if (r.status !== 200){ state.conv = null; await loadChats(); renderThread(); return; } state.conv = r.body; state.view = 'chat'; show(); renderChats(); renderThread(); }
 async function loadCore(){
-  const [p, s] = await Promise.all([api('GET', '/v1/providers'), api('GET', '/v1/settings')]);
+  const [p, s] = await Promise.all([sure('GET', '/v1/providers'), sure('GET', '/v1/settings')]);
   state.providers = p.body.providers || []; state.settings = s.body || {};
   document.documentElement.dataset.theme = state.settings.theme === 'system' ? '' : state.settings.theme;
   if (!document.documentElement.dataset.theme) delete document.documentElement.dataset.theme;
 }
 
 async function send(text, target){
-  if (state.busy || !text.trim()) return;
+  if (!text.trim()) return;
+  const back = () => { if (!target){ $('#composer').value = text; $('#composer').dispatchEvent(new Event('input')); } else if ($('#quick-input')) $('#quick-input').value = text; };
+  const down = 'Propelo\'s local service stopped answering, so this wasn\'t sent. Your message is still in the box. Try again; if it keeps happening, close and reopen the app.';
+  if (state.busy){ back(); notice('Propelo is still writing in “' + esc((state.busy.conv && state.busy.conv.title) || 'another chat') + '”. Press Stop or wait for it to finish, then send this.', true); return; }
   const pick = currentPick(); if (!pick){ openSettings(); return; }
-  if (!state.conv){ state.conv = (await api('POST', '/v1/conversations')).body; state.conv.messages = []; }
+  if (!state.conv){
+    let made; try { made = await sure('POST', '/v1/conversations'); } catch (e){ made = {status: 0}; }
+    if (made.status !== 200){ back(); if (target) $('#quick-answer').textContent = down; else notice(esc(down), true); return; }
+    state.conv = made.body; state.conv.messages = [];
+  }
   const c = state.conv;
   const last = c.messages[c.messages.length - 1], prev = c.messages[c.messages.length - 2];
-  if (last && last.status === 'error' && !last.content && prev && prev.content === text) c.messages.splice(-2, 2);   // "Try again" replaces the failed attempt
+  if (last && last.status === 'error' && prev && prev.content === text) c.messages.splice(-2, 2);   // "Try again" replaces the failed attempt
   c.messages.push({role: 'user', content: text, status: 'done'});
-  const reply = {id: '', role: 'assistant', content: '', status: 'streaming', model: pick.model, error: ''};
+  const reply = {id: '', role: 'assistant', content: '', status: 'streaming', model: pick.model, error: '', conv: c};
   c.messages.push(reply); if (!c.title) c.title = text.replace(/\s+/g, ' ').slice(0, 60);
   state.busy = reply; notice(''); setStatus('Thinking…'); paint();
   let raf = 0; const repaint = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); };
   function paint(){ if (target) target(c); else if (state.conv === c) renderThread(); }
+  const ended = d => { reply.status = d.status; reply.error = d.error || ''; reply.input_tokens = d.inputTokens; reply.output_tokens = d.outputTokens; };
   let r;
   try {
     r = await stream('/v1/conversations/' + c.id + '/messages', {content: text, provider: pick.id, model: pick.model}, ev => {
       const d = ev.data || {};
-      if (ev.event === 'start'){ reply.id = d.messageId; reply.model = d.model; }
-      else if (ev.event === 'delta'){ reply.content += d.text; setStatus('Writing…'); repaint(); }
+      if (ev.event === 'start'){ reply.id = d.messageId; reply.model = d.model; if (reply.wantStop) stop(); }
+      else if (ev.event === 'delta'){ reply.content += d.text; if (state.busy === reply && !reply.wantStop) setStatus('Writing…'); repaint(); }
       else if (ev.event === 'retry'){ setStatus('The provider didn\'t answer. Trying once more with the same model…'); }
-      else if (ev.event === 'done'){ reply.status = d.status; reply.error = d.error || ''; reply.input_tokens = d.inputTokens; reply.output_tokens = d.outputTokens; }
+      else if (ev.event === 'done') ended(d);
     });
-  } catch (e){ r = {status: 0, body: {error: 'Propelo\'s local service isn\'t answering. Close and reopen the app; your chats are saved.'}}; }
+  } catch (e){ r = {status: 0, body: {error: down}}; awake(12000); }
   if (r.status !== 200){
     c.messages.splice(-2, 2);
     const b = r.body || {};
     notice(esc(b.error || 'That didn\'t work.') + (b.code === 'no_provider' || b.code === 'no_model' || b.code === 'limit' ? ' <button class="btn sm" type="button" data-open-settings>Open Settings</button>' : ''), true);
-    if (!target) $('#composer').value = text;
-  } else if (reply.status === 'streaming'){ reply.status = 'error'; reply.error = 'The reply ended early.'; }
+    if (state.conv === c || target) back(); else state.drafts[c.id] = text;
+  } else if (reply.status === 'streaming'){
+    if (r.body && r.body.done) ended(r.body.done);   // this call finished before its last event arrived
+    else { reply.status = 'error'; reply.error = 'The reply ended early.'; }
+  }
   state.busy = null;
   setStatus(reply.status === 'stopped' ? 'Stopped.' : reply.status === 'error' ? 'That reply failed.' : '');
   paint(); loadChats();
 }
-async function stop(){ const m = state.busy; if (m && m.id){ setStatus('Stopping…'); await api('POST', '/v1/messages/' + m.id + '/cancel'); } }
+async function stop(){ const m = state.busy; if (!m) return; m.wantStop = true; setStatus('Stopping…'); if (m.id){ await api('POST', '/v1/messages/' + m.id + '/cancel'); } }
 
 /* Settings */
 function providerHtml(p){
@@ -152,7 +179,7 @@ async function renderSettings(){
   $('#theme').value = state.settings.theme || 'system';
   $('#limit').value = state.settings.monthlyTokenLimit || 0;
   const u = (await api('GET', '/v1/usage')).body;
-  $('#usage').textContent = `This month: ${num(u.inputTokens)} tokens sent and ${num(u.outputTokens)} received across ${num(u.replies)} replies` + (u.byModel && u.byModel.length ? ' (' + u.byModel.map(b => `${b.model}: ${num(b.inputTokens + b.outputTokens)}`).join(', ') + ').' : '.') + ' Your provider\'s price list turns tokens into cost.';
+  $('#usage').textContent = `This month: ${num(u.inputTokens)} tokens sent and ${num(u.outputTokens)} received across ${num(u.replies)} replies` + (u.byModel && u.byModel.length ? ' (' + u.byModel.map(b => `${b.model}: ${num(b.inputTokens + b.outputTokens)}`).join(', ') + ').' : '.') + ' Replies you stopped are estimated. Your provider\'s price list turns tokens into cost.';
   let info = {}; if (T) try { info = await T.core.invoke('app_info'); } catch (e){ info = {}; }
   $('#about').textContent = `Propelo Desktop ${state.settings.version || ''}.` + (T ? (info.shortcutOk ? ` Press ${info.shortcut} anywhere to ask a quick question.` : ` The shortcut ${info.shortcut || ''} is taken by another app, so the quick window opens from the tray icon instead.`) : ' Running in a browser for development.');
 }
@@ -163,6 +190,7 @@ function ask(title, text, opts){
   opts = opts || {}; const d = $('#dialog'), inp = $('#dialog-input');
   $('#dialog-title').textContent = title; $('#dialog-text').textContent = text || ''; inp.hidden = opts.value === undefined; inp.value = opts.value || '';
   $('#dialog-ok').textContent = opts.ok || 'OK'; $('#dialog-ok').className = 'btn sm ' + (opts.danger ? 'danger' : 'solid');
+  $('#dialog-cancel').onclick = () => d.close('');
   return new Promise(res => { d.onclose = () => res(d.returnValue === 'ok' ? (inp.hidden ? true : inp.value.trim()) : null); d.returnValue = ''; d.showModal(); (inp.hidden ? $('#dialog-ok') : inp).focus(); });
 }
 async function download(name, text, type){
@@ -172,7 +200,7 @@ async function download(name, text, type){
 const asMarkdown = c => `# ${c.title || 'Chat'}\n\n` + c.messages.filter(m => m.content).map(m => `**${m.role === 'user' ? 'You' : 'Propelo' + (m.model ? ' (' + m.model + ')' : '')}:**\n\n${m.content}`).join('\n\n---\n\n') + '\n';
 
 function wireMain(){
-  $('#new-chat').onclick = () => { state.conv = null; state.view = 'chat'; show(); renderChats(); renderThread(); $('#composer').focus(); };
+  $('#new-chat').onclick = () => { if (state.conv) swapDraft(''); state.conv = null; state.view = 'chat'; show(); renderChats(); renderThread(); $('#composer').focus(); };
   $('#chats').onclick = e => { const b = e.target.closest('[data-conv]'); if (b) openConv(b.dataset.conv); };
   let st; $('#search').oninput = e => { clearTimeout(st); st = setTimeout(() => { state.q = e.target.value.trim(); loadChats(); }, 180); };
   $('#open-settings').onclick = openSettings;
@@ -181,7 +209,7 @@ function wireMain(){
   const ta = $('#composer'); const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(180, ta.scrollHeight) + 'px'; };
   ta.oninput = grow;
   ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); $('#composer-form').requestSubmit(); } };
-  $('#composer-form').onsubmit = e => { e.preventDefault(); const t = ta.value; if (!t.trim() || state.busy) return; ta.value = ''; grow(); send(t); };
+  $('#composer-form').onsubmit = e => { e.preventDefault(); const t = ta.value; if (!t.trim()) return; ta.value = ''; grow(); send(t); };
   $('#stop').onclick = stop;
   $('#thread').onclick = async e => {
     if (e.target.closest('#welcome-setup')) return openSettings();
@@ -248,9 +276,11 @@ async function boot(){
     try { const h = await api('GET', '/v1/health'); if (h.status === 200) break; } catch (e){ /* not up yet */ }
     const waited = Date.now() - began;
     let state = 'starting';
-    if (T && tries % 7 === 0) try { state = (await T.core.invoke('app_info')).runtime; } catch (e){ /* keep waiting */ }
-    if (waited > 120000 || state === 'exited' || state === 'missing'){
+    let why = '';
+    if (T && tries % 7 === 0) try { const i = await T.core.invoke('app_info'); state = i.runtime; why = i.runtimeError || ''; } catch (e){ /* keep waiting */ }
+    if (waited > 120000 || state === 'exited' || state === 'missing' || state === 'failed'){
       starting.hidden = false;
+      if (why){ starting.textContent = why; return; }
       starting.textContent = "Propelo's local service didn't start. Close the app and open it again. If it keeps happening, see Troubleshooting in the help.";
       return;
     }
@@ -258,13 +288,16 @@ async function boot(){
     if (waited > 8000) starting.textContent = 'Starting Propelo… the first start on a computer can take a little longer.';
     await new Promise(r => setTimeout(r, 150));
   }
-  starting.hidden = true;
+  // Reading the saved keys can make the computer ask for its password. Until that is answered nothing can load, so say so.
+  const locked = setTimeout(() => { starting.hidden = false; starting.textContent = 'Waiting for this computer\'s password store, where your API keys are kept. If it is asking for your password, enter it to continue.'; }, 2500);
   await loadCore();
+  clearTimeout(locked); starting.hidden = true;
   if (QUICK){ document.body.classList.add('is-quick'); $('#quick').hidden = false; wireQuick(); }
   else {
     wireMain(); await loadChats(); renderThread(); $('#app').hidden = false;
     if (T) T.event.listen('open-conversation', e => { if (e.payload) openConv(e.payload); else $('#new-chat').click(); });
     if (ready().length) $('#composer').focus();
+    if (state.settings.damagedCopy) notice('Your saved chats couldn\'t be read, so Propelo started with an empty list. The old file was kept: ' + esc(state.settings.damagedCopy), true);
   }
   if (T){
     let report = null, readyMs = null;

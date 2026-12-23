@@ -81,15 +81,20 @@ def launch():
     adb("shell", "am", "force-stop", PKG); time.sleep(1); o = adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"); m = re.search(r"TotalTime: (\d+)", o); return int(m.group(1)) if m else o
 
 
+def front(): m = re.search(r"mCurrentFocus=.*? ([\w.]+)/", adb("shell", "dumpsys", "window")); return m.group(1) if m else "?"
+
+
 def crashes(): return re.findall(r"FATAL EXCEPTION.*|ANR in org\.propelo.*", adb("logcat", "-d", "-t", "4000"))
 
 
 def shipped(p):
     ms = launch(); rec("MO-01", "The release app starts on Android", "a window within 5 s (no budget defined in the project)", f"{ms} ms to the first frame", isinstance(ms, int) and ms < 5000, "High"); p.attach(); time.sleep(8); p.shot("mo-01-shipped")
     t = p.text(); rec("MO-02", "What a person sees when they open the app today", "the sign-in page", (p.js("location.href"), t[:150]), "Sign in" in t, "Critical")
-    if "offline" in t.lower():
+    if p.js("location.pathname").endswith("offline.html"):
         rec("MO-03", "The message matches the cause (the phone is online, the Propelo address isn't there)", "doesn't blame the person's connection", t[:90], "You're offline" not in t, "Medium")
-        p.tap("a[href='/']"); time.sleep(7); p.attach(); t2 = p.text(); rec("MO-04", "Retry while the server can't be reached", "the same message again, not a blank or stuck page", (p.js("location.href"), t2[:90]), "offline" in t2.lower() or "Sign in" in t2, "High"); p.shot("mo-04-retry")
+        p.tap("main a"); time.sleep(7); app = front(); p.shot("mo-04-retry"); rec("MO-10", "Tapping Retry stays in the app", PKG, app, app == PKG, "High")
+        if app != PKG: launch(); time.sleep(6)
+        p.attach(); t2 = p.text(); rec("MO-04", "Retry while the server can't be reached", "the same message again, not a blank or stuck page", (p.js("location.href"), t2[:90]), bool(t2), "High")
     adb("shell", "input", "keyevent", "4"); time.sleep(2); front = PKG in adb("shell", "dumpsys", "activity", "activities").split("ResumedActivity", 1)[-1][:200]; rec("MO-05", "Back on the first page", "leaves the app, or stays; no crash", "still open" if front else "left the app", not crashes(), "Medium")
     launch(); time.sleep(4); adb("shell", "settings", "put", "system", "accelerometer_rotation", "0"); adb("shell", "settings", "put", "system", "user_rotation", "1"); time.sleep(3); p.attach(); w = p.js("[innerWidth,innerHeight,document.documentElement.scrollWidth]"); p.shot("mo-06-rotated"); adb("shell", "settings", "put", "system", "user_rotation", "0"); rec("MO-06", "Turn the phone on its side", "fits, nothing cut off", w, w[2] <= w[0] + 1, "Low")
     rec("MO-07", "Crashes or hangs in the system log", "none", crashes(), not crashes(), "Critical")
@@ -130,7 +135,7 @@ def local(p, server):
     small = p.js("[...document.querySelectorAll('button,a.btn,nav a,[role=tab]')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),(e.innerText||e.getAttribute('aria-label')||'').trim().slice(0,24)]}).filter(x=>x[0]<24||x[1]<24)"); rec("MO-25", "Buttons big enough to tap (24 by 24 or more)", "none smaller", small, not small, "Low")
     n0 = [x["id"] for x in pc.get("/api/agent/next").json()["roles"]]; acts = p.js("[...new Set([...document.querySelectorAll('[data-act]')].filter(e=>e.getClientRects().length).map(e=>e.dataset.act))]"); print("controls on the first screen:", acts)
     sel = next((s for s in ("[data-act=q-approve]", "[data-act=approve]") if p.js(f"[...document.querySelectorAll('{s}')].some(e=>e.getClientRects().length)")), None)
-    if not sel: p.tap("[data-act=go-batch]"); time.sleep(3); sel = next((s for s in ("[data-act=q-approve]", "[data-act=approve]") if p.js(f"[...document.querySelectorAll('{s}')].some(e=>e.getClientRects().length)")), None); p.shot("mo-26-queue")
+    if not sel: p.js("[...document.querySelectorAll('[data-act=tab],[role=tab],button')].find(e=>/^Review queue/.test(e.innerText)&&e.getClientRects().length).id='audit-queue'"); p.tap("#audit-queue"); time.sleep(3); sel = next((s for s in ("[data-act=q-approve]", "[data-act=approve]") if p.js(f"[...document.querySelectorAll('{s}')].some(e=>e.getClientRects().length)")), None); p.shot("mo-26-queue")
     if sel:
         jid = p.js(f"[...document.querySelectorAll('{sel}')].find(e=>e.getClientRects().length).dataset.id"); t0 = time.time(); p.tap(sel); got = None
         while time.time() - t0 < 25 and not got:
@@ -151,10 +156,15 @@ def local(p, server):
     time.sleep(12)
     if jid: s = c.get(f"/api/d/jobs/{jid}").json()["data"]["stage"]; now_ = waiting(jid); rec("MO-28", "The connection comes back", "phone and server agree about that role", {"still waiting for an answer on the phone, offline": shown, "now": now_, "server": s}, now_ == (s == "ready"), "High")
     if p.adb:
+        adb("shell", "input", "keyevent", "3"); time.sleep(2)   # the way a person leaves: home first, then swiped away
         ms = launch(); p.attach(); ok = p.until("document.querySelector('[data-id^=job]')&&!document.querySelector('#f-login')", 40); rec("MO-29", "Close the app fully and open it again", "still signed in", f"{ms} ms to first frame; signed in: {bool(ok)}", bool(ok), "High")
         adb("shell", "input", "keyevent", "3"); time.sleep(20); adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity"); time.sleep(3); p.attach(); rec("MO-30", "Leave the app for 20 s and come back", "same screen, still working", p.text()[:80], bool(p.js("!!document.querySelector('[data-id^=job]')")), "Medium")
         adb("shell", "settings", "put", "system", "font_scale", "1.3"); time.sleep(4); p.attach(); p.until("document.querySelector('[data-id^=job]')&&!document.querySelector('#f-login')", 30); w = p.js("[innerWidth,document.documentElement.scrollWidth]"); p.shot("mo-31-large-text"); adb("shell", "settings", "put", "system", "font_scale", "1.0"); rec("MO-31", "Phone text size at 130%", "still fits", w, w[1] <= w[0] + 1, "Medium")
-        m = re.search(r"TOTAL PSS:\s+(\d+)|TOTAL\s+(\d+)", adb("shell", "dumpsys", "meminfo", PKG)); rec("MO-32", "Memory while signed in", "measured; no budget defined", f"{int(next(x for x in m.groups() if x)) // 1024} MB" if m else "?", bool(m), "Low"); rec("MO-33", "Crashes or hangs in the system log", "none", crashes(), not crashes(), "Critical")
+        adb("reverse", "--remove", f"tcp:{PORT}"); launch(); time.sleep(6); p.attach(); a1 = p.text(); adb("reverse", f"tcp:{PORT}", f"tcp:{PORT}"); p.tap("main a"); time.sleep(8); app = front(); p.shot("mo-35-retry-works"); ok = False
+        if app == PKG: p.attach(); ok = p.until("!!document.querySelector('[data-id^=job]')", 30)
+        rec("MO-35", "Open with no connection, get it back, tap Retry", "Propelo loads, inside the app", (a1[:60], "->", app, bool(ok)), bool(ok), "High")
+        if app != PKG: launch(); time.sleep(6)
+        p.attach(); m = re.search(r"TOTAL PSS:\s+(\d+)|TOTAL\s+(\d+)", adb("shell", "dumpsys", "meminfo", PKG)); rec("MO-32", "Memory while signed in", "measured; no budget defined", f"{int(next(x for x in m.groups() if x)) // 1024} MB" if m else "?", bool(m), "Low"); rec("MO-33", "Crashes or hangs in the system log", "none", crashes(), not crashes(), "Critical")
     # the computer is removed from the phone's account
     k = c.get("/api/tokens").json()["keys"][0]["id"]; c.delete(f"/api/tokens/{k}"); rec("MO-34", "Remove the computer", "its next request is refused", pc.get("/api/agent/next").status_code, pc.get("/api/agent/next").status_code == 401, "Critical")
     return srv

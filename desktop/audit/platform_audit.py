@@ -131,7 +131,7 @@ def main():
     if not MAC:
         c, o = sh(str(inst), "/S", t=300); time.sleep(3); con = sqlite3.connect(data / "propelo-desktop.db"); n = con.execute("SELECT count(*) FROM conversations WHERE title='keep me'").fetchone()[0]; con.close(); rec("OS-24", "Install again over a running app", "works; chats kept", (c, n), c == 0 and n == 1, "High")
         for p in procs("propelo"): p.kill()
-        time.sleep(1); un = root / "uninstall.exe"; c, o = sh(str(un), "/S", t=120); time.sleep(6); left = [str(p.relative_to(root)) for p in root.rglob("*")][:8] if root.exists() else []; c2, o2 = ps("@(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' | ? DisplayName -like 'Propelo*').Count"); rec("OS-25", "Uninstall", "program, shortcut and list entry gone", (left, o2, [x.exists() for x in lnk]), not left and o2.strip() in ("0", "") and not any(x.exists() for x in lnk), "High")
+        time.sleep(1); un = root / "uninstall.exe"; c, o = sh(str(un), "/S", t=120); wait(lambda: not any(x.exists() for x in lnk) and not un.exists(), 60); time.sleep(2); left = [str(p.relative_to(root)) for p in root.rglob("*")][:8] if root.exists() else []; c2, o2 = ps("@(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' | ? DisplayName -like 'Propelo*').Count"); rec("OS-25", "Uninstall", "program, shortcut and list entry gone", (left, o2, [x.exists() for x in lnk]), not left and o2.strip() in ("0", "") and not any(x.exists() for x in lnk), "High")
     else:
         for p in procs("propelo"): p.kill()
         time.sleep(1); shutil.rmtree(app); rec("OS-25", "Move the app to the Bin", "app gone", app.exists(), not app.exists(), "Medium")

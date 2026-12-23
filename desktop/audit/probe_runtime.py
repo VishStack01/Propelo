@@ -77,7 +77,7 @@ class App:
         self.p = subprocess.Popen([*(cmd or App.default), "--data-dir", str(d), "--ephemeral-keys", *extra], cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE, text=True, env={**os.environ, "PROPELO_DESKTOP_TOKEN": TOKEN, **(env or {})})
         line = self.p.stdout.readline()
-        self.port = json.loads(line.split(" ", 1)[1])["port"] if line.startswith("PROPELO_RUNTIME") else None
+        self.port = json.loads(line.split(" ", 1)[1])["port"] if line.startswith("PROPELO_RUNTIME {") else None
     def call(self, method, path, body=None, headers=None, raw=None, timeout=30):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=timeout)
         h = {"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json", **(headers or {})}
