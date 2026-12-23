@@ -132,7 +132,10 @@ def main():
         by_keyboard()
         c, o = osa('tell application "Propelo" to quit'); gone = wait(lambda: not procs("propelo"), 10); rec("OS-21", "Quit from the menu or Command+Q", "app and service gone", (o, [p.info["name"] for p in procs("propelo")]), gone, "High")
     else:
-        import ctypes; from drive_ui import press_shortcut
+        import ctypes
+        def press_shortcut():   # Ctrl, Shift, Space: down, then up
+            for k in (0x11, 0x10, 0x20): u.keybd_event(k, 0, 0, 0)
+            for k in (0x20, 0x10, 0x11): u.keybd_event(k, 0, 2, 0)
         u = ctypes.windll.user32; seen = lambda: bool(u.IsWindowVisible(u.FindWindowW(None, "Ask Propelo")))  # noqa: E731, E702
         was_ = seen(); press_shortcut(); on = wait(seen, 15); time.sleep(3); shot("21-shortcut"); press_shortcut(); off = wait(lambda: not seen(), 8); rec("OS-19", "Ctrl+Shift+Space opens the quick window, and closes it", "hidden, shown, hidden", (was_, on, off), not was_ and on and off, "High")
         by_keyboard()
