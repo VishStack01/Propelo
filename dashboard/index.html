@@ -2855,7 +2855,10 @@ const rankOf = s => FLOW.indexOf(s);
 const reachedScreen = j => ['assessment','screen','interview','offer'].includes(j.stage) || !!j.screenAt || !!j.assessmentAt;
 const isApplied = j => !!j.appliedAt || rankOf(j.stage) >= rankOf('applied');
 const age = j => hoursSince(j.postedAt);
-const byFresh = (a, b) => (age(a) ?? 1e9) - (age(b) ?? 1e9);
+/* Newest first. Compares the times themselves, never ages: an age reads the clock, so two roles posted at the same time
+   could swap places between redraws, and a tap could land on a different role from the one being read. */
+const postedMs = j => { const d = toDate(j.postedAt); return d ? d.getTime() : -Infinity; };
+const byFresh = (a, b) => { const x = postedMs(a), y = postedMs(b); return x === y ? (String(a.id) < String(b.id) ? -1 : a.id === b.id ? 0 : 1) : y > x ? 1 : -1; };
 const decOrder = d => { const i = 'ABCDEF'.indexOf(d); return i < 0 ? 9 : i; };
 const inWindow = (j, w) => { const h = age(j); if (h == null) return w === 'week'; return h <= (w === 'day' ? 24 : settings().maxPostingAgeDays * 24); };
 const wr = () => state.canWrite && state.db ? '' : ' disabled';
@@ -3481,7 +3484,15 @@ function swCard(j, top){
     </article>`;
 }
 function swipingNow(){ return state.freshView === 'swipe' && !!state.canWrite && !!state.db; }
-function swDeck(list){ return list.filter(j => !j.saved && !state.sw.gone.has(j.id)); }
+/* The role on top stays there until it is saved or passed; one that arrives meanwhile waits behind it. */
+function swDeck(list){
+  const deck = list.filter(j => !j.saved && !state.sw.gone.has(j.id));
+  if (state.sw.back && deck.some(j => j.id === state.sw.back)){ state.sw.now = state.sw.back; state.sw.back = ''; }   // undone a moment ago
+  const at = deck.findIndex(j => j.id === state.sw.now);
+  if (at > 0) deck.unshift(deck.splice(at, 1)[0]);
+  state.sw.now = deck.length ? deck[0].id : '';
+  return deck;
+}
 function renderSwipe(list){
   const deck = swDeck(list), top = deck[0], nxt = deck[1], last = state.sw.last, why = state.sw.why;
   const saved = jobsArr().filter(j => (j.stage === 'found' || !j.stage) && j.saved).length;
@@ -3512,7 +3523,7 @@ function swAct(id, kind, fly){
 }
 function swUndo(){
   const last = state.sw.last; if (!last) return;
-  const j = state.jobs.get(last.id); state.sw.gone.delete(last.id); state.sw.last = null; state.sw.why = null;
+  const j = state.jobs.get(last.id); state.sw.gone.delete(last.id); state.sw.back = last.id; state.sw.last = null; state.sw.why = null;
   if (last.kind === 'save') patchJob(last.id, {saved: false}, 'Save undone by you');
   else patchJob(last.id, {stage: last.stage || 'found', skip: null}, 'Pass undone by you');
   if (last.blocked){ const next = Object.assign({}, settings(), {companyBlocklist: arr(settings().companyBlocklist).filter(c => c !== last.blocked), updatedAt: nowIso()}); state.settings = next; enqueue('settings/profile', () => state.db.doc('settings/profile').set(next)).catch(() => {}); }
@@ -4101,7 +4112,9 @@ function renderQueue(){
   const items = queueItems(), ro = wr();
   const head = `<div class="hero" style="padding-bottom:4px"><div><h1>Review queue</h1><p class="sub">One role at a time. Approve to send it with auto-apply, skip what isn't for you, and apply yourself where a site needs you. Nothing is submitted from this screen.</p></div></div>`;
   if (!items.length) return head + caughtUp();
-  const total = items.length, {j, kind} = items[0];
+  // The card on screen stays until the person acts on it, even if a better role arrives while they read.
+  const at = items.findIndex(x => x.j.id === state.qNow); if (at > 0 && !(state.qLater && state.qLater.has(state.qNow))) items.unshift(items.splice(at, 1)[0]);
+  const total = items.length, {j, kind} = items[0]; state.qNow = j.id;
   const u = safeUrl(j.applyUrl) || safeUrl(j.url);
   const label = kind === 'yours' ? (j.needsYouKind === 'platform' ? `Apply on ${esc(j.applyOn || 'the site')} yourself` : 'Needs you') : kind === 'ready' ? 'Package ready for approval' : 'Fresh role';
   const risk = obj(j.risk || obj(j.facts).legit);
