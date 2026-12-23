@@ -200,6 +200,12 @@ def main():
     rec("RT-DATA-02", "'Export all chats' with 620 chats", "620", n, n == 620, "Critical")
     rec("RT-DATA-03", "The chat list with 620 chats", "every chat reachable", f"{lst} listed, no paging and no notice", lst == 620, "Medium")
     b.stop()
+    dd = Path(tempfile.mkdtemp()); b = App(dd); ids = []
+    for w in ("first-private-words", "second-private-words"): c_ = b.call("POST", "/v1/conversations")[1]["id"]; b.call("PATCH", f"/v1/conversations/{c_}", {"title": w * 3}); ids.append(c_)
+    t_ = b.conv(ids[0])["title"]; rec("RT-CHAT-13", "Rename a chat", "the new title is kept", t_, t_ == "first-private-words" * 3, "Medium")
+    left = lambda w: [f.name for f in dd.iterdir() if w.encode() in f.read_bytes()]  # noqa: E731
+    h = [left("first-private-words"), b.call("DELETE", f"/v1/conversations/{ids[0]}") and left("first-private-words"), left("second-private-words"), b.call("DELETE", "/v1/data") and left("second-private-words")]; n_ = len(b.call("GET", "/v1/conversations")[1]["conversations"]); b.stop()
+    rec("RT-DATA-07", "Delete a chat, then delete everything: is the text still in any file", "there before, gone after, both times", (*h, "chats left:", n_), bool(h[0]) and not h[1] and bool(h[2]) and not h[3] and n_ == 0, "Critical")
     dd = Path(tempfile.mkdtemp()); (dd / "propelo-desktop.db").write_bytes(b"this is not a database" * 100); b = App(dd); b_err = "" if b.port else b.p.stderr.read()[-160:]
     rec("RT-DATA-04", "The data file is damaged", "starts and says so, or keeps the file and starts afresh", "started" if b.port else "the service exits: " + b_err.strip().splitlines()[-1], b.port is not None, "High"); b.stop()
     dd = Path(tempfile.mkdtemp()); Store(dd / "propelo-desktop.db").close(); c = sqlite3.connect(dd / "propelo-desktop.db"); c.execute("PRAGMA user_version=99"); c.commit(); c.close(); b = App(dd); b.stop(); c = sqlite3.connect(dd / "propelo-desktop.db"); v = c.execute("PRAGMA user_version").fetchone()[0]; c.close()
