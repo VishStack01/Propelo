@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: desktop-audit
+  cancel-in-progress: true
+
 jobs:
   audit:
     name: ${{ matrix.id }}

@@ -100,6 +100,11 @@ def main():
     data.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(data / "propelo-desktop.db"); sys.path.insert(0, str(Path(__file__).resolve().parents[2])); from propelo.desktop.store import SCHEMA; con.executescript(SCHEMA)
     con.execute("INSERT OR REPLACE INTO settings VALUES('provider:ollama', ?)", (json.dumps({"baseUrl": base, "model": "slow", "models": ["slow"], "checkedAt": "2026-12-23T00:00:00Z"}),)); con.commit(); con.close()
+    if MAC:   # a working provider with a real saved key, so the window can be used with the keyboard alone
+        z = service(data); z.call("PUT", "/v1/providers/openai", {"apiKey": key, "baseUrl": base, "model": "slow"}, timeout=40); z.call("POST", "/v1/providers/openai/check", timeout=40); z.call("PUT", "/v1/settings", {"defaultProvider": "openai"}); z.stop(); time.sleep(1)
+    def rows():
+        con = sqlite3.connect(f"file:{data / 'propelo-desktop.db'}?mode=ro", uri=True, timeout=10); out = con.execute("SELECT role, status, content, error FROM messages ORDER BY created_at, rowid").fetchall(); con.close(); return out
+    def press(script): return osa('tell application "Propelo" to activate\ndelay 0.6\ntell application "System Events"\n' + script + "\nend tell")
     def launch():
         if MAC: return sh("open", "-a", str(app))
         subprocess.Popen([str(exe)]); return 0, ""
@@ -109,6 +114,16 @@ def main():
     if MAC:
         c, o = osa('tell application "Propelo" to activate\ndelay 1\ntell application "System Events" to keystroke " " using {command down, shift down}'); time.sleep(4); c2, o2 = osa('tell application "System Events" to count windows of (first process whose name is "propelo-desktop" or name is "Propelo")'); shot("21-shortcut"); rec("OS-19", "Command+Shift+Space opens the quick window", "2 windows", (o, o2), o2.strip() == "2" if c == 0 else "BLOCKED", "High")
         c, o = osa('tell application "System Events" to get name of every menu bar item of menu bar 1 of (first process whose name is "propelo-desktop" or name is "Propelo")'); rec("OS-20", "The Mac menu bar", "Propelo, Edit, Window at least", o, "Edit" in o, "Low")
+        # the window itself, by keyboard: macOS has no driver for an app's web view, so the data file is the witness
+        try:
+            press("key code 53"); press('keystroke "n" using command down\ndelay 0.5\nkeystroke "hello from the keyboard"\ndelay 0.3\nkey code 36'); wait(lambda: any(x[0] == "assistant" and "w8" in x[2] for x in rows()), 15); shot("22-writing"); m = rows(); rec("MW-01", "Type a question and press Return", "the question is sent and the reply is being written", [(x[0], x[1], x[2][:30]) for x in m], len(m) == 2 and m[0][2] == "hello from the keyboard" and m[1][1] == "streaming", "Critical")
+            t = time.time(); press("key code 53"); wait(lambda: rows()[-1][1] != "streaming", 10); m = rows(); rec("MW-02", "Escape stops the reply", "stopped, text kept", (m[-1][1], m[-1][2][:24], m[-1][3], f"{time.time() - t:.1f} s with the script's own delay"), m[-1][1] == "stopped" and bool(m[-1][2]), "High"); shot("23-stopped")
+            press('keystroke "second question"\ndelay 0.3\nkey code 36'); wait(lambda: len(rows()) == 4 and rows()[-1][1] == "done", 45); m = rows(); shot("24-done"); rec("MW-03", "A reply that runs to its end", "finished, all 200 words", (m[-1][1], len(m[-1][2].split())), m[-1][1] == "done" and len(m[-1][2].split()) == 200, "Critical")
+            press('keystroke "," using command down'); time.sleep(3); shot("25-settings")
+            press("key code 53"); [q.kill() for q in procs("propelo-runtime")]; back = wait(lambda: len(procs("propelo-runtime")) == 1, 20); time.sleep(3); shot("26-after-service-crash"); rec("MW-04", "The local service crashes while the app is open", "started again by itself", f"running again: {back}", back, "High")
+            press('keystroke "n" using command down\ndelay 0.8\nkeystroke "still there"\ndelay 0.3\nkey code 36'); ok4 = wait(lambda: any(x[2] == "still there" for x in rows()), 20); shot("27-after-restart"); rec("MW-05", "Ask again after the crash", "the message is sent, nothing lost", ok4, ok4, "High")
+        except Exception as e:  # noqa: BLE001
+            rec("MW-RUN", "Using the window by keyboard", "every step ran", f"{type(e).__name__}: {e}", False, "High"); shot("29-stopped")
         c, o = osa('tell application "Propelo" to quit'); gone = wait(lambda: not procs("propelo"), 10); rec("OS-21", "Quit from the menu or Command+Q", "app and service gone", (o, [p.info["name"] for p in procs("propelo")]), gone, "High")
     else:
         ps("(Get-Process propelo-desktop).CloseMainWindow()"); gone = wait(lambda: not procs("propelo"), 10); rec("OS-21", "Close the window", "app and service gone", [p.info["name"] for p in procs("propelo")], gone, "High")
