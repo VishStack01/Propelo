@@ -206,7 +206,8 @@ function wireMain(){
   $('#open-settings').onclick = openSettings;
   $('#close-settings').onclick = async () => { state.view = 'chat'; await loadCore(); show(); renderThread(); $('#composer').focus(); };
   $('#model').onchange = e => { state.pick = e.target.value; };
-  const ta = $('#composer'); const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(180, ta.scrollHeight) + 'px'; };
+  const ta = $('#composer'); const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(180, ta.scrollHeight) + 'px'; ta.style.overflowY = ta.scrollHeight > 180 ? 'auto' : 'hidden'; };
+  grow();
   ta.oninput = grow;
   ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); $('#composer-form').requestSubmit(); } };
   $('#composer-form').onsubmit = e => { e.preventDefault(); const t = ta.value; if (!t.trim()) return; ta.value = ''; grow(); send(t); };

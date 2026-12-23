@@ -148,12 +148,12 @@ def local(p, server):
     left = lambda: p.js(f"(([...document.querySelectorAll('{sel}')].find(e=>e.getClientRects().length)||{{}}).dataset||{{}}).id")  # noqa: E731
     jid = left() if sel else None
     if p.adb: adb("reverse", "--remove", f"tcp:{PORT}"); adb("shell", "svc", "wifi", "disable"); adb("shell", "svc", "data", "disable")
-    else: srv.terminate(); srv.wait()
+    srv.terminate(); srv.wait()   # removing the tunnel alone leaves a connection that is already open working
     time.sleep(4)
     if jid:
         p.tap(sel); time.sleep(6); t = p.text(); said = re.findall(r"[^.]*(?:offline|connection|couldn.t|didn.t|not saved|try again)[^.]*\.", t, re.I)[:3]; rec("MO-27", "Approve with no connection", "the person is told it wasn't sent", said or t[:200], bool(said), "High"); p.shot("mo-27-no-connection"); shown = waiting(jid)
     if p.adb: adb("shell", "svc", "wifi", "enable"); adb("shell", "svc", "data", "enable"); adb("reverse", f"tcp:{PORT}", f"tcp:{PORT}")
-    else: srv = up()
+    srv = up()
     time.sleep(12)
     if jid: s = c.get(f"/api/d/jobs/{jid}").json()["data"]["stage"]; now_ = waiting(jid); rec("MO-28", "The connection comes back", "phone and server agree about that role", {"still waiting for an answer on the phone, offline": shown, "now": now_, "server": s}, now_ == (s == "ready"), "High")
     if p.adb:
