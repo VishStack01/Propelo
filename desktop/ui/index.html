@@ -8,21 +8,52 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<a class="skip" href="#composer">Skip to message box</a>
+<a class="skip" id="skip" href="#jobs-title">Skip to content</a>
 <p id="starting" class="starting" role="status" hidden>Starting Propelo…</p>
 <div id="app" class="app" hidden>
-  <aside class="side" aria-label="Chats">
+  <aside class="side" aria-label="Propelo">
     <div class="brand" data-drag><img class="mark" src="icon.png" width="28" height="28" alt=""><span>Propelo</span></div>
-    <button class="btn solid wide" id="new-chat" type="button">New chat</button>
+    <nav class="nav" aria-label="Sections">
+      <button class="nav-item" type="button" data-view="team">Team</button>
+      <button class="nav-item" type="button" data-view="jobs">Jobs <span class="n" id="n-jobs"></span></button>
+      <button class="nav-item" type="button" data-view="apps">Applications <span class="n" id="n-apps"></span></button>
+      <button class="nav-item" type="button" data-view="activity">Activity</button>
+      <button class="nav-item" type="button" data-view="chat">Chat</button>
+      <button class="nav-item only-narrow" type="button" data-settings>Settings</button>
+    </nav>
+    <div class="chat-side" id="chat-side">
+    <button class="btn wide" id="new-chat" type="button">New chat</button>
     <label class="vh" for="search">Search chats</label>
     <input id="search" type="search" placeholder="Search chats…" autocomplete="off" spellcheck="false">
     <nav id="chats" class="chats" aria-label="Your chats"></nav>
+    </div>
     <button class="btn ghost wide" id="open-settings" type="button">Settings</button>
   </aside>
 
-  <main class="main" id="view-chat">
+  <main class="main" id="view-jobs">
+    <header class="top" data-drag><h1 id="jobs-title" tabindex="-1">Jobs</h1>
+      <div class="top-act"><button class="btn sm ghost" id="hunt-edit" type="button" hidden>Change search</button>
+        <button class="btn sm solid" id="hunt-find" type="button" hidden>Find new jobs</button>
+        <button class="btn sm stop" id="hunt-stop" type="button" hidden>Stop</button></div></header>
+    <p id="hunt-status" class="status run" role="status" aria-live="polite"></p>
+    <div id="jobs-body" class="page"></div>
+  </main>
+  <main class="main" id="view-team" hidden>
+    <header class="top" data-drag><h1 id="team-title" tabindex="-1">Team</h1><div class="top-act"><button class="btn sm ghost" id="bot-rename" type="button" hidden>Rename</button><button class="btn sm" id="bot-back" type="button" hidden>Back to team</button></div></header>
+    <div id="team-body" class="page"></div>
+  </main>
+  <main class="main" id="view-apps" hidden>
+    <header class="top" data-drag><h1 id="apps-title" tabindex="-1">Applications</h1></header>
+    <div id="apps-body" class="page"></div>
+  </main>
+  <main class="main" id="view-activity" hidden>
+    <header class="top" data-drag><h1 id="activity-title" tabindex="-1">Activity</h1></header>
+    <div id="activity-body" class="page"></div>
+  </main>
+
+  <main class="main" id="view-chat" hidden>
     <header class="top" data-drag>
-      <h1 id="chat-title">New chat</h1>
+      <h1 id="chat-title" tabindex="-1">New chat</h1>
       <div class="top-act">
         <label class="vh" for="model">AI model for this chat</label>
         <select id="model"></select>
@@ -67,16 +98,16 @@
       </section>
       <section aria-labelledby="s-priv">
         <h2 id="s-priv">Privacy and your data</h2>
-        <p class="muted">Chats are kept in a file on this computer. A message goes only to the provider you chose for that chat. This version cannot see your screen, hear you, read files or act on your computer.</p>
-        <div class="row"><button class="btn sm" id="export-all" type="button">Export all chats</button>
-          <button class="btn sm danger" id="delete-all" type="button">Delete all chats and saved keys</button></div>
+        <p class="muted">Your jobs, answers, resume text and chats are kept in a file on this computer. Finding jobs downloads a public list; it sends nothing about you. A chat message goes only to the provider you chose for that chat. This version cannot see your screen, hear you, or read any file except a resume you choose. It opens a job's page only when you press the button.</p>
+        <div class="row"><button class="btn sm" id="export-all" type="button">Export my data</button>
+          <button class="btn sm danger" id="delete-all" type="button">Delete everything</button></div>
       </section>
       <section aria-labelledby="s-about">
         <h2 id="s-about">About</h2>
         <p id="about" class="muted"></p>
         <div class="row"><button class="btn sm" id="check-update" type="button">Check for updates</button><span id="update-note" class="muted" role="status"></span></div>
         <h3>Not built yet</h3>
-        <p class="muted">Voice input, memory across chats, file uploads, screen help, agents and automations are planned for later releases. Nothing here pretends to do them.</p>
+        <p class="muted">Filling in application forms, emailing hiring managers, follow-ups and reading replies are planned next, then voice. Nothing here pretends to do them.</p>
       </section>
     </div>
   </main>
@@ -93,11 +124,14 @@
   <div id="quick-answer" class="quick-answer" aria-live="polite"></div>
 </div>
 
+<div id="toast" class="toast" role="status" hidden></div>
 <dialog id="dialog"><form method="dialog" id="dialog-form">
   <h2 id="dialog-title"></h2><p id="dialog-text" class="muted"></p>
   <label class="vh" for="dialog-input">Value</label><input id="dialog-input" type="text" autocomplete="off" hidden>
   <div class="row end"><button class="btn sm ghost" id="dialog-cancel" type="button">Cancel</button><button class="btn sm solid" id="dialog-ok" value="ok" type="submit">OK</button></div>
 </form></dialog>
+<script src="hunt.js"></script>
+<script src="team.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

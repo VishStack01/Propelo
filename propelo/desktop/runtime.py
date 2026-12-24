@@ -26,11 +26,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from ..llm import LLMError
-from . import VERSION, providers
+from . import VERSION, hunt, net, providers
 from . import keys as keystore
 from .store import NewerData, Store
+from .team import Team
 
 MAX_BODY = 2_000_000          # bytes in one request
+MAX_FILE_BODY = 7_200_000     # a 5 MB resume, as text inside a request
 MAX_DRAIN = 32_000_000         # how much of a refused request is read and thrown away before answering
 MAX_HISTORY = 400_000         # characters of earlier messages sent with a new one
 RELEASES = "https://api.github.com/repos/VishStack01/Propelo/releases"
@@ -41,8 +43,9 @@ SETTINGS = {"defaultProvider": "", "theme": "system", "monthlyTokenLimit": 0, "m
 
 
 class Runtime:
-    def __init__(self, store: Store, keys, token: str, ui_dir: str | None = None):
-        self.store, self.keys, self.token, self.ui_dir = store, keys, token, ui_dir
+    def __init__(self, store: Store, keys, token: str, ui_dir: str | None = None, the_hunt: hunt.Hunt | None = None):
+        self.store, self.keys, self.token, self.ui_dir, self.hunt = store, keys, token, ui_dir, the_hunt
+        self.team = Team(store, the_hunt) if the_hunt else None
         # Development and tests only (--serve-ui): the pages this runtime may hand out, listed once at start.
         # A request picks one of these by name; no path is ever built from what a request says.
         self.ui_files: dict[str, tuple[bytes, str]] = {}
@@ -152,10 +155,10 @@ def make_handler(rt: Runtime):
                 return False
             return True
 
-        def _body(self) -> dict:
+        def _body(self, most: int = MAX_BODY, what: str = "that message is too long") -> dict:
             n = self._unread
-            if n > MAX_BODY:
-                raise ValueError("that message is too long")
+            if n > most:
+                raise ValueError(what)
             raw, self._unread = (self.rfile.read(n) if n else b""), 0
             d = json.loads(raw or b"{}")
             if not isinstance(d, dict):
@@ -241,6 +244,13 @@ def make_handler(rt: Runtime):
                 _json(self, 200, {"ok": True})
                 threading.Thread(target=rt.server.shutdown, daemon=True).start()
                 return
+            if rt.hunt and re.match(r"/v1/(hunt|team)(/|$)", path):
+                try:   # a refusal here is written for the person, so it is shown as it is
+                    done = rt.team.api(method, path, self._body) if path.startswith("/v1/team") else \
+                        rt.hunt.api(method, path, q, lambda: self._body(MAX_FILE_BODY, "That file is larger than 5 MB."))
+                except ValueError as e:
+                    return _json(self, 400, {"error": str(e)})
+                return _json(self, 200, done) if done is not None else _json(self, 404, {"error": "not found"})
             if (method, path) == ("GET", "/v1/providers"):
                 return _json(self, 200, {"providers": [rt.provider_public(p) for p in providers.PROVIDERS]})
             m = re.fullmatch(r"/v1/providers/([a-z]+)(/key|/check)?", path)
@@ -305,6 +315,8 @@ def make_handler(rt: Runtime):
                     rt.cancel(mid)
                 for pid in providers.PROVIDERS:
                     rt.keys.delete(pid)
+                if rt.hunt:
+                    rt.hunt.delete_everything()
                 s.delete_everything()
                 return _json(self, 200, {"ok": True})
             if (method, path) == ("GET", "/v1/conversations"):
@@ -480,9 +492,10 @@ def check_update(fetch=None) -> dict:
         return {"current": VERSION, "latest": "", "available": False, "url": "", "note": f"Couldn't check for updates: {e}"[:200]}
 
 
-def serve(data_dir: str, token: str, port: int = 0, ui_dir: str | None = None, keys=None, announce=True, watch_stdin=False) -> tuple[ThreadingHTTPServer, Runtime]:
-    store = Store(Path(data_dir) / "propelo-desktop.db" if data_dir != ":memory:" else ":memory:")
-    rt = Runtime(store, keys if keys is not None else keystore.default_keys(), token, ui_dir)
+def serve(data_dir: str, token: str, port: int = 0, ui_dir: str | None = None, keys=None, announce=True, watch_stdin=False,
+          feed_base: str = hunt.FEED_BASE, opener=hunt.open_in_browser) -> tuple[ThreadingHTTPServer, Runtime]:
+    store = Store(Path(data_dir) / "propelo-desktop.db")
+    rt = Runtime(store, keys if keys is not None else keystore.default_keys(), token, ui_dir, hunt.Hunt(store, data_dir, feed_base, opener))
     srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(rt))
     srv.daemon_threads = True
     rt.server = srv
@@ -502,12 +515,20 @@ def serve(data_dir: str, token: str, port: int = 0, ui_dir: str | None = None, k
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="propelo-runtime", description="Propelo Desktop's local runtime (started by the app).")
-    ap.add_argument("--data-dir", required=True)
+    ap.add_argument("--data-dir", default="")
+    ap.add_argument("--check-network", action="store_true", help="the build check: report whether this program can make a secure connection, then stop")
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--serve-ui", default=None, help="development only: also serve the app's pages from this folder")
     ap.add_argument("--ephemeral-keys", action="store_true", help="development only: keep API keys in memory, not the credential store")
     ap.add_argument("--no-stdin-watch", action="store_true", help="development only: keep running when standard input closes")
     a = ap.parse_args(argv)
+    net.use_system_certificates()
+    if a.check_network:
+        found = net.check(hunt.FEED_BASE + "/summary.json")
+        print(json.dumps(found), flush=True)
+        return 0 if found["ok"] else 1
+    if not a.data_dir:
+        ap.error("--data-dir is required")
     token = os.environ.get("PROPELO_DESKTOP_TOKEN") or ""
     if len(token) < 24:
         if not a.serve_ui:

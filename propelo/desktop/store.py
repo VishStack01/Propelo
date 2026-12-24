@@ -1,4 +1,4 @@
-"""Chats, settings and token counts, in one SQLite file in the app's data folder on this computer."""
+"""Chats, jobs, settings and token counts, in one SQLite file in the app's data folder on this computer."""
 
 from __future__ import annotations
 
@@ -20,8 +20,13 @@ CREATE INDEX IF NOT EXISTS messages_conv ON messages(conversation_id, created_at
 CREATE TABLE IF NOT EXISTS usage(month TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL, input_tokens INTEGER NOT NULL DEFAULT 0,
   output_tokens INTEGER NOT NULL DEFAULT 0, replies INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(month, provider, model));
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS hunt_jobs(id TEXT PRIMARY KEY, stage TEXT NOT NULL, doc TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS hunt_activity(n INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL,
+  text TEXT NOT NULL, job_id TEXT NOT NULL DEFAULT '');
 """
-VERSION = 2   # 2: usage is kept on its own, so deleting a chat can't bring a used-up monthly limit back
+# 2: usage is kept on its own, so deleting a chat can't bring a used-up monthly limit back. 3: jobs and what was done about them.
+VERSION = 3
+MAX_ACTIVITY = 1000
 
 
 class NewerData(RuntimeError):
@@ -171,12 +176,48 @@ class Store:
         return {"since": month + "-01", "inputTokens": sum(b["i"] for b in by), "outputTokens": sum(b["o"] for b in by), "replies": sum(b["n"] for b in by),
                 "byModel": [{"provider": b["provider"], "model": b["model"], "inputTokens": b["i"], "outputTokens": b["o"]} for b in by]}
 
+    # the job hunt
+    def hunt_jobs(self, stage: str | None = None) -> list[dict]:
+        rows = self._q("SELECT id, stage, doc FROM hunt_jobs" + (" WHERE stage=? ORDER BY updated_at DESC, rowid" if stage else " ORDER BY rowid"), (stage,) if stage else ())
+        return [{**json.loads(r["doc"]), "id": r["id"], "stage": r["stage"]} for r in rows]
+
+    def hunt_job(self, jid: str) -> dict | None:
+        r = self._q("SELECT id, stage, doc FROM hunt_jobs WHERE id=?", (jid,))
+        return {**json.loads(r[0]["doc"]), "id": r[0]["id"], "stage": r[0]["stage"]} if r else None
+
+    def hunt_save(self, doc: dict, stage: str) -> None:
+        self._q("UPDATE hunt_jobs SET stage=?, doc=?, updated_at=? WHERE id=?", (stage, json.dumps({**doc, "stage": stage}), now(), doc["id"]))
+        doc["stage"] = stage
+
+    def hunt_apply(self, added: list[dict], gone: set[str]) -> None:
+        """One search's result, all of it or none. A job decided on while the search ran is left alone."""
+        t = now()
+        with self._lock, self._c:
+            self._c.executemany("DELETE FROM hunt_jobs WHERE id=? AND stage='found'", [(i,) for i in gone])
+            self._c.executemany("INSERT OR IGNORE INTO hunt_jobs(id, stage, doc, updated_at) VALUES(?, 'found', ?, ?)", [(d["id"], json.dumps(d), t) for d in added])
+
+    def log(self, kind: str, state: str, text: str, job_id: str = "") -> None:
+        self._q("INSERT INTO hunt_activity(at, kind, state, text, job_id) VALUES(?,?,?,?,?)", (now(), kind, state, text[:500], job_id))
+        self._q("DELETE FROM hunt_activity WHERE n <= (SELECT MAX(n) FROM hunt_activity) - ?", (MAX_ACTIVITY,))
+
+    def activity(self) -> list[dict]:
+        return self._q("SELECT at, kind, state, text, job_id FROM hunt_activity ORDER BY n DESC")
+
+    def hunt_clear(self) -> None:
+        with self._lock, self._c:
+            self._c.execute("DELETE FROM hunt_jobs")
+            self._c.execute("DELETE FROM hunt_activity")
+            self._c.execute("DELETE FROM settings WHERE key LIKE 'hunt:%' OR key LIKE 'team:%'")
+        self._wipe_log()
+
     def export_all(self) -> dict:
-        return {"exported_at": now(), "conversations": [self.conversation(c["id"]) for c in self.conversations()]}
+        resume = self.get("hunt:resume")
+        return {"exported_at": now(), "conversations": [self.conversation(c["id"]) for c in self.conversations()],
+                "lookingFor": self.get("hunt:profile"), "visa": self.get("hunt:visa"), "resume": resume, "jobs": self.hunt_jobs(), "activity": self.activity()}
 
     def delete_everything(self) -> None:
         with self._lock:
-            self._c.executescript("DELETE FROM messages; DELETE FROM conversations; DELETE FROM settings; DELETE FROM usage;")
+            self._c.executescript("DELETE FROM messages; DELETE FROM conversations; DELETE FROM settings; DELETE FROM usage; DELETE FROM hunt_jobs; DELETE FROM hunt_activity;")
             self._c.commit()
             self._c.execute("VACUUM")
         self._wipe_log()

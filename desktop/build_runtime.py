@@ -1,6 +1,6 @@
 """Build the runtime into a ready-to-run folder and put it where the desktop shell's bundler looks for it.
 
-    python desktop/build_runtime.py        (needs: pip install pyinstaller keyring)
+    python desktop/build_runtime.py        (needs: pip install pyinstaller keyring pypdf)
 
 Writes desktop/src-tauri/runtime/: the program propelo-runtime[.exe] and, beside it, the folder of files it needs.
 
@@ -46,9 +46,13 @@ def main() -> int:
     work = ROOT / "desktop" / ".pyi"
     cmd = [sys.executable, "-m", "PyInstaller", "--onedir", "--clean", "--noconfirm", "--name", "propelo-runtime",
            "--collect-submodules", "keyring", "--copy-metadata", "keyring",
-           # The runtime is the standard library, keyring and propelo.llm. Keep the rest of Propelo out of it.
+           # The runtime is the standard library, keyring, pypdf (to read a resume) and Propelo's own rules with
+           # their data files. Keep the server and everything it needs out of it.
+           "--add-data", f"{ROOT / 'propelo' / 'data'}{os.pathsep}propelo/data",
            "--exclude-module", "propelo.cloud", "--exclude-module", "fastapi", "--exclude-module", "uvicorn", "--exclude-module", "playwright",
            "--exclude-module", "tkinter", "--exclude-module", "pytest",
+           # pypdf can use these for pictures and locked files. Reading text needs neither, and they are large.
+           "--exclude-module", "PIL", "--exclude-module", "numpy", "--exclude-module", "psycopg", "--exclude-module", "lxml", "--exclude-module", "pandas",
            "--distpath", str(work / "dist"), "--workpath", str(work / "build"), "--specpath", str(work),
            "--paths", str(ROOT)]
     identity = os.environ.get("PROPELO_CODESIGN_IDENTITY", "")

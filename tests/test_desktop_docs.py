@@ -48,6 +48,19 @@ def test_every_runtime_address_is_in_the_requirements():
         assert needle in req, needle
 
 
+def test_the_job_hunts_addresses_and_features_match_the_documents():
+    from propelo.desktop import team
+    req, plan = (DOCS / "requirements.md").read_text(encoding="utf-8"), (DOCS / "job-hunt-plan.md").read_text(encoding="utf-8")
+    src = "".join((ROOT / "propelo" / "desktop" / f).read_text(encoding="utf-8") for f in ("hunt.py", "team.py"))
+    found = set(re.findall(r'\("(GET|POST|PUT|DELETE)", "(/v1/[a-z/]+)"\)', src))
+    assert len(found) >= 14
+    for method, path in found:
+        assert f"`{method} {path}`" in req, f"{method} {path} isn't in docs/desktop/requirements.md"
+    names, words = {b[0]: b[1] for b in team.BOTS}, {"now": "Works now", "part": "Partly works", "next": "Coming", "later": "Later", "change": "Done differently"}
+    for n, f, bot, state, note in team.FEATURES:
+        assert f"| {n} | {f} | {names[bot]} | {words[state]} | {note} |" in plan, f"feature {n} differs between the app and the plan"
+
+
 def test_one_version_everywhere_and_the_page_can_reach_only_the_shell():
     from propelo.desktop import VERSION
     conf = json.loads((ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))
@@ -61,7 +74,7 @@ def test_one_version_everywhere_and_the_page_can_reach_only_the_shell():
     commands = re.search(r"generate_handler!\[([^\]]+)\]", lib).group(1).replace(" ", "").split(",")
     assert sorted(commands) == ["app_info", "hide_quick", "open_main", "rt", "rt_stream", "save_text", "ui_ready"]
     page = (ROOT / "desktop" / "ui" / "index.html").read_text(encoding="utf-8")
-    assert "<script src=\"app.js\"></script>" in page and "onclick=" not in page and "style=" not in page and "http" not in page
+    assert "<script src=\"app.js\"></script>" in page and re.findall(r"<script[^>]*>", page) == [f'<script src="{f}.js">' for f in ("hunt", "team", "app")] and "onclick=" not in page and "style=" not in page and "http" not in page
 
 
 def test_nothing_is_called_verified_without_evidence():
@@ -75,7 +88,7 @@ def test_nothing_is_called_verified_without_evidence():
         if r[-2] == "Verified":
             assert re.search(r"github\.com/.+/actions/runs/\d+|Run by hand .+ \d{4}", r[-1]), f"{r[0]} is Verified without evidence"
             assert r[1] == "Yes" and r[2] == "Yes" and r[6] == "Yes", r[0]
-    for name in ("research.md", "adr-0001-desktop-framework.md", "requirements.md", "install.md", "privacy-security.md", "troubleshooting.md", "release-checklist.md"):
+    for name in ("job-hunt-plan.md", "research.md", "adr-0001-desktop-framework.md", "requirements.md", "install.md", "privacy-security.md", "troubleshooting.md", "release-checklist.md"):
         assert f"({name})" in (DOCS / "README.md").read_text(encoding="utf-8"), name
     for f in DOCS.glob("*.md"):
         assert "—" not in f.read_text(encoding="utf-8"), f"{f.name}: no em dashes"

@@ -56,6 +56,7 @@ def _open(app, **ctx):
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
     page.goto(f"http://127.0.0.1:{app['srv'].server_address[1]}/index.html#token={TOKEN}")
     page.wait_for_selector("#app:not([hidden])")
+    page.click('[data-view="chat"]')                                                # these tests are about the chat; the app opens on Jobs
     return page, errors
 
 
@@ -142,7 +143,9 @@ def test_dark_theme_narrow_window_and_keyboard_only(app):
     page, errors = _open(app, color_scheme="dark", viewport={"width": 420, "height": 700})
     assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(19, 18, 16)"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.keyboard.press("Tab")                                                       # the skip link is first
+    page.reload()
+    page.wait_for_selector("#app:not([hidden])")
+    page.keyboard.press("Tab")                                                       # in a window just opened, the skip link is first
     assert page.evaluate("document.activeElement.className") == "skip"
     page.keyboard.press("Control+,")
     page.wait_for_selector("#providers .prov")

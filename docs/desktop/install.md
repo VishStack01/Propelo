@@ -21,21 +21,23 @@ build to anyone else as a finished product.
 
 ## First run
 
-1. Propelo says "Connect an AI provider to start". Press **Set up a provider**.
-2. Paste an API key for Anthropic, OpenAI, Google Gemini or OpenRouter, or use Ollama if it runs on this
-   computer. Press **Save and check**. Checking a key uses no tokens.
-3. Press **Back to chat** and ask something.
+1. Say what job you want, where you live and where you want to work. Add your resume if you like. Press
+   **Find my jobs**. The first search downloads today's jobs, about 60 MB.
+2. **Approve** or **Skip** each one. Approved jobs move to **Applications**, where **Open application** shows the
+   employer's page. Send it yourself, then press **I applied**.
+3. Open **Team** to ask a bot for something: check your visa, your resume, an offer, or who to ask at a company.
+4. The **Chat** screen is optional. It needs your own AI key, or Ollama running on this computer.
 
 Press **Ctrl+Shift+Space** (Windows) or **Command+Shift+Space** (Mac) anywhere for a quick question. Closing the
 main window quits Propelo completely.
 
 ## Removing it
 
-- **macOS:** quit Propelo, then drag it from Applications to the Bin. Your chats are in
+- **macOS:** quit Propelo, then drag it from Applications to the Bin. Your data is in
   `~/Library/Application Support/org.propelo.desktop`; delete that folder too if you want them gone. Saved keys
   are in Keychain Access under "Propelo Desktop".
-- **Windows:** **Settings → Apps → Installed apps → Propelo → Uninstall**. Your chats are in
+- **Windows:** **Settings → Apps → Installed apps → Propelo → Uninstall**. Your data is in
   `%APPDATA%\org.propelo.desktop`; saved keys are in Credential Manager under "Propelo Desktop".
-- Or, before removing it: **Settings → Privacy and your data → Delete all chats and saved keys**.
+- Or, before removing it: **Settings → Privacy and your data → Delete everything**.
 
 Propelo leaves nothing running after it closes.
