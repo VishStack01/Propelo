@@ -39,3 +39,18 @@ jobs:
         run: |
           pip install build && python -m build --wheel --outdir dist
           python -m zipfile -l dist/*.whl | grep -E "cloud/(static/dashboard.html|static/pricing.html|static/app/manifest.webmanifest|static/app/icons/icon-512.png|migrations/0002_plans.sql|prompts/apply.md)"
+
+  service:
+    name: Cloudflare service
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: service } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: cp .env.example .env
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
