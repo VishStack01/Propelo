@@ -1,14 +1,15 @@
 # Propelo Desktop
 
-"Your personal AI agent. Right on your computer." This folder is the record of what Propelo Desktop is, why it is
+Your whole job hunt, on your own computer. This folder is the record of what Propelo Desktop is, why it is
 built the way it is, what is finished and what is not.
 
-**Status, 2 December 2026: version 0.1.0, the first slice of V1, on the `feature/propelo-desktop` branch.**
-It is a real, installable desktop app that chats with the AI provider you choose. It is not yet an agent: it
-cannot hear you, see your screen, read files or act on your computer, and it says so on its own screens.
+**Status, 24 December 2026: version 0.2.0, step 1 of [the job hunt plan](job-hunt-plan.md).** It finds real jobs
+that fit, keeps track of what you decide, and has ten bots that each do a first task. It does not fill in forms or
+send anything yet, and says so on its own screens. Builds are unsigned test builds.
 
 | Document | What it answers |
 |---|---|
+| [job-hunt-plan.md](job-hunt-plan.md) | What the app is for now, the ten bots, all 56 requested features and the steps |
 | [research.md](research.md) | What agentes.chat, heyclicky, Hermes Agent and Wispr Flow do, and what their users complain about |
 | [adr-0001-desktop-framework.md](adr-0001-desktop-framework.md) | Why Tauri and a Python runtime, and what was measured |
 | [requirements.md](requirements.md) | Every requirement with a stable id, where it lives, how it is tested, and whether it is done |
@@ -28,7 +29,8 @@ cannot hear you, see your screen, read files or act on your computer, and it say
          ├─ listens on 127.0.0.1 only, answers only with this launch's token
          ├─ keeps chats in a SQLite file in the app's data folder
          ├─ keeps API keys in the macOS Keychain / Windows Credential Manager
-         └─ talks to the AI provider you chose, and to nothing else
+         ├─ finds jobs (hunt.py) and runs the ten bots (team.py) on Propelo's own rules
+         └─ talks to the AI provider you chose, GitHub (the public job file) and the postings you ask about
 ```
 
 The page never holds a key, the token or the runtime's address: it asks the shell (`rt`, `rt_stream`) and the
@@ -36,20 +38,14 @@ shell forwards the request. The existing Propelo website, cloud app, database an
 
 ## Release order
 
-| Release | What it adds | State |
-|---|---|---|
-| V1 | Installers for macOS and Windows, AI chat, provider setup, global shortcut | In progress: app, chat, providers and shortcut built and tested; installers built unsigned; signing and auto-update blocked on certificates |
-| V1.1 | Voice input, memory you can inspect, file uploads | Planned |
-| V1.2 | Screen help on request, controlled file access | Planned |
-| V1.3 | Agent manager, skills, task history, approvals | Planned |
-| V1.4 | Browser automation, computer use, scheduled workflows | Planned |
-| V2 | Career Agent on the existing Propelo services, integrations, multiple agents | Planned |
+The steps are in [job-hunt-plan.md](job-hunt-plan.md). They replace the earlier V1.1 to V2 order; those rows stay in
+[requirements.md](requirements.md) so nothing asked for is lost.
 
 ## Working on it
 
 ```bash
 pip install -e ".[dev,browser,desktop]" pyinstaller psutil
-python -m pytest tests/test_desktop_runtime.py tests/test_desktop_ui.py tests/test_desktop_docs.py
+python -m pytest tests/test_desktop_*.py
 
 python desktop/build_runtime.py                  # packages the runtime for the shell
 cd desktop/src-tauri && cargo tauri build        # needs Rust and the Tauri CLI

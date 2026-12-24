@@ -4,6 +4,12 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo Desktop 0.2.0: the job hunt
+- **Jobs, Applications and Activity.** The desktop app opens on one question, finds real jobs that fit, says why each one is there, and keeps track of what you approve, skip and send. No account and no AI key.
+- **Ten bots on one engine**, one for each part of the job hunt, each with a first real task and an honest list of what it can and can't do yet. They can be renamed.
+- **Secure connections on a Mac without Python.** The packaged app now uses macOS's own certificate list. Before, it carried none, so on a Mac without Python every secure address could have been refused.
+- The plan, with all 56 requested features: [docs/desktop/job-hunt-plan.md](docs/desktop/job-hunt-plan.md).
+
 ### Launch
 - **`render.launch.yaml`**: the launch hosting, one always-on service with the worker inside and a paid database (about $14.50 a month), instead of the free setup whose database is deleted after 30 days.
 - The pricing page says paid plans are not on sale while no payment provider is connected.

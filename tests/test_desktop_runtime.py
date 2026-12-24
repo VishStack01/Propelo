@@ -253,9 +253,9 @@ def test_chats_survive_a_restart_and_delete_everything_removes_them_and_the_keys
 
 
 def test_update_check_reads_only_desktop_releases():
-    rels = [{"tag_name": "v2.16.2"}, {"tag_name": "desktop-v0.2.0", "html_url": "https://example.test/r"}, {"tag_name": "desktop-v9.0.0", "prerelease": True}]
+    rels = [{"tag_name": "v2.16.2"}, {"tag_name": "desktop-v99.0.0", "html_url": "https://example.test/r"}, {"tag_name": "desktop-v100.0.0", "prerelease": True}]
     u = runtime.check_update(lambda: rels)
-    assert u["available"] and u["latest"] == "0.2.0" and u["url"] == "https://example.test/r"
+    assert u["available"] and u["latest"] == "99.0.0" and u["url"] == "https://example.test/r"
     assert runtime.check_update(lambda: [{"tag_name": "v2.16.2"}])["available"] is False
     assert "Couldn't check" in runtime.check_update(lambda: (_ for _ in ()).throw(OSError("offline")))["note"]
 

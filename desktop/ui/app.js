@@ -43,7 +43,7 @@ async function stream(path, body, onEvent){
   return {status: 200, body: {}};
 }
 
-const state = {convs: [], conv: null, providers: [], settings: {}, pick: '', busy: null, view: 'chat', q: '', drafts: {}};
+const state = {convs: [], conv: null, providers: [], settings: {}, pick: '', busy: null, view: 'jobs', q: '', drafts: {}};
 
 /* Text from a model is shown as text. Only code fences, inline code, bold and simple lists get markup. */
 function md(src){
@@ -192,7 +192,11 @@ async function renderSettings(){
   let info = {}; if (T) try { info = await T.core.invoke('app_info'); } catch (e){ info = {}; }
   $('#about').textContent = `Propelo Desktop ${state.settings.version || ''}.` + (T ? (info.shortcutOk ? ` Press ${info.shortcut} anywhere to ask a quick question.` : ` The shortcut ${info.shortcut || ''} is taken by another app, so the quick window opens from the tray icon instead.`) : ' Running in a browser for development.');
 }
-function show(){ $('#view-chat').hidden = state.view !== 'chat'; $('#view-settings').hidden = state.view !== 'settings'; }
+function show(){
+  for (const v of ['team', 'jobs', 'apps', 'activity', 'chat', 'settings']) $('#view-' + v).hidden = state.view !== v;
+  document.querySelectorAll('[data-view]').forEach(b => { if (b.dataset.view === state.view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('#chat-side').hidden = state.view !== 'chat'; $('#skip').hash = state.view === 'chat' ? '#composer' : state.view === 'settings' ? '#close-settings' : `#${state.view}-title`;
+}
 function openSettings(){ state.view = 'settings'; show(); renderSettings().then(() => $('#close-settings').focus()); }
 
 function ask(title, text, opts){
@@ -212,7 +216,7 @@ function wireMain(){
   $('#new-chat').onclick = () => { opening++; if (state.conv) swapDraft(''); state.conv = null; state.view = 'chat'; show(); renderChats(); renderThread(); $('#composer').focus(); };
   $('#chats').onclick = e => { const b = e.target.closest('[data-conv]'); if (b) openConv(b.dataset.conv); };
   let st; $('#search').oninput = e => { clearTimeout(st); st = setTimeout(() => { state.q = e.target.value.trim(); loadChats(); }, 180); };
-  $('#open-settings').onclick = openSettings;
+  $('#open-settings').onclick = openSettings; $('[data-settings]').onclick = openSettings;
   $('#close-settings').onclick = async () => { state.view = 'chat'; await loadCore(); show(); renderThread(); $('#composer').focus(); };
   $('#model').onchange = e => { state.pick = e.target.value; };
   const ta = $('#composer'); const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(180, ta.scrollHeight) + 'px'; ta.style.overflowY = ta.scrollHeight > 180 ? 'auto' : 'hidden'; };
@@ -248,13 +252,13 @@ function wireMain(){
   };
   $('#limit-form').onsubmit = async e => { e.preventDefault(); await api('PUT', '/v1/settings', {monthlyTokenLimit: Number($('#limit').value || 0)}); renderSettings(); };
   $('#theme').onchange = async e => { await api('PUT', '/v1/settings', {theme: e.target.value}); await loadCore(); };
-  $('#export-all').onclick = async () => download('propelo-chats.json', JSON.stringify((await api('GET', '/v1/export')).body, null, 2), 'application/json');
-  $('#delete-all').onclick = async () => { if (await ask('Delete everything?', 'Every chat, every setting and every saved API key is removed from this computer. This can\'t be undone.', {ok: 'Delete everything', danger: true})){ await api('DELETE', '/v1/data'); state.conv = null; await loadChats(); renderSettings(); } };
+  $('#export-all').onclick = async () => download('propelo-data.json', JSON.stringify((await api('GET', '/v1/export')).body, null, 2), 'application/json');
+  $('#delete-all').onclick = async () => { if (await ask('Delete everything?', 'Every job, application, chat, setting and saved API key is removed from this computer. This can\'t be undone.', {ok: 'Delete everything', danger: true})){ await api('DELETE', '/v1/data'); state.conv = null; await loadChats(); await Hunt.load(); renderSettings(); } };
   $('#check-update').onclick = async () => { const n = $('#update-note'); n.textContent = 'Checking…'; const u = (await api('GET', '/v1/update')).body; n.textContent = u.note || (u.available ? `Version ${u.latest} is available. Download it from ${u.url}` : 'You have the latest version.'); };
   document.addEventListener('keydown', e => {
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === 'n'){ e.preventDefault(); $('#new-chat').click(); }
-    else if (mod && e.key.toLowerCase() === 'k'){ e.preventDefault(); $('#search').focus(); }
+    else if (mod && e.key.toLowerCase() === 'k'){ e.preventDefault(); state.view = 'chat'; show(); $('#search').focus(); }
     else if (mod && e.key === ','){ e.preventDefault(); openSettings(); }
     else if (e.key === 'Escape' && state.busy && !$('#dialog').open){ stop(); }
   });
@@ -304,10 +308,9 @@ async function boot(){
   clearTimeout(locked); starting.hidden = true;
   if (QUICK){ document.body.classList.add('is-quick'); $('#quick').hidden = false; wireQuick(); }
   else {
-    wireMain(); await loadChats(); renderThread(); $('#app').hidden = false;
+    wireMain(); await loadChats(); renderThread(); await Hunt.start(); Team.wire(); show(); $('#app').hidden = false;
     if (T) T.event.listen('open-conversation', e => { if (e.payload) openConv(e.payload); else $('#new-chat').click(); });
-    if (ready().length) $('#composer').focus();
-    if (state.settings.damagedCopy) notice('Your saved chats couldn\'t be read, so Propelo started with an empty list. The old file was kept: ' + esc(state.settings.damagedCopy), true);
+        if (state.settings.damagedCopy) notice('Your saved chats couldn\'t be read, so Propelo started with an empty list. The old file was kept: ' + esc(state.settings.damagedCopy), true);
   }
   if (T){
     let report = null, readyMs = null;
@@ -322,7 +325,7 @@ async function boot(){
 /* The build check only (the shell passes an address when PROPELO_SMOKE_UPSTREAM is set): one real streamed chat
    through the shell against a stand-in provider, then everything it made is removed again. */
 async function selfCheck(upstream){
-  const out = {text: '', events: 0};
+  const out = {text: '', events: 0, hunt: (await api('GET', '/v1/hunt')).status};
   await api('PUT', '/v1/providers/ollama', {baseUrl: upstream});
   const chk = await api('POST', '/v1/providers/ollama/check'); out.check = chk.status;
   await api('PUT', '/v1/providers/ollama', {model: (chk.body.models || [])[0] || ''});

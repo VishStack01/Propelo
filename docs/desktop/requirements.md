@@ -43,6 +43,26 @@ A change that touches a Done row must update the row, its test and, if the row h
 | DSK-INST-3 | Uninstalling removes the app and, if the user agrees, its data; verified on each system by hand | Installer | | | | Planned |
 | DSK-PERF-4 | The very first start after installing: a working window within 3 s. Not met. Measured on build machines over three runs: 2.3 to 2.7 s on Apple Silicon, 2.9 to 9.2 s on the Intel Mac, 6.6 to 11.3 s on Windows. The system checks a new program once and the runtime waits for that; the window opens at once and says it is starting. The build fails above 30 s (`first_start_within_limit`). To try next: signed builds, a smaller runtime | Shell | | | | Planned |
 
+## Version 0.2: the job hunt (step 1 of [the plan](job-hunt-plan.md))
+
+| Id | Requirement | Screen or part | Runtime API | Control | Test | Status |
+|---|---|---|---|---|---|---|
+| DSK-HUNT-1 | Real jobs that fit, from employers' own career pages, with no account, AI key or permission | Jobs | `GET /v1/hunt`, `PUT /v1/hunt/profile`, `POST /v1/hunt/find`, `GET /v1/hunt/jobs` | | test_jobs_are_found_checked_and_put_in_a_useful_order | Done |
+| DSK-HUNT-2 | A search can be stopped at once, by button or Esc, and then changes nothing | Jobs | `POST /v1/hunt/stop` | | test_stop_ends_the_search_and_changes_nothing | Done |
+| DSK-HUNT-3 | A failed or cut-off download says so and loses nothing | Jobs | | | test_a_broken_or_missing_job_file_is_reported_and_loses_nothing | Done |
+| DSK-HUNT-4 | Approve, skip, put back; every decision survives new searches and restarts | Jobs, Applications | `POST /v1/hunt/move` | | test_finding_again_adds_only_new_jobs_and_keeps_every_decision | Done |
+| DSK-HUNT-5 | "Applied" is only ever what the person said; opening a page is not applying | Applications | `POST /v1/hunt/open` | | test_applied_is_only_ever_what_the_person_said | Done |
+| DSK-HUNT-6 | A resume is read from a PDF or text file; only its text is kept, on this computer | Jobs | `PUT /v1/hunt/resume`, `DELETE /v1/hunt/resume` | | test_resume_is_read_from_pdf_or_text_and_only_its_text_is_kept | Done |
+| DSK-HUNT-7 | Everything Propelo did is listed, with the bot that did it | Activity | `GET /v1/team/activity` | | test_first_run_find_approve_apply_and_the_record_of_it | Done |
+| DSK-HUNT-8 | Only web addresses Propelo itself stored or produced are opened | Runtime | `POST /v1/team/open` | Opened by number or saved job, never by an address from the page | test_links_are_opened_by_number_only_and_only_from_the_last_answer | Done |
+| DSK-HUNT-9 | Text from a posting can't run code in the window | All | | Escaped text, content security policy | test_a_posting_can_never_run_code_in_the_window | Done |
+| DSK-NET-1 | The packaged app makes verified connections on a Mac that has no Python | Runtime | | macOS's own certificate list | test_the_app_uses_the_macs_own_certificates_when_it_carries_none | Done |
+| DSK-TEAM-1 | Ten bots, each doing at least one real task, on one shared engine | Team | `GET /v1/team`, `POST /v1/team/do` | | test_every_bot_works_from_its_own_page | Done |
+| DSK-TEAM-2 | Every requested feature has one owner and an honest state, in the app and in the plan | Team | | | test_all_56_features_have_one_owner_and_an_honest_state | Done |
+| DSK-TEAM-3 | A bot can be renamed, and the new name is used everywhere | Team | `PUT /v1/team/name` | | test_a_bot_can_be_renamed_and_the_activity_uses_the_new_name | Done |
+| DSK-TEAM-4 | Bots draft; they send nothing | Team | | No code that sends | test_networker_drafts_and_sends_nothing | Done |
+| DSK-TEAM-5 | Fill in the application form in the person's own Chrome after approval; they press Submit | Applications | | | | Planned |
+
 Blocked rows wait for: an Apple Developer ID certificate and an app-specific password (macOS signing and
 notarization), a Windows code-signing certificate, and a decision to create the update-signing key (its private
 half must live in the repository's secrets, which is a security setting only the owner may change).
