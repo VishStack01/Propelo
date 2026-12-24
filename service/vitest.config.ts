@@ -12,7 +12,7 @@ export default defineConfig(async () => ({
 					RESEND_API_KEY: "test-mail-key",
 					TURNSTILE_SECRET: "test-turnstile",
 					DODO_API_KEY: "test-dodo",
-					DODO_WEBHOOK_KEY: "whsec_dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtMTIzNA==",
+					DODO_WEBHOOK_KEY: `whsec_${btoa("made up for these tests")}`,
 					DODO_MODE: "test_mode",
 					DODO_PASS_PRO: "pdt_pro",
 					DODO_PASS_ULTRA: "pdt_ultra",

@@ -59,7 +59,11 @@ export const oops = (e: unknown) => say(e instanceof Error ? e.message : String(
 /** Open a screen. The heading takes the focus, so a screen reader and the keyboard both land in the right place. */
 export function go(view: View, more: Partial<State> = {}) {
   set({ view, bot: null, task: null, note: null, command: false, ...(view === "jobs" ? {} : { editing: false }), ...more })
-  requestAnimationFrame(() => { if (!state.command) document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true }) })
+  requestAnimationFrame(() => {
+    // Not when something on the new screen already has it: the message box takes it by itself, and someone may be typing.
+    const at = document.activeElement
+    if (!state.command && !(at && at !== document.body && at.closest("main"))) document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true })
+  })
 }
 
 let timer = 0

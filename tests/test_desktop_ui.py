@@ -218,3 +218,25 @@ def test_a_message_is_never_lost_when_the_service_is_gone(app):
     page.keyboard.press("Enter")
     page.wait_for_selector("#notice >> text=wasn't sent", timeout=20000)
     assert page.input_value("#composer") == "Don't lose this"
+
+
+def test_typing_straight_after_opening_the_chat_is_never_lost(app):
+    """Opening a screen moves the focus to its heading. It must not take it from the box somebody is already typing in."""
+    page, _ = _open(app)
+    page.click("#welcome-setup")
+    page.click("[data-prov=openai] summary")
+    page.fill("#b-openai", app["upstream"])
+    page.fill("#k-openai", "good-key-1234")
+    page.click('[data-save="openai"]')
+    page.wait_for_selector('[data-msg="openai"][data-tone=ok]')
+    page.click("nav:visible button:has-text('Chat')")
+    until(page, "document.activeElement.id === 'composer'")
+    page.locator("button:visible", has_text="Settings").first.click()
+    # The screen changes and the box is used before the next frame is drawn, which is when the heading is given the focus.
+    page.evaluate("""() => { [...document.querySelectorAll('nav button')].find(b => b.textContent.includes('Chat') && b.offsetParent).click();
+      return new Promise(r => queueMicrotask(() => { document.querySelector('#composer')?.focus(); r(); })); }""")
+    page.wait_for_timeout(200)
+    assert page.evaluate("document.activeElement.id") == "composer"
+    page.keyboard.type("Hello")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("[data-msg=user] >> text=Hello")

@@ -249,7 +249,7 @@ describe("passes", () => {
 		type: string,
 		data: Record<string, unknown>,
 		id = "msg_1",
-		key = "dGVzdC1zZWNyZXQtdGVzdC1zZWNyZXQtMTIzNA==",
+		key = btoa("made up for these tests"),
 	): Promise<Response> => {
 		const at = String(Math.floor(Date.now() / 1000));
 		const body = JSON.stringify({
@@ -302,7 +302,7 @@ describe("passes", () => {
 					"payment.succeeded",
 					await paid("pro", "pdt_pro"),
 					"m",
-					"d3Jvbmctd3Jvbmctd3Jvbmctd3Jvbmc=",
+					btoa("a different made up one"),
 				)
 			).status,
 		).toBe(401);
