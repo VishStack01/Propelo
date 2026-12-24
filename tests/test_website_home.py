@@ -139,6 +139,8 @@ def test_from_found_to_applied_plays_by_itself_and_can_be_chosen_and_paused(visi
     page.click("#demo-stop")
     assert page.inner_text("#demo-stop") == "Play"
     left = "document.querySelector('.scene.on .sweep').getAnimations()[0].currentTime"
+    page.wait_for_function("document.querySelector('.scene.on .sweep').getAnimations()[0].playState === 'paused'")
+    page.evaluate("() => document.querySelector('.scene.on .sweep').getAnimations()[0].ready.then(() => true)")   # a pause takes a frame
     held = page.evaluate(left)
     page.wait_for_timeout(400)
     assert page.evaluate(left) == held                                   # and stands still when paused
