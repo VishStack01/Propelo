@@ -3,9 +3,10 @@
 Your whole job hunt, on your own computer. This folder is the record of what Propelo Desktop is, why it is
 built the way it is, what is finished and what is not.
 
-**Status, 24 December 2026: version 0.2.0, step 1 of [the job hunt plan](job-hunt-plan.md).** It finds real jobs
+**Status, 24 December 2026: version 0.3.0, step 1 of [the job hunt plan](job-hunt-plan.md).** It finds real jobs
 that fit, keeps track of what you decide, and has ten bots that each do a first task. It does not fill in forms or
-send anything yet, and says so on its own screens. Builds are unsigned test builds.
+send anything yet, and says so on its own screens. Version 0.3.0 has a rebuilt window: a Today screen, jobs as a list
+with details beside it, a board for applications, a face for each bot, and one search for everything. Builds are unsigned test builds.
 
 | Document | What it answers |
 |---|---|
@@ -24,7 +25,7 @@ send anything yet, and says so on its own screens. Builds are unsigned test buil
 ```
  Propelo.app / Propelo.exe  (desktop/src-tauri, Rust, Tauri 2)
    ├─ windows: main workspace, quick window (global shortcut), tray menu
-   ├─ shows the pages in desktop/ui (plain HTML, CSS and JavaScript, no build step)
+   ├─ shows the pages built from desktop/ui (React, TypeScript, Tailwind; `npm run build` makes desktop/ui/dist)
    └─ starts and owns  propelo-runtime  (propelo/desktop, Python, packaged as a folder inside the app)
          ├─ listens on 127.0.0.1 only, answers only with this launch's token
          ├─ keeps chats in a SQLite file in the app's data folder
@@ -45,6 +46,7 @@ The steps are in [job-hunt-plan.md](job-hunt-plan.md). They replace the earlier 
 
 ```bash
 pip install -e ".[dev,browser,desktop]" pyinstaller psutil
+(cd desktop/ui && npm ci && npm run build)        # the window; needs Node 22
 python -m pytest tests/test_desktop_*.py
 
 python desktop/build_runtime.py                  # packages the runtime for the shell
@@ -53,5 +55,5 @@ python desktop/smoke.py <path to the built app>  # starts it for real and measur
 ```
 
 To look at the window in a browser without building the shell:
-`python -m propelo.desktop --data-dir /tmp/pd --serve-ui desktop/ui --ephemeral-keys --no-stdin-watch`, then open
+`python -m propelo.desktop --data-dir /tmp/pd --serve-ui desktop/ui/dist --ephemeral-keys --no-stdin-watch`, then open
 the address it prints with `#token=<the token it prints>`.

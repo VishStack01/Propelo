@@ -27,6 +27,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build the desktop app's window
+        working-directory: desktop/ui
+        run: npm ci && npm run build
       - run: pip install -e ".[browser,cloud,dev]"
       - run: python -m playwright install --with-deps chromium
       - run: python -m pytest -q

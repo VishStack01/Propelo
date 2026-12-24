@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+from desktop_window import built
+
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs" / "desktop"
 
@@ -73,8 +75,19 @@ def test_one_version_everywhere_and_the_page_can_reach_only_the_shell():
     lib = (ROOT / "desktop" / "src-tauri" / "src" / "lib.rs").read_text(encoding="utf-8")
     commands = re.search(r"generate_handler!\[([^\]]+)\]", lib).group(1).replace(" ", "").split(",")
     assert sorted(commands) == ["app_info", "hide_quick", "open_main", "rt", "rt_stream", "save_text", "ui_ready"]
-    page = (ROOT / "desktop" / "ui" / "index.html").read_text(encoding="utf-8")
-    assert "<script src=\"app.js\"></script>" in page and re.findall(r"<script[^>]*>", page) == [f'<script src="{f}.js">' for f in ("hunt", "team", "app")] and "onclick=" not in page and "style=" not in page and "http" not in page
+    dist = Path(built())
+    page = (dist / "index.html").read_text(encoding="utf-8")
+    assert re.findall(r"<script[^>]*src=\"([^\"]+)\"[^>]*></script>", page) and len(re.findall(r"<script", page)) == 1
+    assert all((dist / f).is_file() for f in re.findall(r'(?:src|href)="\./([^"]+)"', page))
+    assert "onclick=" not in page and "style=" not in page and "http" not in page
+    # Nothing in the window is fetched from anywhere else: every address in it is a name (an SVG namespace), text, or a link React prints with an error.
+    css = "".join(p.read_text(encoding="utf-8") for p in dist.glob("*.css"))
+    assert not re.search(r"url\([\"']?(?:https?:|//)|@import", css)
+    js = "".join(p.read_text(encoding="utf-8") for p in dist.glob("*.js"))
+    hosts = set(re.findall(r"https?://([a-z0-9.-]+)", js))
+    assert hosts <= {"www.w3.org", "react.dev", "radix-ui.com", "gsap.com", "greensock.com", "127.0.0.1"}, hosts
+    from propelo.desktop.runtime import DEV_CSP
+    assert DEV_CSP == csp.replace("connect-src ipc: http://ipc.localhost", "connect-src 'self'")       # the tests refuse what the app refuses
 
 
 def test_nothing_is_called_verified_without_evidence():

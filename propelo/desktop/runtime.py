@@ -35,6 +35,8 @@ MAX_BODY = 2_000_000          # bytes in one request
 MAX_FILE_BODY = 7_200_000     # a 5 MB resume, as text inside a request
 MAX_DRAIN = 32_000_000         # how much of a refused request is read and thrown away before answering
 MAX_HISTORY = 400_000         # characters of earlier messages sent with a new one
+# The same policy as the shell's window (tauri.conf.json), so the tests see what a user's window would refuse.
+DEV_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
 RELEASES = "https://api.github.com/repos/VishStack01/Propelo/releases"
 SYSTEM = ("You are Propelo, an AI assistant running in a desktop app on the user's computer. Today is {today}. "
           "In this version you can only chat: you cannot see the screen, open files, browse or take actions, so never say you did. "
@@ -51,7 +53,7 @@ class Runtime:
         self.ui_files: dict[str, tuple[bytes, str]] = {}
         if ui_dir:
             types = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-                     ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json"}
+                     ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".ico": "image/x-icon", ".json": "application/json"}
             for f in sorted(Path(ui_dir).iterdir()):
                 if f.is_file() and f.suffix in types:
                     self.ui_files[f.name] = (f.read_bytes(), types[f.suffix])
@@ -211,6 +213,7 @@ def make_handler(rt: Runtime):
             self.send_response(200)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Security-Policy", DEV_CSP)
             self.end_headers()
             self.wfile.write(data)
 

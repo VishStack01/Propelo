@@ -148,3 +148,19 @@ def test_a_bot_does_only_its_own_tasks(crew):
     for bot, task in (("scout", "visa"), ("nobody", "visa"), ("coach", "claims"), ("scout", "go:jobs"), ("gatekeeper", "clock")):
         with pytest.raises(ValueError, match="can't do that"):
             crew.do(bot, task, {})
+
+
+def test_today_lists_what_is_waiting_and_is_empty_when_nothing_is(crew):
+    who = lambda: [i["id"].split(":")[0] + ":" + i["id"].split(":")[1] for i in crew.today()["items"]]  # noqa: E731
+    assert who() == ["scout:found", "tailor:apply", "gatekeeper:tell"]
+    crew.hunt.open("a-analyst")
+    first = crew.today()["items"][0]
+    assert first["title"] == "Did you apply to Northwind?" and first["acts"][0]["arg"] == {"id": "a-analyst", "to": "applied"}
+    crew.hunt.move("a-analyst", "applied")
+    for i in ("b-analyst", "f-scam"):
+        crew.hunt.move(i, "skipped")
+    crew.do("gatekeeper", "visa", {"status": "uk-graduate", "permitEnd": (date.today() + timedelta(days=400)).isoformat()})
+    t2 = crew.today()
+    assert t2["items"] == [] and t2["visa"]["days"] == 400
+    crew.do("gatekeeper", "visa", {"status": "uk-graduate", "permitEnd": (date.today() + timedelta(days=5)).isoformat()})
+    assert crew.today()["items"][0]["bot"] == "gatekeeper"                    # a visa about to end comes before everything

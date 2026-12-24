@@ -183,6 +183,30 @@ when it recovers.
 **Responsive.** The app changes layout at 900 px (sidebar becomes the dock) and tightens at 640 px and 520 px;
 the website at 1080, 800 and 600 px. No page scrolls sideways at 390 px.
 
+## The desktop app's window
+
+The app (`desktop/ui`) uses the same palette, voice and people as the site, arranged for work rather than for reading.
+
+- **The world.** A lavender notice board with one sheet of cream paper on it. The open section's tab is the same paper,
+  so the menu and the page read as one piece. In the dark theme the board is a deep violet and the paper is near black.
+- **Drawn, not decorated.** Buttons, fields, icons and menus have hand-drawn ink lines (Looseleaf). There is no glass,
+  no gradient, no paper texture and no tilt on anything a person works with.
+- **Type.** Figtree for everything a person reads, types or presses. Kevin Sans, the drawn letter, only for page titles,
+  section titles and the stamp.
+- **One pink button on a screen.** It is the next thing to do. Everything else is an ink outline.
+- **The highlighter.** Yellow means two things only: the row you are on, and the exact words that decided something. A job's
+  marked words are quoted from its posting or from the official sponsor register, never written by Propelo.
+- **The stamp.** Approving stamps the sheet, then the sheet leaves. 0.5 seconds, once; with reduced motion there is none.
+  While it leaves, a second press does nothing, because the next job has not been seen yet.
+- **The ten bots** are Open Peeps people, one each, always the same. They sit beside their name on Today, Team, Activity
+  and empty screens. They never stand in for a real person or a customer.
+- **Keys.** J and K move through jobs, A approves, S skips, Esc stops what is running, Cmd or Ctrl with K finds anything.
+- **Not used, on purpose:** WebGL scenes, shader backgrounds, ASCII art and pixel effects. They slow an app that stays open
+  all day and say nothing about a job. They can be considered for the website.
+
+Kept true by: the same content policy in the tests as in the app, an accessibility scan of every screen in both themes
+(`test_no_screen_fails_the_accessibility_scan`), and a check that nothing in the window is fetched from another site.
+
 ## How this is kept true, and what is not done
 
 - `tests/test_foundation_docs.py` opens the website, the app, the sign-in page, pricing and the legal page in a

@@ -57,10 +57,18 @@ A change that touches a Done row must update the row, its test and, if the row h
 | DSK-HUNT-8 | Only web addresses Propelo itself stored or produced are opened | Runtime | `POST /v1/team/open` | Opened by number or saved job, never by an address from the page | test_links_are_opened_by_number_only_and_only_from_the_last_answer | Done |
 | DSK-HUNT-9 | Text from a posting can't run code in the window | All | | Escaped text, content security policy | test_a_posting_can_never_run_code_in_the_window | Done |
 | DSK-NET-1 | The packaged app makes verified connections on a Mac that has no Python | Runtime | | macOS's own certificate list | test_the_app_uses_the_macs_own_certificates_when_it_carries_none | Done |
-| DSK-TEAM-1 | Ten bots, each doing at least one real task, on one shared engine | Team | `GET /v1/team`, `POST /v1/team/do` | | test_every_bot_works_from_its_own_page | Done |
+| DSK-TEAM-1 | Ten bots, each doing at least one real task, on one shared engine | Team | `GET /v1/team`, `GET /v1/team/today`, `POST /v1/team/do` | | test_every_bot_works_from_its_own_page | Done |
 | DSK-TEAM-2 | Every requested feature has one owner and an honest state, in the app and in the plan | Team | | | test_all_56_features_have_one_owner_and_an_honest_state | Done |
 | DSK-TEAM-3 | A bot can be renamed, and the new name is used everywhere | Team | `PUT /v1/team/name` | | test_a_bot_can_be_renamed_and_the_activity_uses_the_new_name | Done |
 | DSK-TEAM-4 | Bots draft; they send nothing | Team | | No code that sends | test_networker_drafts_and_sends_nothing | Done |
+| DSK-WIN-1 | Today lists what needs the person now, most urgent first, and is empty when nothing does | Today | `GET /v1/team/today` | | test_today_lists_what_is_waiting_and_is_empty_when_nothing_is | Done |
+| DSK-WIN-2 | Jobs can be worked from the keyboard, and a double press never decides a job that hasn't been shown | Jobs | | | test_stop_failure_and_empty_say_what_happened | Done |
+| DSK-WIN-3 | Applications move by dragging or from a menu without a mouse; a move that makes no sense is refused | Applications | | | test_the_board_moves_by_dragging_and_by_menu_and_refuses_what_makes_no_sense | Done |
+| DSK-WIN-4 | Every screen, task and job can be found from one search | All | | | test_find_anything_opens_a_task_a_job_and_a_screen | Done |
+| DSK-WIN-5 | No screen fails the WCAG 2.2 A and AA rules a scanner can check, in light and dark | All | | | test_no_screen_fails_the_accessibility_scan | Done |
+| DSK-WIN-6 | The window fetches nothing from any other site | All | | Content security policy | test_one_version_everywhere_and_the_page_can_reach_only_the_shell | Done |
+| DSK-WIN-7 | The window works with a real screen reader (VoiceOver, Narrator) | All | | | | Planned |
+| DSK-WIN-8 | The click-through check of the installed Windows app (`desktop/audit/drive_ui.py`) follows the rebuilt window; it still looks for the old one | Workflow | | | | Planned |
 | DSK-TEAM-5 | Fill in the application form in the person's own Chrome after approval; they press Submit | Applications | | | | Planned |
 
 Blocked rows wait for: an Apple Developer ID certificate and an app-specific password (macOS signing and
