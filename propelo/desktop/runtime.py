@@ -41,7 +41,7 @@ RELEASES = "https://api.github.com/repos/VishStack01/Propelo/releases"
 SYSTEM = ("You are Propelo, an AI assistant running in a desktop app on the user's computer. Today is {today}. "
           "In this version you can only chat: you cannot see the screen, open files, browse or take actions, so never say you did. "
           "Be direct and accurate, and say when you don't know.")
-SETTINGS = {"defaultProvider": "", "theme": "system", "monthlyTokenLimit": 0, "maxOutputTokens": 4096}
+SETTINGS = {"defaultProvider": "", "theme": "system", "wake": True, "monthlyTokenLimit": 0, "maxOutputTokens": 4096}
 
 
 class Runtime:
@@ -303,6 +303,8 @@ def make_handler(rt: Runtime):
                     s.put("defaultProvider", b["defaultProvider"])
                 if b.get("theme") in ("system", "light", "dark"):
                     s.put("theme", b["theme"])
+                if isinstance(b.get("wake"), bool):
+                    s.put("wake", b["wake"])
                 for k, top in (("monthlyTokenLimit", 10_000_000_000), ("maxOutputTokens", 64_000)):
                     if k in b:
                         s.put(k, max(0, min(top, int(b[k] or 0))))

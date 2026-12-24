@@ -88,7 +88,7 @@ function BotPage({ bot, team }: { bot: Bot; team: TeamInfo }) {
       <div className="min-h-0 flex-1 overflow-y-auto pb-10">
         <Head title={bot.name} sub={bot.does} face={<Face bot={bot.id} full className="h-[112px] w-[100px]" />}><Button variant="ghost" size="sm" data-rename onClick={rename}>Rename</Button></Head>
         <div className="flex max-w-[760px] flex-col gap-6 px-7 max-[720px]:px-4">
-          <div className="flex flex-wrap gap-2">{bot.tasks.map((k, i) => <Button key={k.id} data-task={k.id} aria-pressed={task?.id === k.id || undefined} variant={!task && !i ? "default" : "outline"} className={task?.id === k.id && bot.tasks.length > 1 ? "underline decoration-2 underline-offset-4" : undefined} disabled={busy} onClick={() => choose(k.id)}>{k.label}</Button>)}</div>
+          <div className="flex flex-wrap gap-2">{bot.tasks.map((k, i) => <Button key={k.id} data-task={k.id} aria-pressed={task?.id === k.id || undefined} variant={task && task.id !== k.id ? "outline" : "bot"} disabled={busy} onClick={() => choose(k.id)}>{k.label}</Button>)}</div>
           {needsJob ? <Problem action={<Button size="sm" variant="outline" data-see-jobs onClick={() => go("jobs")}>See jobs</Button>}>Approve a job first, then {bot.name} can work on it.</Problem>
             : task?.fields.length ? <TaskForm key={task.id} fields={task.fields} team={team} busy={busy} onStart={g => void start(task.id, g)} /> : null}
           <div ref={answer} aria-live="polite" data-slot="answer" className="empty:hidden">

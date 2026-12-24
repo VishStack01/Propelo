@@ -2,7 +2,6 @@ import * as React from "react"
 import gsap from "gsap"
 import { Button } from "@/components/ui/button"
 import { Icon } from "@/components/ui/icon"
-import { Kbd } from "@/components/ui/kbd"
 import { Stamp } from "@/components/ui/stamp"
 import { Head, Nothing, Problem, Said } from "@/app/bits"
 import { Face } from "@/app/crew"
@@ -25,7 +24,7 @@ export function JobsView() {
   return (
     <>
       <Head title="Jobs" sub={<>{p.roles.join(", ")} in {where}{p.needsVisa ? ", with visa sponsorship" : ""}{run?.jobsAt && !on ? `. Jobs as of ${clock(run.jobsAt)}` : ""}</>}>
-        {on ? <Button variant="destructive" onClick={stopFind}>Stop</Button> : <><Button variant="ghost" onClick={() => set({ editing: true })}>Change search</Button><Button variant={jobs.length ? "outline" : "default"} onClick={() => void find()}><Icon name="search" />Find new jobs</Button></>}
+        {on ? <Button variant="destructive" onClick={stopFind}>Stop</Button> : <><Button variant="ghost" onClick={() => set({ editing: true })}>Change search</Button><Button variant={jobs.length ? "bot" : "default"} onClick={() => void find()}><Icon name="search" />Find new jobs</Button></>}
       </Head>
       {on ? <div role="status" className="mx-7 mb-3 flex items-center gap-3 rounded-[12px] bg-selected px-4 py-2.5 max-[720px]:mx-4"><Face bot="scout" className="size-9" /><span className="tabular-nums">{run?.text}</span></div> : null}
       {!on && run?.state === "failed" ? <div className="mx-7 mb-3 max-[720px]:mx-4"><Problem action={<Button size="sm" variant="outline" onClick={() => void find()}>Try again</Button>}>{run.text}</Problem></div> : null}
@@ -86,8 +85,8 @@ function Desk({ jobs }: { jobs: Job[] }) {
       <article ref={sheet} aria-label={`${job.title} at ${job.company}`} className={cn("relative min-h-0 overflow-y-auto", !open && "max-[860px]:hidden")}>
         <div className="sticky top-0 z-10 flex items-center gap-2 bg-paper px-6 pt-4 pb-3 max-[720px]:px-4">
           <Button variant="ghost" size="sm" className="hidden max-[860px]:inline-flex" onClick={() => setOpen(false)}>All jobs</Button>
-          <Button data-decide="approved" disabled={leaving} onClick={() => void decide("approved")}>Approve <Kbd aria-hidden>A</Kbd></Button>
-          <Button data-decide="skipped" variant="outline" disabled={leaving} onClick={() => void decide("skipped")}>Skip <Kbd aria-hidden>S</Kbd></Button>
+          <Button data-decide="approved" disabled={leaving} onClick={() => void decide("approved")}>Approve <kbd aria-hidden className="rounded-[6px] bg-white/45 px-1.5 py-0.5 font-sans text-[12px] font-semibold">A</kbd></Button>
+          <Button data-decide="skipped" variant="outline" disabled={leaving} onClick={() => void decide("skipped")}>Skip <kbd aria-hidden className="rounded-[6px] bg-[rgb(120_105_80/.18)] px-1.5 py-0.5 font-sans text-[12px] font-semibold">S</kbd></Button>
           <span className="ml-auto text-[13.5px] text-quiet tabular-nums">{at + 1} of {jobs.length}</span>
         </div>
         <JobSheet job={job} />

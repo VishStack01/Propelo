@@ -4,10 +4,10 @@ name: desktop
 # and keeps the installers and the measurements. Nothing here publishes a release.
 on:
   pull_request:
-    paths: ["desktop/**", "propelo/desktop/**", "propelo/*.py", "propelo/data/**", "tests/test_desktop_*.py", ".github/workflows/desktop.yml"]
+    paths: ["desktop/**", "service/public/gel.css", "propelo/desktop/**", "propelo/*.py", "propelo/data/**", "tests/test_desktop_*.py", ".github/workflows/desktop.yml"]
   push:
     branches: [main]
-    paths: ["desktop/**", "propelo/desktop/**", "propelo/*.py", "propelo/data/**", ".github/workflows/desktop.yml"]
+    paths: ["desktop/**", "service/public/gel.css", "propelo/desktop/**", "propelo/*.py", "propelo/data/**", ".github/workflows/desktop.yml"]
   workflow_dispatch:
 
 permissions:
@@ -60,6 +60,9 @@ jobs:
           env -u SSL_CERT_FILE -u SSL_CERT_DIR "$RT" --check-network | tee network.json
           if [ "$RUNNER_OS" = "macOS" ]; then grep -q '"certificates": "/etc/ssl/cert.pem"' network.json; fi
           python desktop/audit/probe_hunt.py "$RT"
+      - name: Tests of the shell itself
+        working-directory: desktop/src-tauri
+        run: cargo test --lib
       - name: Build the app and its installer
         working-directory: desktop/src-tauri
         shell: bash

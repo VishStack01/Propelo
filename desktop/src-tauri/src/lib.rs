@@ -17,8 +17,10 @@ use serde_json::{json, Value};
 use tauri::ipc::Channel;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, RunEvent, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+
+mod wake;
 
 const SHORTCUT: &str = "CmdOrCtrl+Shift+Space";
 
@@ -261,6 +263,7 @@ fn app_info(app: AppHandle, state: State<'_, Rt>) -> Value {
         "version": app.package_info().version.to_string(),
         "shortcut": if cfg!(target_os = "macos") { "Command+Shift+Space" } else { "Ctrl+Shift+Space" },
         "shortcutOk": *state.shortcut_ok.lock().unwrap(),
+        "wake": if !wake::supported() { Value::Null } else if cfg!(target_os = "macos") { json!("Command") } else { json!("Ctrl") },
         "platform": std::env::consts::OS,
         "elapsedMs": state.started.elapsed().as_millis() as u64,
         "runtime": runtime_state(&state),
@@ -271,13 +274,16 @@ fn app_info(app: AppHandle, state: State<'_, Rt>) -> Value {
 }
 
 #[tauri::command]
-fn open_main(app: AppHandle, conversation: Option<String>) {
+fn open_main(app: AppHandle, conversation: Option<String>, place: Option<Value>) {
     if let Some(q) = app.get_webview_window("quick") {
         let _ = q.hide();
     }
     show_main(&app);
     if let Some(id) = conversation {
         let _ = app.emit_to("main", "open-conversation", id);
+    }
+    if let Some(place) = place {
+        let _ = app.emit_to("main", "open-place", place);
     }
 }
 
@@ -286,6 +292,21 @@ fn hide_quick(app: AppHandle) {
     if let Some(q) = app.get_webview_window("quick") {
         let _ = q.hide();
     }
+}
+
+/// The helper is as tall as what it is saying, so it never covers more of the screen than it needs.
+#[tauri::command]
+fn fit_quick(app: AppHandle, height: f64) {
+    if let Some(q) = app.get_webview_window("quick") {
+        let _ = q.set_size(LogicalSize::new(QUICK.0, height.clamp(120.0, QUICK.1)));
+        keep_on_screen(&q);
+    }
+}
+
+/// Whether tapping Command (Ctrl on Windows) wakes Propelo. The page says so at the start and when it is changed.
+#[tauri::command]
+fn set_wake(on: bool) {
+    wake::ON.store(on, Ordering::Relaxed);
 }
 
 /// Exports go to the Downloads folder, under a name that can't leave it and never overwrites a file.
@@ -314,6 +335,9 @@ fn save_text(app: AppHandle, name: String, text: String) -> Result<String, Strin
 #[tauri::command]
 fn ui_ready(state: State<'_, Rt>, quick: bool, report: Option<Value>, ready_ms: Option<u64>) {
     if quick {
+        if let Ok(path) = std::env::var("PROPELO_SMOKE_FILE") {
+            let _ = std::fs::write(format!("{path}.helper"), "1");
+        }
         return;
     }
     if let Ok(path) = std::env::var("PROPELO_SMOKE_FILE") {
@@ -341,12 +365,50 @@ fn show_main(app: &AppHandle) {
     }
 }
 
+/// The helper's width, and the tallest it gets.
+const QUICK: (f64, f64) = (440.0, 560.0);
+
+/// Beside the pointer, the way a person leaning over would look at the same thing. Worked out from the pointer and not
+/// from where the window says it is: a window that hasn't been shown yet doesn't know.
+fn beside_pointer(app: &AppHandle, q: &WebviewWindow) {
+    match app.cursor_position() {
+        Ok(at) => put(q, at.x as i32 + 16, at.y as i32 + 16),
+        Err(_) => {
+            let _ = q.center();
+        }
+    }
+}
+
+fn keep_on_screen(q: &WebviewWindow) {
+    if let (true, Ok(at)) = (q.is_visible().unwrap_or(false), q.outer_position()) {
+        put(q, at.x, at.y);
+    }
+}
+
+/// Puts the helper there, or as near as fits on that screen.
+fn put(q: &WebviewWindow, x: i32, y: i32) {
+    let screens = q.available_monitors().unwrap_or_default();
+    let on = screens.iter().find(|m| {
+        let (p, s) = (m.position(), m.size());
+        x >= p.x && x < p.x + s.width as i32 && y >= p.y && y < p.y + s.height as i32
+    });
+    let (mut x, mut y) = (x, y);
+    if let Some(m) = on.or(screens.first()) {
+        let (area, scale) = (m.work_area(), m.scale_factor());
+        let tall = q.outer_size().map(|s| s.height as i32).unwrap_or(0).max((260.0 * scale) as i32);
+        let (left, top) = (area.position.x, area.position.y);
+        x = x.min(left + area.size.width as i32 - (QUICK.0 * scale) as i32 - 8).max(left + 8);
+        y = y.min(top + area.size.height as i32 - tall - 8).max(top + 8);
+    }
+    let _ = q.set_position(PhysicalPosition::new(x, y));
+}
+
 fn toggle_quick(app: &AppHandle) {
     if let Some(q) = app.get_webview_window("quick") {
         if q.is_visible().unwrap_or(false) {
             let _ = q.hide();
         } else {
-            let _ = q.center();
+            beside_pointer(app, &q);
             let _ = q.show();
             let _ = q.set_focus();
             let _ = q.emit("quick-shown", ());
@@ -354,9 +416,12 @@ fn toggle_quick(app: &AppHandle) {
         return;
     }
     let built = WebviewWindowBuilder::new(app, "quick", WebviewUrl::App("index.html?quick=1".into()))
-        .title("Ask Propelo").inner_size(640.0, 340.0).resizable(false).decorations(false)
-        .always_on_top(true).skip_taskbar(true).center().build();
+        .title("Ask Propelo").inner_size(QUICK.0, 300.0).resizable(false).decorations(false).transparent(true).shadow(false)
+        .always_on_top(true).skip_taskbar(true).visible_on_all_workspaces(true).visible(false).build();
     if let Ok(q) = built {
+        beside_pointer(app, &q);
+        let _ = q.show();
+        beside_pointer(app, &q); // some systems choose a place of their own the first time a window is shown
         let _ = q.set_focus();
     }
 }
@@ -387,7 +452,7 @@ pub fn run() {
                 .build(),
         )
         .manage(state)
-        .invoke_handler(tauri::generate_handler![rt, rt_stream, app_info, open_main, hide_quick, save_text, ui_ready])
+        .invoke_handler(tauri::generate_handler![rt, rt_stream, app_info, open_main, hide_quick, fit_quick, set_wake, save_text, ui_ready])
         .setup(|app| {
             let handle = app.handle().clone();
             if let Err(e) = start_runtime(&handle) {
@@ -396,6 +461,15 @@ pub fn run() {
             // Another app may already own the shortcut. That is reported in Settings, not treated as a failure.
             let ok = app.global_shortcut().register(SHORTCUT).is_ok();
             *app.state::<Rt>().shortcut_ok.lock().unwrap() = ok;
+
+            let woken = handle.clone();
+            wake::start(move || {
+                if let Ok(path) = std::env::var("PROPELO_SMOKE_FILE") {
+                    let _ = std::fs::write(format!("{path}.woke"), "1"); // the build check tapped the key for real
+                }
+                let app = woken.clone();
+                let _ = woken.run_on_main_thread(move || toggle_quick(&app));
+            });
 
             let open = MenuItem::with_id(app, "open", "Open Propelo", true, None::<&str>)?;
             let quick = MenuItem::with_id(app, "quick", "Quick question", true, None::<&str>)?;
@@ -414,18 +488,25 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // Closing the main window quits Propelo and its runtime. Nothing keeps running out of sight.
+            // While Command wakes Propelo, closing the main window only puts it away: the icon stays in the menu bar or
+            // the notification area, and Quit is there. With that turned off, closing quits everything.
             if window.label() == "main" {
-                if let WindowEvent::CloseRequested { .. } = event {
-                    window.app_handle().exit(0);
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    if wake::supported() && wake::ON.load(Ordering::Relaxed) {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    } else {
+                        window.app_handle().exit(0);
+                    }
                 }
             }
         })
         .build(tauri::generate_context!())
         .expect("Propelo could not start");
-    app.run(|app, event| {
-        if let RunEvent::Exit = event {
-            stop_runtime(app);
-        }
+    app.run(|app, event| match event {
+        RunEvent::Exit => stop_runtime(app),
+        #[cfg(target_os = "macos")]
+        RunEvent::Reopen { .. } => show_main(app), // its icon in the Dock was clicked
+        _ => {}
     });
 }

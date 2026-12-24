@@ -1,5 +1,6 @@
 import * as React from "react"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
@@ -35,6 +36,10 @@ export function SettingsView() {
         <Part id="s-look" title="Appearance">
           <Field className="max-w-[260px]"><FieldLabel htmlFor="theme">Theme</FieldLabel><NativeSelect id="theme" value={settings.theme || "system"} onChange={e => void change({ theme: e.target.value })}><NativeSelectOption value="system">Match this computer</NativeSelectOption><NativeSelectOption value="light">Light</NativeSelectOption><NativeSelectOption value="dark">Dark</NativeSelectOption></NativeSelect></Field>
         </Part>
+        {info?.wake || !shell ? <Part id="s-wake" title="Waking Propelo">
+          <Field orientation="horizontal" className="items-start gap-3"><Checkbox id="wake" checked={settings.wake !== false} onCheckedChange={v => void change({ wake: v === true })} className="mt-0.5" />
+            <div><FieldLabel htmlFor="wake">Tap {info?.wake || "Command"} by itself to wake Propelo</FieldLabel><FieldDescription>It appears beside your pointer, in any app. Shortcuts like {info?.wake || "Command"} with C work as before. Propelo checks only whether that one key was pressed alone; it never sees what you type, so it needs no permission for this. While this is on, closing the window keeps Propelo ready by the clock; choose Quit there to stop it.</FieldDescription></div></Field>
+        </Part> : null}
         <Part id="s-prov" title="AI for chat">
           <p className="text-pretty">Finding jobs, checking visas and every bot's tasks work without this. Chat uses your own account with the provider you choose, and the provider bills you directly. Keys are saved in this computer's credential store{settings.keysPersist === false ? " (this computer has none Propelo can use, so keys last only until you close the app)" : ""}.</p>
           <div id="providers" className="flex flex-col">{providers.map(p => <Provider key={p.id} p={p} main={settings.defaultProvider === p.id} />)}</div>

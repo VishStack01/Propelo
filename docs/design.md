@@ -189,11 +189,15 @@ The app (`desktop/ui`) uses the same palette, voice and people as the site, arra
 
 - **The world.** A lavender notice board with one sheet of cream paper on it. The open section's tab is the same paper,
   so the menu and the page read as one piece. In the dark theme the board is a deep violet and the paper is near black.
-- **Drawn, not decorated.** Buttons, fields, icons and menus have hand-drawn ink lines (Looseleaf). There is no glass,
-  no gradient, no paper texture and no tilt on anything a person works with.
+- **Glossy pills.** Every button is a pill with the light caught along its top, defined once in `service/public/gel.css`
+  for the app and the website. Pink is the one main thing on a screen, lavender is something a bot can do for you, paper
+  is everything else, red deletes. The gloss is only on buttons, so what can be pressed is never in doubt.
+- **Fields, icons and menus** have hand-drawn ink lines (Looseleaf). No paper texture, no tilt.
 - **Type.** Figtree for everything a person reads, types or presses. Kevin Sans, the drawn letter, only for page titles,
   section titles and the stamp.
-- **One pink button on a screen.** It is the next thing to do. Everything else is an ink outline.
+- **One pink button on a screen.** It is the next thing to do.
+- **The helper.** A tap on Command brings one bot beside the pointer: its face, one line to type in, and lavender pills for
+  what it can do. It is one card, as tall as what it says, and changes face to the bot that does the work.
 - **The highlighter.** Yellow means two things only: the row you are on, and the exact words that decided something. A job's
   marked words are quoted from its posting or from the official sponsor register, never written by Propelo.
 - **The stamp.** Approving stamps the sheet, then the sheet leaves. 0.5 seconds, once; with reduced motion there is none.
@@ -201,7 +205,7 @@ The app (`desktop/ui`) uses the same palette, voice and people as the site, arra
 - **The ten bots** are Open Peeps people, one each, always the same. They sit beside their name on Today, Team, Activity
   and empty screens. They never stand in for a real person or a customer.
 - **Keys.** J and K move through jobs, A approves, S skips, Esc stops what is running, Cmd or Ctrl with K finds anything.
-- **Not used, on purpose:** WebGL scenes, shader backgrounds, ASCII art and pixel effects. They slow an app that stays open
+- **Not used in the app, on purpose:** WebGL scenes, shader backgrounds, ASCII art and pixel effects. They slow an app that stays open
   all day and say nothing about a job. They can be considered for the website.
 
 Kept true by: the same content policy in the tests as in the app, an accessibility scan of every screen in both themes

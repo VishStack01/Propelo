@@ -25,7 +25,7 @@ export function TodayView() {
                   <div className="text-[16.5px] leading-snug font-semibold">{i.title}</div>
                   <div className="text-[14.5px] text-quiet">{i.text}</div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 max-[720px]:pl-17">{i.acts.map(a => <Button key={a.label} variant={a.main && !n ? "default" : "outline"} onClick={() => void act(a)}>{a.label}</Button>)}</div>
+                <div className="flex flex-wrap items-center gap-2 max-[720px]:pl-17">{i.acts.map(a => <Button key={a.label} variant={!a.main ? "outline" : n ? "bot" : "default"} onClick={() => void act(a)}>{a.label}</Button>)}</div>
               </li>
             ))}
           </ul>

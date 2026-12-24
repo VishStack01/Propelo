@@ -106,6 +106,49 @@ def runtimes() -> list[int]:
     return out
 
 
+def press(*steps) -> bool | None:
+    """Press real keys through the system, as a keyboard would: (key, down). None when this machine doesn't allow it."""
+    if sys.platform == "darwin":
+        import ctypes
+        cg = ctypes.CDLL("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+        cg.CGPreflightPostEventAccess.restype = ctypes.c_bool
+        if not cg.CGPreflightPostEventAccess():
+            return None
+        cg.CGEventCreateKeyboardEvent.restype = ctypes.c_void_p
+        cg.CGEventCreateKeyboardEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint16, ctypes.c_bool]
+        cg.CGEventSetFlags.argtypes = [ctypes.c_void_p, ctypes.c_uint64]
+        cg.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
+        codes, held = {"wake": 55, "c": 8}, False
+        for key, down in steps:
+            held = down if key == "wake" else held
+            e = cg.CGEventCreateKeyboardEvent(None, codes[key], down)
+            cg.CGEventSetFlags(e, 0x100000 if held else 0)
+            cg.CGEventPost(0, e)
+            time.sleep(0.08)
+        return True
+    if sys.platform == "win32":
+        import ctypes
+        for key, down in steps:
+            ctypes.windll.user32.keybd_event({"wake": 0x11, "c": 0x43}[key], 0, 0 if down else 2, 0)
+            time.sleep(0.08)
+        return True
+    return None
+
+
+def wake_check(marker: Path) -> dict:
+    """The wake key with C is a shortcut and must do nothing. The wake key alone must open the helper, drawn."""
+    woke, drawn = Path(str(marker) + ".woke"), Path(str(marker) + ".helper")
+    if press(("wake", True), ("c", True), ("c", False), ("wake", False)) is None:
+        return {"wakeKey": "not tested: this machine doesn't let a program press keys"}
+    time.sleep(1.0)
+    quiet = not woke.exists()
+    press(("wake", True), ("wake", False))
+    t = time.time()
+    while time.time() - t < 15 and not drawn.exists():
+        time.sleep(0.1)
+    return {"wakeKey": {"a_shortcut_does_not_wake": quiet, "a_tap_wakes": woke.exists(), "helper_drawn": drawn.exists(), "helperMs": round((time.time() - t) * 1000)}}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("app")
@@ -157,6 +200,9 @@ def main() -> int:
             report["idleCpuPercent"] = round(cpu, 1)
             report["checks"]["idle_memory_within_budget"] = 0 < mb <= IDLE_MB
             report["checks"]["idle_cpu_within_budget"] = report["idleCpuPercent"] <= IDLE_CPU
+            report.update(wake_check(marker))
+            if isinstance(report["wakeKey"], dict):
+                report["checks"].update({k: v for k, v in report["wakeKey"].items() if isinstance(v, bool)})
             report["checks"]["runtime_running"] = len(set(runtimes()) - before) >= 1
         else:
             report["note"] = f"the app exited with code {proc.poll()}" if proc.poll() is not None else f"the app never reported ready within {READY_WAIT_S} s"

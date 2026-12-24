@@ -1,7 +1,7 @@
 /* One small store for the whole window: what the local service last said, which screen is open, and the messages at the
    corner. Screens read it with useApp and change it only through the functions below. */
 import { useSyncExternalStore } from "react"
-import { api, must, sure } from "@/lib/api"
+import { api, must, shell, sure } from "@/lib/api"
 
 export interface Check { gate: string; passed: boolean; value: string; quote: string }
 export interface Job {
@@ -46,6 +46,7 @@ export async function loadCore() {
   set({ providers: p.body.providers || [], settings: s.body || {} })
   const dark = s.body.theme === "dark" || (s.body.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
   document.documentElement.classList.toggle("dark", dark)
+  shell?.core.invoke("set_wake", { on: s.body.wake !== false }).catch(() => {})
 }
 
 let noteTimer = 0

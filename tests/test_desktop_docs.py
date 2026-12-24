@@ -74,8 +74,11 @@ def test_one_version_everywhere_and_the_page_can_reach_only_the_shell():
     assert caps["permissions"] == ["core:default", "core:window:allow-start-dragging"]     # no file, shell, http or clipboard plugin
     lib = (ROOT / "desktop" / "src-tauri" / "src" / "lib.rs").read_text(encoding="utf-8")
     commands = re.search(r"generate_handler!\[([^\]]+)\]", lib).group(1).replace(" ", "").split(",")
-    assert sorted(commands) == ["app_info", "hide_quick", "open_main", "rt", "rt_stream", "save_text", "ui_ready"]
+    assert sorted(commands) == ["app_info", "fit_quick", "hide_quick", "open_main", "rt", "rt_stream", "save_text", "set_wake", "ui_ready"]
     dist = Path(built())
+    # The wake key is noticed without a keyboard hook, so Propelo never sees what is typed and needs no permission for it.
+    wake = (ROOT / "desktop" / "src-tauri" / "src" / "wake.rs").read_text(encoding="utf-8")
+    assert not re.search(r"SetWindowsHook|CGEventTap|addGlobalMonitor|RegisterRawInput|IOHID", wake + lib)
     page = (dist / "index.html").read_text(encoding="utf-8")
     assert re.findall(r"<script[^>]*src=\"([^\"]+)\"[^>]*></script>", page) and len(re.findall(r"<script", page)) == 1
     assert all((dist / f).is_file() for f in re.findall(r'(?:src|href)="\./([^"]+)"', page))
