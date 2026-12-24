@@ -34,6 +34,7 @@ COUNTRIES = [
     ("netherlands", "NL", "the Netherlands", "The employer is on the Dutch immigration service's register of recognised sponsors, or the posting says it sponsors."),
 ]
 TITLE = {"uk": "UK", "usa": "US", "netherlands": "Netherlands", "ireland": "Ireland"}
+FLAG = {s: f'<img class="mini-flag" src="assets/flags/{f}.svg" width="20" height="15" alt="">' for s, f in (("uk", "gb"), ("usa", "us"), ("ireland", "ie"), ("netherlands", "nl"))}
 # The job board's visa filter values that match each country's signal (site_app.html, `vs`).
 BOARD_SIGNALS = {"GB": "uk%7Csponsors", "US": "us%7Copt%7Ceverify%7Csponsors", "IE": "ie%7Csponsors", "NL": "nl%7Csponsors"}
 # Pages from before Propelo narrowed to four countries: kept as redirects so old links still land somewhere.
@@ -200,13 +201,14 @@ def visa_pages(records: list[dict], out: Path, site_dir: Path, scan_at: datetime
     if not shell:
         return []
     base_head, nav, footer = shell
+    nav = nav.replace(' aria-current="page"', "").replace('href="visa-jobs.html"', 'href="visa-jobs.html" aria-current="page"')
     when = f"{scan_at.day} {scan_at:%B %Y}"
     picked = {slug: pick(records, code, scan_at) for slug, code, _, _ in COUNTRIES}
     def tabs(cur: str) -> str:
         links = []
         for s, _, _, _ in COUNTRIES:
             here = ' aria-current="page"' if s == cur else ""
-            links.append(f'<a href="visa-jobs-{s}.html"{here}>{TITLE[s]} <span style="opacity:.6">&nbsp;{len(picked[s]):,}</span></a>')
+            links.append(f'<a href="visa-jobs-{s}.html"{here}>{FLAG[s]}{TITLE[s]} <span style="opacity:.6">&nbsp;{len(picked[s]):,}</span></a>')
         return '<nav class="vj-tabs" aria-label="Country">' + "".join(links) + "</nav>"
     tail = '\n<script src="assets/site.js"></script>\n</body>\n</html>\n'
     pages = []
@@ -228,13 +230,12 @@ def visa_pages(records: list[dict], out: Path, site_dir: Path, scan_at: datetime
         ld = {"@context": "https://schema.org", "@type": "ItemList", "name": f"{TITLE[slug]} jobs with a sponsorship signal", "numberOfItems": len(rows),
               "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": f'{r["title"]} at {r["company"]}', "url": f'jobs.html#/job/{r["id"]}'}
                                   for i, r in enumerate(rows[:30])]}
-        body = (f'<body data-page="visa-jobs">\n{nav}<main id="main" class="vj"><div class="wrap">'
+        body = (f'<body class="inner" data-page="visa-jobs">\n{nav}<main id="main" class="vj"><div class="wrap">'
                 f'<h1>{TITLE[slug]} jobs at employers that can <mark>sponsor you</mark></h1>'
                 f'<p class="sub">Recent entry and mid-level roles in {name}, read straight from company career pages. {escape(rule)} '
                 f'Roles that say they cannot sponsor are left out.</p>'
                 f'<p class="meta">{shown} · updated {when} · a signal means the employer can sponsor, not that this role is sponsored: ask before you apply.</p>'
-                f'<div class="acts"><a class="btn" data-app="/signup?src=visa-{slug}" href="https://app.propelo.org/signup?src=visa-{slug}">Match these to my resume, free<svg><use href="#i-right"/></svg></a>'
-                f'<a class="btn light" href="jobs.html?co={code}">All {TITLE[slug]} roles</a>'
+                f'<div class="acts"><a class="btn" href="jobs.html?co={code}">All {TITLE[slug]} roles<svg><use href="#i-right"/></svg></a>'
                 + (f'<a class="btn light" href="sponsor-check.html?country={ {"GB": "uk", "NL": "nl", "US": "us", "CA": "ca", "IE": "ie"}[code] }">Check one employer</a>' if code in ("GB", "NL", "US", "CA", "IE") else "") + "</div>"
                 f'{tabs(slug)}<div class="vj-list">{items}</div></div></main>\n{footer}\n'
                 f'<script type="application/ld+json">{json.dumps(ld, separators=(",", ":"))}</script>')
@@ -252,12 +253,12 @@ def visa_pages(records: list[dict], out: Path, site_dir: Path, scan_at: datetime
     title = "Jobs abroad at employers that can sponsor your visa | Propelo"
     desc = (f"{total:,} recent entry and mid-level roles in the UK, US, Ireland and the Netherlands with a sponsorship signal, "
             "from company career pages and official sponsor registers. Updated every hour.")
-    body = (f'<body data-page="visa-jobs">\n{nav}<main id="main" class="vj"><div class="wrap">'
+    body = (f'<body class="inner" data-page="visa-jobs">\n{nav}<main id="main" class="vj"><div class="wrap">'
             '<h1>Jobs abroad at employers that can <mark>sponsor you</mark></h1>'
             '<p class="sub">Propelo reads company career pages every hour and checks each role against official sponsor registers and '
             'the posting\'s own words. Pick a country.</p>'
             f'<p class="meta">{total:,} roles · updated {when}</p>'
-            '<div class="acts"><a class="btn" data-app="/signup?src=visa-jobs" href="https://app.propelo.org/signup?src=visa-jobs">Match roles to my resume, free<svg><use href="#i-right"/></svg></a>'
+            '<div class="acts"><a class="btn" href="jobs.html">Browse every role<svg><use href="#i-right"/></svg></a>'
             '<a class="btn light" href="sponsor-check.html">Check one employer</a></div>'
             f'<div class="vj-cards">{cards}</div>'
             '<div class="vj-note"><b>How to read these lists.</b> A register listing or a line in a posting shows the employer can sponsor. It is not a promise for one role, '

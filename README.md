@@ -1,53 +1,115 @@
 <p align="center">
-  <a href="https://propelo.org/"><img src="website/assets/og.png" alt="Propelo: find the roles you qualify for, apply with only what's true" width="820"></a>
+  <a href="https://propelo.org/"><img src="website/assets/icon-192.png" alt="" width="96"></a>
 </p>
 
 <h1 align="center">Propelo</h1>
 
 <p align="center">
-  <b>An open-source AI agent for the job search.</b><br>
-  It finds fresh roles, checks each one against your rules with quotes from the posting,<br>
-  and writes applications from your real experience only. Bring your own model and key.
+  <b>Your whole job hunt, on your own computer.</b><br>
+  Tap Command. A small team finds jobs that fit you, checks who can sponsor a visa,<br>
+  and keeps track of every application. You approve, and you press Submit.
 </p>
 
 <p align="center">
   <a href="https://github.com/VishStack01/Propelo/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/VishStack01/Propelo/actions/workflows/tests.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-FF7034"></a>
   <img alt="Python 3.11 to 3.13" src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-BDB6FC">
-  <img alt="Bring your own key" src="https://img.shields.io/badge/LLM-Anthropic%20%7C%20OpenAI%20%7C%20Gemini%20%7C%20Ollama-FF85BA">
-  <img alt="No runtime dependencies" src="https://img.shields.io/badge/core-standard%20library%20only-FCF15C">
 </p>
 
 <p align="center">
   <a href="https://propelo.org/"><b>Website</b></a> ·
-  <a href="https://propelo.org/docs.html"><b>Docs</b></a> ·
   <a href="https://propelo.org/jobs.html"><b>Live job board</b></a> ·
-  <a href="https://propelo.org/demo/"><b>Dashboard demo</b></a>
+  <a href="#architecture"><b>Architecture</b></a> ·
+  <a href="https://propelo.org/docs.html"><b>Docs</b></a>
 </p>
 
----
+![The Jobs screen of the app with example jobs. One job is open, and the sentence in its posting that offers visa sponsorship is marked in yellow.](website/assets/home/jobs.webp)
 
-![Propelo dashboard: fresh roles, stage cards and today's batch](docs/assets/dashboard-today.png)
+Propelo is for people looking for work in the United Kingdom, the United States, Ireland and the Netherlands, and
+international students and graduates first. It reads employers' own career pages, keeps the jobs that fit, and shows the
+sentence that decided it. It can't promise you a job. Nobody can.
 
-## Quick start
+## What works today
+
+| Part | State | Where |
+|---|---|---|
+| Hourly scan of employers' career pages | **Live** | [workflow](.github/workflows/scan.yml), [how it works](docs/feed.md) |
+| Public job board, JSON and RSS | **Live** | [propelo.org/jobs.html](https://propelo.org/jobs.html) |
+| Visa sponsor lists, sponsor check, scam check | **Live** | [visa jobs](https://propelo.org/visa-jobs.html), [sponsor check](https://propelo.org/sponsor-check.html), [scam check](https://propelo.org/check.html) |
+| Command line, local dashboard and agent skills | **Works** from this repository | [Run it yourself](#run-it-yourself) |
+| Mac and Windows app, with ten helpers and the wake key | **Built and tested, not released** | pull requests [46](https://github.com/VishStack01/Propelo/pull/46), [54](https://github.com/VishStack01/Propelo/pull/54), [55](https://github.com/VishStack01/Propelo/pull/55), [56](https://github.com/VishStack01/Propelo/pull/56), [57](https://github.com/VishStack01/Propelo/pull/57) |
+| Account service on Cloudflare | **Built and tested, not open** | pull request [57](https://github.com/VishStack01/Propelo/pull/57) |
+| Filling in application forms from the app, voice, sending email for you | **Not built** | [roadmap](docs/roadmap.md) |
+| The earlier hosted web version | **Not running**, nothing is on sale | code in `propelo/cloud/`, [docs](docs/cloud.md) |
+
+## Architecture
+
+![How Propelo fits together. Out on the web, an hourly scan on GitHub reads employers' career pages and publishes one public list of open jobs. On your computer, the app keeps your data and its ten helpers, and Command calls it. Propelo opens the employer's page and you press Submit. An AI provider and an account are optional.](docs/assets/diagram-architecture.png)
+
+- **The scan** runs on GitHub every hour and publishes one public file. The app downloads it and matches jobs on your computer.
+- **Inside the app**, the window asks a shell and the shell asks a local service. Only the shell knows that service's address and
+  its token, which is new at every launch.
+- **AI is optional.** Finding jobs, the visa checks and all ten helpers work without it. Only free chat uses it, with your own
+  account at Anthropic, OpenAI, Google or OpenRouter, or with Ollama on your own machine.
+
+### One job, step by step
+
+![One job from found to offer in six steps: Scout finds it, you approve it, Tailor compares it with your resume, you submit it on the employer's page, Tracker reminds you to follow up, and Coach and Analyst help you prepare.](docs/assets/diagram-one-job.png)
+
+### Your information
+
+![What stays on your computer: your resume and answers, every job you saved, skipped or applied to, your visa dates, your AI key, and your copy of every chat. What leaves only if you send it: an application, what you write in chat, and a message to someone.](docs/assets/diagram-your-data.png)
+
+Code does everything that has a right answer: dates, experience, removing repeats, checking a sponsor register. AI is kept for
+judgement, and code checks what it writes. More: **[docs/architecture.md](docs/architecture.md)**. The pictures are made by
+[`design/diagrams/`](design/diagrams/render.py).
+
+## The ten helpers
+
+| Helper | What it does |
+|---|---|
+| Gatekeeper | Keeps track of your visa: what it lets you do and how long you have |
+| Brain builder | Reads your resume the way hiring software does and says what to fix |
+| Scout | Reads employers' own career pages and keeps only the jobs that fit you |
+| Researcher | Finds employers with a record of sponsoring people in your line of work |
+| Tailor | Compares your resume with the full posting before you apply |
+| Networker | Finds who to ask at a company and drafts what to say. You send it |
+| Tracker | Knows where every application stands and when to follow up |
+| Coach | Asks about the lines on your resume, the way an interviewer would |
+| Analyst | Checks an offer against the pay a work visa needs |
+| Guide | Keeps your visa dates and what each one asks of you |
+
+They are part of the app, so they arrive with it. To run the app from its branch before then, see the
+[install guide](https://github.com/VishStack01/Propelo/blob/feat/cloudflare/docs/desktop/install.md).
+
+## Rules it keeps
+
+- **Nothing made up.** Every resume line has to trace back to your own work, and code blocks the ones that don't.
+- **It shows its work.** Every keep or skip records the sentence from the posting that decided it.
+- **No bots on the big job sites.** It never automates LinkedIn, Naukri, Indeed or Wellfound, makes accounts, or solves captchas.
+- **No secrets.** It never asks for passwords, one-time codes, bank details, or passport and ID numbers.
+- **Messages are drafts.** You send them.
+- **Scams are marked.** A posting that asks for money up front is flagged with the words that gave it away.
+
+Read [docs/responsible-use.md](docs/responsible-use.md) before you schedule anything.
+
+## Run it yourself
+
+The engine, the dashboard and the agent skills run from this repository. You need Python 3.11 or newer.
 
 ```bash
 git clone https://github.com/VishStack01/Propelo.git && cd Propelo
 pip install -e .
 
-cp .env.example .env            # pick a provider and paste your key
-propelo llm test               # one tiny request; never prints the key
-
-propelo init                   # creates your private, git-ignored config
+propelo init                       # creates your private, git-ignored settings
 propelo discover && propelo scan   # map company job boards, build the feed
-propelo serve                  # dashboard at http://127.0.0.1:8765
+propelo serve                      # dashboard at http://127.0.0.1:8765
 ```
 
-The command is `propelo`. (Propelo was called CareerOS until 1.3.0; the old `careeros` command and `CAREEROS_*` settings still work.)
+None of that needs a model. To add the AI steps, `cp .env.example .env`, paste your key, and run `propelo llm test`.
 
-No key? Scanning, filtering, tracking and the dashboard all work without a model. A key, or a local Ollama model, adds the AI steps.
-
-## Bring your own model
+<details>
+<summary><b>Bring your own model</b></summary>
 
 Propelo calls the provider you choose with your key, using only Python's standard library (no SDKs).
 
@@ -68,92 +130,10 @@ propelo ai evaluate --jd posting.txt --resume resume.pdf -o eval.json   # 1 to 5
 
 Every AI output passes a code check before you see it: quotes must appear in the posting, scores must stay inside their dimension ranges, and anything your resume doesn't contain is dropped and listed. A draft that fails gets the errors back once; if it fails again, nothing is written.
 
-## Why it's different
+</details>
 
-Most job bots optimise the weakest variable: volume. They read job cards instead of postings, invent resume lines, guess form answers and sometimes submit twice. Propelo is built the other way round.
-
-- **Interviews, not application count.** A daily cap, freshness priority, referral-first decisions and honest skips.
-- **Evidence, not keywords.** Every resume line cites a claim in your Career Brain. A code gate blocks numbers, tools or projects the brain can't back up.
-- **It shows its work.** Every keep or skip records the exact sentence from the posting that decided it.
-- **It scores before it applies.** Each role gets a 1–5 score against your Career Brain, requirement by requirement, with the gaps and how to handle them. Under 4.0, auto-apply waits for you.
-- **It applies only when it can answer everything.** Each form answer has a confidence. Sensitive fields, essays nobody wrote, captchas and logins go to you.
-- **One submit per role, ever.** An idempotent state machine, receipts with screenshots, and a kill switch.
-- **Platform-safe.** No LinkedIn, Naukri, Indeed or Wellfound automation, no account creation, no captcha solving. Outreach is drafted for you to send, or, if you turn it on in Propelo Cloud, recruiter emails go from your own Gmail with limits and an opt-out.
-- **Scam-aware.** Postings that ask for fees, deposits or ID numbers up front are flagged with the words that triggered it, and never auto-applied.
-- **Where the openings are first.** About 1,400 product companies' career pages, read straight from their hiring systems several times a day, before roles reach the big boards.
-
-## Coverage
-
-| Source | How many | How |
-|---|---|---|
-| Company career pages | 1,396 product companies: Indian product companies, India engineering centres, the [moreThanFAANGM](https://github.com/Kaustubh-Natuskar/moreThanFAANGM) list, and YC companies in India or hiring remotely | Public feeds of 12 hiring systems (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Breezy, Personio, Pinpoint, Teamtailor, Workday and iCIMS), scanned several times a day on GitHub Actions. [docs/feed.md](docs/feed.md) |
-| Remote job boards with feeds | 9 | Remote OK, Remotive, Himalayas, Jobicy, Working Nomads, We Work Remotely, HN jobs, HN "Who is hiring?", Arbeitnow |
-| Other platforms | 96 in the registry, 50 low-competition | 26 VC portfolio boards, Indian startup and fresher boards, 11 x-ray searches that find career pages on Keka, Zoho Recruit, Darwinbox and others. [docs/platforms.md](docs/platforms.md) |
-| Big boards | LinkedIn, Naukri, Indeed, Wellfound, foundit, Glassdoor, Shine | Their own email alerts only; never automated |
-
-## The job board
-
-The hourly scan also publishes a public job board on GitHub Pages ([jobs.html](https://propelo.org/jobs.html)), in the spirit of Arbeitnow: seven job families (Software Engineering, AI & Data, Product & Design, Marketing & Growth, Sales & Accounts, Finance & Strategy, Operations & People), quick lists (internships, new grads, remote, 20 LPA and up, last 24 hours), search, filters with counts (where you can work from, experience, posted date, contract, specialty, skills, perks), a page per role with the full posting and the quoted facts, and a page per company. Only roles still open and posted in the last 60 days are listed.
-
-| Endpoint | What |
-|---|---|
-| [`/api/jobs.json`](https://propelo.org/api/jobs.json) | 100 roles per page, newest first; `links.next` points to `api/jobs/page-2.json` |
-| [`/feed.xml`](https://propelo.org/feed.xml) | RSS of the 100 newest roles |
-| `/data/jobs/<id>.json` | One role with its full text and facts |
-
-Build it yourself with `propelo site --feed feed --out site`. When a `website/` folder is present, the site's home page is the project website and the board lives at `jobs.html`.
-
-## Auto-apply
-
-The dashboard has an **Auto-apply** switch. Fill in your application details and upload your resume on the dashboard, then a scheduled task in the Claude desktop app applies from your computer's browser, where you sign in to job sites yourself:
-
-- roles you press **Auto-apply** on go first, then, with the switch on, roles whose must-have requirements your resume or Career Brain can back up;
-- newest and remote-worldwide roles first, up to your daily cap;
-- every field comes from your saved details; short "why us" answers use one real proof point; a tailored resume once your Career Brain is built;
-- it stops and lists the role under **Auto-apply needs you** with the exact reason for a sign-in, captcha, one-time code, assessment or any answer it would have to guess.
-
-It never stores passwords, Aadhaar, PAN, bank details, passport or date of birth, and never applies through LinkedIn, Naukri, Indeed or Wellfound. The run's instructions: [prompts/scheduled-apply.md](prompts/scheduled-apply.md).
-
-## Autofill extension
-
-For roles you apply to yourself, **Propelo Autofill** ([extension/](extension/README.md)) is a Chrome extension that fills a company's application form from your saved details, attaches your resume, lists the questions only you can answer and saves roles to Propelo from any careers page with the posting's details. You review it and press Submit. It uses the same computer key, runs only when you press its button, and never runs on LinkedIn, Naukri, Indeed or Wellfound.
-
-## Launch it as a product
-
-Propelo Cloud is the hosted version people sign up for, on the web, as an installable app, or as the Android and iOS apps in [`mobile/`](mobile/). It is built for people looking for work in the United States, the United Kingdom, Ireland and the Netherlands, international students and graduates first. It has Free, Pro and Ultra plans priced in US dollars and charged in each buyer's own currency through Dodo Payments, and Pro and Ultra also come as 90-day passes paid once.
-
-| | Free | Pro | Ultra |
-|---|---|---|---|
-| Price | $0 | $39 a month, charged in your own currency | $79 a month |
-| 90-day pass, paid once, nothing renews | | $99 | $189 |
-| Matching | Daily | Every hour | Within 15 minutes of each scan |
-| AI actions | 15 a month | 400 a month, or no limit on your own AI key | 1,500 a month, or no limit on your own AI key |
-| Auto-apply | 5 a day | 500 a month (25 a day) | 1,000 a month (60 a day) |
-| Ask Propelo copilot | 10 a day | 60 a day | 200 a day (no limit on your own AI key) |
-| Mock interviews | 2 a month | 20 a month | 60 a month (no limit on your own AI key) |
-| Recruiter emails from your Gmail | Drafts | Up to 10 a day | Up to 25 a day, with follow-ups |
-| LinkedIn profile review | | | Yes |
-| Interview Guarantee, by application: $59 once for 45 days, the full $59 back (terms and conditions apply) if you don't get 3 interviews or a second round | | Apply (reviewed) | Apply (reviewed) |
-
-Matching works for every field and every level (software and business roles, engineering trades, healthcare, education, legal, retail and hospitality, media), and wherever you live: remote roles open to your country and on-site roles in the places you choose, with a visa sponsorship check on each one. The Chrome extension shows your match score on any job page, fills applications from your profile, and walks your apply queue (you press Submit). Every plan has the visa clock, Contacts, interview prep sheets, application receipts, the scam check and the autofill extension; students on a visa with a weekly work limit also get part-time mode, an hours tracker and a one-page part-time CV. [How it compares with Simplify, Teal, Jobright and Salvo](docs/competitors.md).
-
-## Propelo Cloud: for many job seekers
-
-The same product as a multi-user service: people sign up with their email, set their filters, upload their resume and get matched against the shared inventory, each with a private pipeline. Auto-apply still runs on each person's own computer, in the Claude desktop app, with a computer key that can only read their pipeline and report results; the server never fills employer forms or holds job-site logins.
-
-- Accounts with email verification, password reset, sign-out everywhere, export and self-service deletion
-- PostgreSQL with versioned migrations, a worker with a durable task queue, fail-closed feed ingestion
-- Deploy with Docker Compose (HTTPS through Caddy) or the Render blueprint
-
-```bash
-pip install -e ".[cloud]"
-propelo cloud serve      # http://127.0.0.1:8000, SQLite, emails printed to the terminal
-propelo cloud worker     # ingests the feed and matches every account
-```
-
-Architecture, deployment and operations: **[docs/cloud.md](docs/cloud.md)**. Before inviting anyone: **[the release checklist](docs/cloud-release-checklist.md)**.
-
-## What it does
+<details>
+<summary><b>Everything the toolkit does, stage by stage</b></summary>
 
 | Stage | What happens | How |
 |---|---|---|
@@ -172,7 +152,10 @@ Architecture, deployment and operations: **[docs/cloud.md](docs/cloud.md)**. Bef
 
 ![A role's package with its checks](docs/assets/dashboard-package.png)
 
-## Agent skills
+</details>
+
+<details>
+<summary><b>Agent skills for Claude Code, Codex and others</b></summary>
 
 Open the folder in Claude Code and say *"Use the career-brain skill"* with your resume attached. The full walkthrough, including Codex, Antigravity, cron and a fully hosted setup on claude.ai, is in **[docs/build-your-own.md](docs/build-your-own.md)**.
 
@@ -183,22 +166,49 @@ propelo evaluate --company "Demo Co" --title "Junior AI Engineer" --location "Re
   --mode remote --text-file posting.txt
 ```
 
-## Architecture
+</details>
 
-```mermaid
-flowchart LR
-  ATS["1,400 career pages<br/>+ remote boards"] --> Scan["scan<br/>(GitHub Actions)"] --> Feed[("feed")] --> Gates["gates + quotes"] --> Store[("store")]
-  Boards["96 platforms"] --> Agent["job-scout skill"] --> Gates
-  Brain[("Career Brain")] --> Tailor["tailor"]
-  Store --> Research["research"] --> Tailor --> Claims["claims-check"] --> Review["reviewer<br/>(second model)"]
-  Review --> Apply{"every answer<br/>covered?"}
-  Apply -- yes --> Submit["apply + receipt"]
-  Apply -- no --> You["your batch"]
-  Store --> Dash["dashboard"]
-  LLM["your model<br/>(bring your own key)"] -.-> Research & Tailor & Dash
-```
+<details>
+<summary><b>Auto-apply from your own browser, and the autofill extension</b></summary>
 
-Code handles everything with a right answer (dates, experience parsing, dedupe, refusing a second submit); agents handle judgement (interviewing, research, writing, review). Details: **[docs/architecture.md](docs/architecture.md)**.
+The dashboard has an **Auto-apply** switch. Fill in your application details and upload your resume on the dashboard, then a scheduled task in the Claude desktop app applies from your computer's browser, where you sign in to job sites yourself:
+
+- roles you press **Auto-apply** on go first, then, with the switch on, roles whose must-have requirements your resume or Career Brain can back up;
+- newest and remote-worldwide roles first, up to your daily cap;
+- every field comes from your saved details; short "why us" answers use one real proof point; a tailored resume once your Career Brain is built;
+- it stops and lists the role under **Auto-apply needs you** with the exact reason for a sign-in, captcha, one-time code, assessment or any answer it would have to guess.
+
+It never stores passwords, Aadhaar, PAN, bank details, passport or date of birth, and never applies through LinkedIn, Naukri, Indeed or Wellfound. The run's instructions: [prompts/scheduled-apply.md](prompts/scheduled-apply.md).
+
+### Autofill extension
+
+For roles you apply to yourself, **Propelo Autofill** ([extension/](extension/README.md)) is a Chrome extension that fills a company's application form from your saved details, attaches your resume, lists the questions only you can answer and saves roles to Propelo from any careers page with the posting's details. You review it and press Submit. It uses the same computer key, runs only when you press its button, and never runs on LinkedIn, Naukri, Indeed or Wellfound.
+
+</details>
+
+## Where the jobs come from
+
+| Source | How many | How |
+|---|---|---|
+| Company career pages | 1,396 product companies: Indian product companies, India engineering centres, the [moreThanFAANGM](https://github.com/Kaustubh-Natuskar/moreThanFAANGM) list, and YC companies in India or hiring remotely | Public feeds of 12 hiring systems (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Breezy, Personio, Pinpoint, Teamtailor, Workday and iCIMS), scanned several times a day on GitHub Actions. [docs/feed.md](docs/feed.md) |
+| Remote job boards with feeds | 9 | Remote OK, Remotive, Himalayas, Jobicy, Working Nomads, We Work Remotely, HN jobs, HN "Who is hiring?", Arbeitnow |
+| Other platforms | 96 in the registry, 50 low-competition | 26 VC portfolio boards, Indian startup and fresher boards, 11 x-ray searches that find career pages on Keka, Zoho Recruit, Darwinbox and others. [docs/platforms.md](docs/platforms.md) |
+| Big boards | LinkedIn, Naukri, Indeed, Wellfound, foundit, Glassdoor, Shine | Their own email alerts only; never automated |
+
+<details>
+<summary><b>The job board and its open data</b></summary>
+
+The hourly scan also publishes a public job board on GitHub Pages ([jobs.html](https://propelo.org/jobs.html)), in the spirit of Arbeitnow: seven job families (Software Engineering, AI & Data, Product & Design, Marketing & Growth, Sales & Accounts, Finance & Strategy, Operations & People), quick lists (internships, new grads, remote, 20 LPA and up, last 24 hours), search, filters with counts (where you can work from, experience, posted date, contract, specialty, skills, perks), a page per role with the full posting and the quoted facts, and a page per company. Only roles still open and posted in the last 60 days are listed.
+
+| Endpoint | What |
+|---|---|
+| [`/api/jobs.json`](https://propelo.org/api/jobs.json) | 100 roles per page, newest first; `links.next` points to `api/jobs/page-2.json` |
+| [`/feed.xml`](https://propelo.org/feed.xml) | RSS of the 100 newest roles |
+| `/data/jobs/<id>.json` | One role with its full text and facts |
+
+Build it yourself with `propelo site --feed feed --out site`. The home page comes from `website/`, and the board lives at `jobs.html`.
+
+</details>
 
 ## Repository map
 
@@ -237,7 +247,7 @@ config/platforms.toml  96 job platforms with access and competition
 config/, brain/      example settings, watchlist, profile and brain
 examples/            a tailored resume, an application package, a posting and its evaluation
 docs/                architecture, how it works, accuracy, apply agent, data model, guides
-tests/               415 tests, including real browser form fills, every LLM provider
+tests/               over 750 tests, including real browser form fills, every LLM provider
                      (mocked), and the cloud service on SQLite and PostgreSQL
 ```
 
@@ -271,10 +281,6 @@ Then, in depth:
 
 Issues and pull requests are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md). Changes are listed in the [changelog](CHANGELOG.md); what's next is on the [roadmap](docs/roadmap.md).
 
-## Responsible use
-
-It never invents experience or fakes a shortlist percentage, never automates LinkedIn, Naukri, Indeed or Wellfound, never handles passwords or captchas, and keeps your data in git-ignored files on your machine. Read [docs/responsible-use.md](docs/responsible-use.md) before you schedule it.
-
 ## License
 
-MIT. Built by [Venkata Vishnu Vardhan Raju Chakravarthula](https://github.com/VishStack01) with Claude. The scoring, posting checks, follow-up cadence and interview modes adapt ideas from [career-ops](https://github.com/career-ops-hq/career-ops) (MIT); see [docs/features.md](docs/features.md).
+MIT. Built by [Venkata Vishnu Vardhan Raju Chakravarthula](https://github.com/VishStack01) with Claude. The scoring, posting checks, follow-up cadence and interview modes adapt ideas from [career-ops](https://github.com/career-ops-hq/career-ops) (MIT); see [docs/features.md](docs/features.md). Fonts, drawings and other parts from elsewhere are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

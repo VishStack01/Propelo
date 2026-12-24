@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Propelo's diagrams for GitHub</title>
+<link rel="stylesheet" href="../../website/assets/home.css">
+<!-- Each .board is one picture. python design/diagrams/render.py turns them into docs/assets/diagram-*.png -->
+<style>
+body { background: #fff; display: block; padding: 40px; font-size: 20px; line-height: 1.35; color: #151515; }
+.board { position: relative; width: 1200px; border-radius: 36px; background: #bdb6fc; padding: 48px 48px 40px; margin-bottom: 40px; overflow: hidden; }
+.board h2 { font-size: 46px; margin-bottom: 6px; } .board .sub { font-size: 22px; max-width: none; }
+.board h3 { font: 700 25px/1.15 "Kevin Sans"; letter-spacing: -.03em; }
+.box { position: absolute; background: #fffcf7; border: 2.5px solid #151515; border-radius: 22px; padding: 18px 20px; box-shadow: 0 7px 0 #151515; }
+.box p { font-size: 19px; margin-top: 5px; } .box .n { font: 700 40px/1 "Kevin Sans"; letter-spacing: -.04em; display: block; margin-bottom: 4px; }
+.yellow { background: #fcf15c; } .pink { background: #ffc2dc; } .orange { background: #ffb08c; } .soft { background: #e9e6ff; border-style: dashed; box-shadow: none; }
+.tag { display: inline-block; border-radius: 99px; font-size: 16px; font-weight: 650; padding: 3px 12px; border: 2px solid #151515; background: #fffcf7; margin-top: 10px; } .tag.on { background: #151515; color: #fffcf7; }
+.col { position: absolute; font-size: 19px; font-weight: 650; }
+svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+svg.wires path { fill: none; stroke: #151515; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.wire-say { position: absolute; font-size: 17px; font-weight: 600; background: #bdb6fc; padding: 1px 7px; border-radius: 8px; text-align: center; line-height: 1.2; }
+.home { position: absolute; background: #fffcf7; border: 3px solid #151515; border-radius: 32px; box-shadow: 0 10px 0 #151515; padding: 24px; }
+.home > h3 { font-size: 31px; }
+.home .screen { display: block; width: 100%; border-radius: 14px; border: 2px solid #151515; margin-top: 14px; }
+.faces { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin-top: 10px; } .faces img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 0; border-radius: 50%; border: 2px solid #151515; background: #d9d5ff; padding-top: 3px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; } .pair > div { border: 2.5px solid #151515; border-radius: 16px; padding: 12px 15px; } .pair p { font-size: 18px; margin-top: 3px; }
+.cap { position: absolute; width: 98px; height: 92px; border-radius: 24px; border: 3px solid #151515; background: linear-gradient(#fff, #f3ecdf); box-shadow: 0 10px 0 #d8ccb6, 0 10px 0 3px #151515; display: grid; place-items: center; font-size: 48px; line-height: 1; }
+.steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; margin-top: 36px; position: relative; }
+.step { position: relative; background: #fffcf7; border: 2.5px solid #151515; border-radius: 22px; box-shadow: 0 7px 0 #151515; padding: 0 15px 17px; min-height: 312px; }
+.step .pic { margin: 0 -15px 14px; height: 138px; border-radius: 19px 19px 0 0; border-bottom: 2.5px solid #151515; display: grid; place-items: end center; overflow: hidden; } .step .pic img { height: 124px; }
+.step .who { font-size: 16px; font-weight: 700; } .step h3 { font-size: 24px; margin: 2px 0 6px; } .step p { font-size: 17.5px; line-height: 1.32; }
+.step.you .pic { background: #ff85ba; place-items: center; } .step + .step::before { content: ""; position: absolute; left: -19px; top: 64px; width: 14px; height: 14px; border: solid #151515; border-width: 4px 4px 0 0; transform: rotate(45deg); }
+.press { font-size: 21px; font-weight: 650; }
+.halves { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 30px; } .half { background: #fffcf7; border: 2.5px solid #151515; border-radius: 26px; box-shadow: 0 8px 0 #151515; padding: 26px 28px 28px; } .half.out { background: #fcf15c; }
+.half h3 { font-size: 29px; margin-bottom: 12px; } .half li { list-style: none; border-top: 2px solid rgb(21 21 21 / .16); padding: 10.5px 0; font-size: 20px; } .half ul { padding: 0; } .half b { font-weight: 680; } .half li span { display: block; font-size: 18px; }
+.foot-note { font-size: 17px; margin-top: 26px; }
+</style></head><body>
+
+<section class="board" id="architecture" style="height:960px">
+<h2>How Propelo fits together</h2><p class="sub">The app does its work on your computer. All it needs from outside is a public list of jobs.</p>
+<svg class="wires" viewBox="0 0 1200 960"><defs><marker id="m" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse"><path d="M2 1.500 10 6 2 10.500" style="stroke-width:2.2"/></marker></defs>
+<path d="M175 372V418" marker-end="url(#m)"/><path d="M175 606V652" marker-end="url(#m)"/>
+<path d="M305 742H362" marker-end="url(#m)"/>
+<path d="M858 336H904" marker-end="url(#m)"/>
+<path d="M858 594H904" stroke-dasharray="2 9" marker-end="url(#m)" marker-start="url(#m)"/>
+<path d="M858 806H904" stroke-dasharray="2 9"/></svg>
+<div class="col" style="left:48px;top:178px">Out on the web</div>
+<div class="box" style="left:48px;top:212px;width:254px;height:156px"><span class="n">28,157</span><h3>career pages</h3><p>Employers' own sites</p></div>
+<div class="box yellow" style="left:48px;top:426px;width:254px;height:176px"><h3>Hourly scan</h3><p>Runs on GitHub and reads them all</p><span class="tag on">Live</span></div>
+<div class="box yellow" style="left:48px;top:660px;width:254px;height:208px"><span class="n">120,000</span><h3>open jobs</h3><p>One public file, and the job board</p><span class="tag on">Live</span></div>
+<div class="home" style="left:370px;top:190px;width:484px;height:676px"><h3>Your computer</h3>
+<img class="screen" src="../../website/assets/home/jobs.webp" alt="">
+<h3 style="margin-top:20px">Ten helpers</h3><div class="faces"><img src="../../website/assets/crew/gatekeeper.svg" style="background:#fcf15c"><img src="../../website/assets/crew/builder.svg"><img src="../../website/assets/crew/scout.svg" style="background:#fcf15c"><img src="../../website/assets/crew/researcher.svg" style="background:#ffb08c"><img src="../../website/assets/crew/tailor.svg"><img src="../../website/assets/crew/networker.svg" style="background:#ffc2dc"><img src="../../website/assets/crew/tracker.svg" style="background:#fcf15c"><img src="../../website/assets/crew/coach.svg"><img src="../../website/assets/crew/analyst.svg" style="background:#ffc2dc"><img src="../../website/assets/crew/guide.svg"></div>
+<div class="pair"><div class="pink"><h3>Your data</h3><p>Resume, answers and applications in one file</p></div><div class="orange"><h3>Your AI key</h3><p>In the system's own keychain, if you add one</p></div></div>
+<span class="tag" style="margin-top:18px">Built and tested, not released yet</span></div>
+<div class="cap" style="left:792px;top:160px">⌘</div>
+<div class="col" style="left:912px;top:236px;width:240px"></div>
+<div class="box pink" style="left:912px;top:262px;width:240px;height:186px"><h3>Employer's own page</h3><p style="margin-bottom:12px">Propelo opens it.</p><span class="gel gel-pink press">You press Submit</span></div>
+<div class="box soft" style="left:912px;top:522px;width:240px;height:146px"><h3>AI provider</h3><p>Only if you want free chat, with your own account</p></div>
+<div class="box soft" style="left:912px;top:734px;width:240px;height:164px"><h3>Account</h3><p>Optional. A small service on Cloudflare</p><span class="tag">Not open yet</span></div>
+<p class="foot-note" style="position:absolute;left:48px;bottom:26px;margin:0">Numbers from the scan of 24 December 2026. Dashed means optional.</p>
+</section>
+
+<section class="board" id="one-job"><h2>One job, from found to offer</h2><p class="sub">Pink is always you. Nothing is sent, and nothing is marked as applied, without you.</p>
+<div class="steps">
+<div class="step"><div class="pic" style="background:#fcf15c"><img src="../../website/assets/crew/scout.svg" alt=""></div><span class="who">Scout</span><h3>Finds it</h3><p>Marks the words in the posting that decided it.</p></div>
+<div class="step you"><div class="pic"><span class="gel gel-pink press">Approve</span></div><span class="who">You</span><h3>Say yes</h3><p>Or skip it. Skipped jobs don't come back.</p></div>
+<div class="step"><div class="pic" style="background:#d9d5ff"><img src="../../website/assets/crew/tailor.svg" alt=""></div><span class="who">Tailor</span><h3>Compares</h3><p>Shows what your resume has and what it lacks.</p></div>
+<div class="step you"><div class="pic"><span class="gel gel-pink press">Submit</span></div><span class="who">You</span><h3>Apply</h3><p>On the employer's own page, in your browser.</p></div>
+<div class="step"><div class="pic" style="background:#fcf15c"><img src="../../website/assets/crew/tracker.svg" alt=""></div><span class="who">Tracker</span><h3>Reminds</h3><p>Tells you when it's time to write again.</p></div>
+<div class="step"><div class="pic" style="background:#ffb08c"><img src="../../website/assets/crew/coach.svg" alt=""></div><span class="who">Coach, Analyst</span><h3>Prepare</h3><p>Practice questions, then a check of the offer.</p></div>
+</div></section>
+
+<section class="board" id="your-data"><h2>What stays, and what leaves</h2><p class="sub">Finding jobs sends nothing about you: the list comes to your computer, and the matching happens there.</p>
+<div class="halves"><div class="half"><h3>Stays on your computer</h3><ul><li><b>Your resume and answers</b></li><li><b>Every job you saved, skipped or applied to</b></li><li><b>Your visa dates</b></li><li><b>Your AI key, in the system's keychain</b></li><li><b>Your copy of every chat</b></li></ul></div>
+<div class="half out"><h3>Leaves only if you send it</h3><ul><li><b>An application</b><span>You send it, on the employer's page</span></li><li><b>What you write in chat</b><span>Goes to the AI provider you picked</span></li><li><b>A message to someone</b><span>Propelo drafts it, you send it yourself</span></li></ul></div></div></section>
+</body></html>

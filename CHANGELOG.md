@@ -4,6 +4,13 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Website and front page
+- **A new home page** for the app, with a moving night sky that shows where the jobs come from (real logos and flags), a three-step story from found to applied, prices, and the same top and bottom on every page.
+- **Three diagrams** in the README, made by `design/diagrams/render.py`: how the parts fit together, one job step by step, and what stays on your computer.
+- **Fixed: every sign-up, sign-in, price, terms, privacy and refund link on the website led to a server that is no longer running.** They are gone from the home page, docs, free checks, job board, visa pages and demo. The website has its own privacy page now. `terms`, `refunds`, `pricing`, `business` and `contact` lead home.
+- **Prices are shown, and nothing is on sale yet.** Pro and Ultra say "Opens with the app". The Interview Guarantee is off the website until its terms have a page; it is still in the code and in [docs/prd.md](docs/prd.md).
+- The README says what is live, what is built and what is not.
+
 ### Launch
 - **`render.launch.yaml`**: the launch hosting, one always-on service with the worker inside and a paid database (about $14.50 a month), instead of the free setup whose database is deleted after 30 days.
 - The pricing page says paid plans are not on sale while no payment provider is connected.

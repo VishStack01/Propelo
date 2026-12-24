@@ -144,19 +144,42 @@ def test_privacy_page_covers_gmail_and_cookies(cloud):
     assert "Limited Use" in t and "Cookies" in t and "Dodo Payments" in t
 
 
-def test_website_plan_cards_match_the_catalog():
+def test_no_page_sends_people_to_the_hosted_app_that_is_not_running():
+    sources = [*(ROOT / "website").glob("*.html"), ROOT / "propelo/site_app.html", ROOT / "propelo/growth_pages.py"]
+    assert len(sources) >= 7
+    for f in sources:
+        assert "app.propelo.org" not in f.read_text(encoding="utf-8"), f.name
+
+
+def test_website_prices_match_the_catalog_and_nothing_can_be_bought_yet():
     import html as h
     from propelo.cloud.config import Config
     from propelo.cloud.plans import catalog
+    cfg = Config()
     page = (ROOT / "website" / "index.html").read_text(encoding="utf-8")
-    for cls, plan in (("", "free"), (" pro", "pro"), (" ultra", "ultra")):
-        block = re.search(r'<article class="price%s reveal">.*?<ul>(.*?)</ul>' % cls, page, re.S).group(1)
-        assert [h.unescape(x) for x in re.findall(r"<li>(.*?)</li>", block)] == catalog(plans_mod.public_config())[["free", "pro", "ultra"].index(plan)]["features"]
-    for price in ("$39", "$79"):
-        assert price in page
-    # Dollars only: no rupee prices and no currency switch on the pricing cards.
-    pricing = page[page.index('<div class="prices"'):page.index('<section', page.index('<div class="prices"'))]
-    assert "₹" not in pricing and 'class="cur' not in page
+    section = page[page.index('id="pricing"'):page.index("It stays with you")]
+    usd = lambda cents: f"${cents // 100}"  # noqa: E731
+    for plan, once, month in (("pro", cfg.pass_usd_cents, cfg.pro_price_usd_cents), ("ultra", cfg.pass_ultra_usd_cents, cfg.ultra_price_usd_cents)):
+        card = re.search(rf'<article class="plan {plan}">(.*?)</article>', section, re.S).group(1)
+        assert f'data-pass="{usd(once)}" data-month="{usd(month)}">{usd(once)}<' in card, plan
+        assert f"once for {cfg.pass_days} days" in card
+        known = {f["id"]: f for f in catalog(plans_mod.public_config())}[plan]["features"]
+        for line in re.findall(r"<li>(.*?)</li>", card):      # every promise is one the plan makes
+            assert h.unescape(line) in known, (plan, line)
+        assert "<a " not in card and "Opens with the app" in card  # nothing to buy, and it says so
+    assert "Nothing is on sale yet" in section and "aren't in it yet" in section
+
+
+def test_every_page_of_the_website_has_the_same_top_and_bottom():
+    pages = [*(ROOT / "website").glob("*.html"), ROOT / "propelo/site_app.html"]
+    feet = {f.name: re.findall(r"<footer.*?</footer>", f.read_text(encoding="utf-8"), re.S) for f in pages}
+    first = feet["index.html"][0]
+    for name, found in feet.items():
+        assert found == [first], name
+    tops = {f.name: re.search(r'<header class="mast">.*?</header>', f.read_text(encoding="utf-8"), re.S).group(0).replace(' aria-current="page"', "") for f in pages}
+    assert len(set(tops.values())) == 1, [n for n, t in tops.items() if t != tops["index.html"]]
+    for part in ("#pricing", "privacy.html", "sponsor-check.html", "jobs.html", "trypropelo@gmail.com"):
+        assert part in first, part
 
 
 def test_app_version_shows_no_prices_or_outside_sign_ins():
