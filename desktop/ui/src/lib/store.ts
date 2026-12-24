@@ -1,0 +1,100 @@
+/* One small store for the whole window: what the local service last said, which screen is open, and the messages at the
+   corner. Screens read it with useApp and change it only through the functions below. */
+import { useSyncExternalStore } from "react"
+import { api, must, sure } from "@/lib/api"
+
+export interface Check { gate: string; passed: boolean; value: string; quote: string }
+export interface Job {
+  id: string; stage: string; title: string; company: string; location: string; workMode: string; salary: string; postedAt: string; url: string; region: string
+  checks: Check[]; have: string[]; lack: string[]; sponsor: boolean; risk: { level: string; reasons: { why: string; quote: string }[] }
+  brief?: { about: string }; openedAt?: string; appliedAt?: string; source?: string
+}
+export interface Run { state: string; text: string; read: number; added: number; jobsAt?: string; finishedAt?: string }
+export interface Profile { roles: string[]; years: number | null; home: string; countries: string[]; remote: boolean; needsVisa: boolean }
+export interface Hunt { profile: Profile | null; resume: { name: string; words: number; skills: string[] } | null; run: Run | null; counts: Record<string, number>; countries: { code: string; name: string }[] }
+export interface FieldSpec { id: string; label: string; type: string; hint?: string; when?: string; options?: { value: string; label: string; shows?: string[] }[] }
+export interface Bot { id: string; name: string; original: string; colour: string; part: string; does: string; last?: { at: string; text: string }; tasks: { id: string; label: string; fields: FieldSpec[] }[]; features: { n: number; name: string; state: string; note: string }[] }
+export interface TeamInfo { bots: Bot[]; jobs: { id: string; label: string }[]; visa: Record<string, any>; me: Record<string, string> }
+export interface Act { label: string; do: string; arg: any; main: boolean }
+export interface TodayItem { id: string; bot: string; name: string; title: string; text: string; acts: Act[] }
+export interface Today { items: TodayItem[]; ready: boolean; visa: { days: number; label: string; tone: string; total: number | null } | null }
+export type View = "today" | "jobs" | "apps" | "team" | "activity" | "chat" | "settings"
+export interface Note { id: number; text: string; bad?: boolean; undo?: () => void }
+
+export interface State {
+  view: View; bot: string | null; task: string | null; editing: boolean; hunt: Hunt | null; jobs: Job[]; team: TeamInfo | null; today: Today | null
+  settings: any; providers: any[]; note: Note | null; picked: string | null; command: boolean
+}
+let state: State = { view: "today", bot: null, task: null, editing: false, hunt: null, jobs: [], team: null, today: null, settings: {}, providers: [], note: null, picked: null, command: false }
+const subs = new Set<() => void>()
+export const get = () => state
+export function set(patch: Partial<State>) { state = { ...state, ...patch }; subs.forEach(f => f()) }
+export function useApp<T>(pick: (s: State) => T): T {
+  return useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => pick(state))
+}
+
+export const running = (s: State = state) => s.hunt?.run?.state === "running"
+export const nameOf = (s: State, bot: string) => s.team?.bots.find(b => b.id === bot)?.name || bot
+
+export async function load() {
+  const [hunt, jobs, team, today] = await Promise.all([sure<Hunt>("GET", "/v1/hunt"), sure("GET", "/v1/hunt/jobs"), sure<TeamInfo>("GET", "/v1/team"), sure<Today>("GET", "/v1/team/today")])
+  const found = (await sure("GET", "/v1/hunt/jobs?stage=found")).body.jobs as Job[]   // in the order worth reading; the other stages in the order decided
+  set({ hunt: hunt.body, jobs: [...found, ...(jobs.body.jobs as Job[]).filter(j => j.stage !== "found")], team: team.body, today: today.body })
+}
+export async function loadCore() {
+  const [p, s] = await Promise.all([sure("GET", "/v1/providers"), sure("GET", "/v1/settings")])
+  set({ providers: p.body.providers || [], settings: s.body || {} })
+  const dark = s.body.theme === "dark" || (s.body.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+  document.documentElement.classList.toggle("dark", dark)
+}
+
+let noteTimer = 0
+export function say(text: string, more: Partial<Note> = {}) {
+  clearTimeout(noteTimer); const id = Date.now() + Math.random()
+  set({ note: { id, text, ...more } }); noteTimer = window.setTimeout(() => { if (state.note?.id === id) set({ note: null }) }, more.undo ? 9000 : 6000)
+}
+export const oops = (e: unknown) => say(e instanceof Error ? e.message : String(e), { bad: true })
+
+/** Open a screen. The heading takes the focus, so a screen reader and the keyboard both land in the right place. */
+export function go(view: View, more: Partial<State> = {}) {
+  set({ view, bot: null, task: null, note: null, command: false, ...(view === "jobs" ? {} : { editing: false }), ...more })
+  requestAnimationFrame(() => { if (!state.command) document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true }) })
+}
+
+let timer = 0
+function watch() {
+  clearTimeout(timer)
+  timer = window.setTimeout(async () => {
+    try { const r = await sure<Hunt>("GET", "/v1/hunt"); if (r.body.run?.state === "running") { set({ hunt: r.body }); watch() } else await load() }
+    catch { say("Propelo's local service stopped answering. Close and reopen the app.", { bad: true }) }
+  }, 400)
+}
+export async function find() {
+  try { const r = await must("POST", "/v1/hunt/find"); set({ hunt: { ...state.hunt!, run: r.run }, editing: false }); await load(); if (running()) watch() } catch (e) { oops(e); await load() }
+}
+export async function stopFind() { await api("POST", "/v1/hunt/stop").catch(() => {}) }
+export const resumeWatch = () => { if (running()) watch() }
+
+const DONE: Record<string, (j: Job) => string> = { approved: j => `Approved ${j.title} at ${j.company}. It's in Applications.`, skipped: j => `Skipped ${j.title} at ${j.company}.`, applied: j => `Noted: you applied to ${j.company}.`, found: j => `${j.company} is back in Jobs.` }
+export async function move(id: string, to: string, quiet = false): Promise<boolean> {
+  const before = state.jobs.find(j => j.id === id)?.stage
+  try {
+    const { job } = await must("POST", "/v1/hunt/move", { id, to })
+    await load()
+    if (!quiet) say((DONE[to] || (() => "Saved."))(job), before === "found" ? { undo: () => void move(id, "found", true) } : {})
+    return true
+  } catch (e) { oops(e); await load(); return false }
+}
+export async function openJob(id: string) {
+  try { await must("POST", "/v1/hunt/open", { id }); await load(); say("Opened in your browser. Come back here when you've sent it.") } catch (e) { oops(e) }
+}
+/** Do what a line on Today, or a command, asks for. */
+export async function act(a: Act) {
+  if (a.do === "view") return go(a.arg)
+  if (a.do === "task") return go("team", { bot: a.arg.bot, task: a.arg.task })
+  if (a.do === "edit") return go("jobs", { editing: true })
+  if (a.do === "find") { go("jobs"); return find() }
+  if (a.do === "open") return openJob(a.arg.id)
+  if (a.do === "move") { await move(a.arg.id, a.arg.to); return }
+  if (a.do === "do") try { await must("POST", "/v1/team/do", a.arg); await load(); say("Noted.") } catch (e) { oops(e) }
+}

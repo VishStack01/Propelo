@@ -2,10 +2,10 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Propelo",
   "mainBinaryName": "propelo-desktop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "org.propelo.desktop",
   "build": {
-    "frontendDist": "../ui"
+    "frontendDist": "../ui/dist"
   },
   "app": {
     "withGlobalTauri": true,

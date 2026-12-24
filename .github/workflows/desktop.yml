@@ -43,6 +43,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install pyinstaller keyring pypdf psutil pytest
           npm install --global @tauri-apps/cli@2
+      - name: Build the window
+        working-directory: desktop/ui
+        run: |
+          npm ci
+          npm run build
       - name: Runtime tests on this system
         run: python -m pytest -q tests/test_desktop_runtime.py tests/test_desktop_hunt.py tests/test_desktop_team.py
       - name: Package the runtime
@@ -116,6 +121,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build the window
+        working-directory: desktop/ui
+        run: npm ci && npm run build
       - run: |
           python -m pip install --upgrade pip
           python -m pip install pytest playwright keyring pypdf

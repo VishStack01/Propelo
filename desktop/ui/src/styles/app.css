@@ -1,0 +1,112 @@
+@import "./looseleaf.css";
+@import "@fontsource-variable/figtree";
+
+/* Propelo on Looseleaf: a lavender notice board, cream paper, ink, one pink accent, a yellow highlighter.
+   Kevin Sans is kept for titles and stamps. Everything a person reads or types is Figtree. */
+:root {
+  --ll-desk: #bdb6fc;
+  --ll-desk-deep: #a69df2;
+  --ll-paper: #fffcf7;
+  --ll-paper-shade: #f2eadc;
+  --ll-slip: #fffcf7;
+  --ll-card: #fffcf7;
+  --ll-sticky-yellow: #fcf15c;
+  --ll-sticky-pink: #ffc2dc;
+  --ll-sticky-orange: #ffb08c;
+  --ll-sticky-blue: #d9d5ff;
+  --ll-ink: #151515;
+  --ll-ink-soft: #4f4a44;
+  --ll-ink-muted: #4f4a44;
+  --ll-ink-you: #151515;
+  --ll-pencil: #6e675d;
+  --ll-pencil-text: #625b52;
+  --ll-pencil-mark: #9b9287;
+  --ll-red: #b72f19;
+  --ll-green: #43590f;
+  --ll-marker: #ff85ba;
+  --ll-orange-text: #9a3412;
+  --ll-hi: #fcf15c;
+  --ll-hi-deep: #8a7a00;
+  --ll-focus: #3859f9;
+  --ll-link-hover: #000;
+  --ll-shade: 46 36 92;
+  --app-selected: color-mix(in srgb, var(--ll-hi) 55%, var(--ll-paper));
+  --app-bad: #fbe3de;
+  --app-line: #e2d9ca;
+  --ll-wobble: 0.75;
+  --ll-stroke-fine: 1.5;
+}
+:root.dark {
+  color-scheme: dark;
+  --app-selected: color-mix(in srgb, var(--ll-hi) 38%, var(--ll-paper));
+  --ll-desk: #26233d;
+  --ll-desk-deep: #1d1a30;
+  --ll-paper: #1b1a18;
+  --ll-paper-shade: #2b2824;
+  --ll-slip: #24221f;
+  --ll-card: #1b1a18;
+  --ll-sticky-yellow: #5a5413;
+  --ll-sticky-pink: #5e2f45;
+  --ll-sticky-orange: #63331f;
+  --ll-sticky-blue: #3a3563;
+  --ll-ink: #f6f0e4;
+  --ll-ink-soft: #d6cec1;
+  --ll-ink-muted: #d6cec1;
+  --ll-ink-you: #f6f0e4;
+  --ll-pencil: #a59d91;
+  --ll-pencil-text: #b3ab9f;
+  --ll-pencil-mark: #7d766c;
+  --ll-red: #ff9a86;
+  --ll-green: #b9cf83;
+  --ll-orange-text: #ffb08c;
+  --ll-hi: #7a7011;
+  --ll-hi-deep: #d8cb3a;
+  --ll-focus: #9db0ff;
+  --ll-link-hover: #fff;
+  --ll-shade: 0 0 0;
+  --ll-blend: normal;
+  --primary-foreground: #151515;
+  --app-bad: #46211b;
+  --app-line: #38342f;
+}
+/* The drawn parts set their own copy of the theme inside a scope, so the dark accent text is set there too. */
+.dark [data-ll-scope] { --primary-foreground: #151515; }
+select[data-slot="native-select"] { padding-block: 6px; line-height: 24px; } select[data-slot="native-select"][data-size="sm"] { padding-block: 4px; }
+.ll-ink-blend { mix-blend-mode: var(--ll-blend); }
+
+@theme inline {
+  --color-selected: var(--app-selected);
+  --color-bad-soft: var(--app-bad);
+  --color-line: var(--app-line);
+  --color-good: var(--ll-green);
+  --color-bad: var(--ll-red);
+  --color-quiet: var(--ll-pencil-text);
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { font-size: 15px; line-height: 1.5; overflow: hidden; font-optical-sizing: auto; }
+  h1, h2, h3, .title { font-family: var(--font-script); letter-spacing: -0.035em; word-spacing: -0.08em; }
+  :is(h1, h2, h3, h4).font-sans { letter-spacing: normal; word-spacing: normal; }
+  button, input, select, textarea { font: inherit; }
+  ::selection { background: var(--ll-hi); color: var(--ll-ink); }
+  .dark ::selection { color: #fff; }
+}
+@layer components {
+  /* The sheet everything is written on. The selected section's tab is the same paper, so it reads as one piece. */
+  .sheet { background: var(--ll-paper); border-radius: 14px; box-shadow: 0 1px 2px rgb(var(--ll-shade) / .18), 0 14px 34px -18px rgb(var(--ll-shade) / .45); }
+  .rail-item { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; min-height: 38px; padding: 0 12px; border-radius: 10px 0 0 10px; text-align: left; color: var(--ll-ink); font-weight: 500; }
+  .rail-item:hover { background: color-mix(in srgb, var(--ll-paper) 34%, transparent); }
+  .rail-item[aria-current="page"] { background: var(--ll-paper); font-weight: 650; }
+  .rail-item:focus-visible { outline-offset: -3px; }
+  .count { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; }
+  /* The highlighter: the words from a posting that decided something. */
+  .said { background: linear-gradient(to top, color-mix(in srgb, var(--ll-hi) 82%, transparent) 78%, transparent 78%); -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 .16em; border-radius: 2px; }
+  .row-link { display: block; width: 100%; text-align: left; border-radius: 10px; }
+  .prose-chat p + p, .prose-chat p + ul, .prose-chat p + ol, .prose-chat pre { margin-top: .55em; }
+  .prose-chat ul { list-style: disc; padding-left: 1.3em; } .prose-chat ol { list-style: decimal; padding-left: 1.4em; }
+  .prose-chat code { font-size: 13px; background: var(--ll-paper-shade); border-radius: 4px; padding: 1px 4px; }
+  .prose-chat pre { background: var(--ll-paper-shade); border-radius: 10px; padding: 12px; overflow-x: auto; } .prose-chat pre code { padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@media (prefers-contrast: more) { :root { --app-line: #6e675d; --ll-pencil-text: #3b362f; } :root.dark { --app-line: #a59d91; --ll-pencil-text: #e2dacd; } }

@@ -18,7 +18,7 @@ import gzip
 import json
 import re
 from collections import Counter
-from datetime import date
+from datetime import UTC, date, datetime
 
 from .. import ats, countries, drill, followups, gates, jd, keywords, matchscore, referrals, sponsorbrief, sponsors, visaclock
 from .hunt import FEED_FILE, Hunt, can_sponsor
@@ -160,6 +160,45 @@ class Team:
                           "features": [{"n": n2, "name": f, "state": s, "note": note} for n2, f, b, s, note in FEATURES if b == i]} for i, n, c, p, d in BOTS],
                 "jobs": [{"id": j["id"], "label": f"{j['title']} at {j['company']}"} for j in self.hunt.jobs() if j["stage"] in STAGES_WITH_WORK],
                 "visa": self.store.get("hunt:visa") or {}, "me": self.store.get("hunt:me") or {}}
+
+    def today(self) -> dict:
+        """What needs the person now, most urgent first: one line each, from the bot whose job it is. Nothing here is
+        a nudge to be busy; when nothing is waiting, the list is empty and the window says so."""
+        n, out, state = self.names(), [], self.hunt.state()
+        if not state["profile"]:
+            return {"items": [], "visa": None, "ready": False}
+        jobs = self.hunt.jobs()
+
+        def add(bot, key, title, text, *acts):
+            out.append({"id": f"{bot}:{key}", "bot": bot, "name": n[bot], "title": title, "text": text, "acts": [dict(zip(("label", "do", "arg", "main"), a, strict=False)) for a in acts]})
+        c = visaclock.clock(self.store.get("hunt:visa"))
+        b = c and c["badge"]
+        if b and b["tone"] in ("urgent", "over"):
+            add("gatekeeper", "visa", f"{b['days']} {b['label']}", c["next"], ("See my dates", "task", {"bot": "guide", "task": "dates"}, True))
+        for j in jobs:
+            if j["stage"] == "approved" and j.get("openedAt"):
+                add("tailor", "sent:" + j["id"], f"Did you apply to {j['company']}?", f"You opened {j['title']}.", ("Yes, I applied", "move", {"id": j["id"], "to": "applied"}, True), ("Open it again", "open", {"id": j["id"]}, False))
+        for r in self._due({})["rows"]:
+            if r["act"]:
+                add("tracker", "due:" + r["act"]["given"]["job"] + r["act"]["given"]["kind"], "Follow up: " + r["title"], r["text"], ("I sent it", "do", {"bot": "tracker", **{k: r["act"][k] for k in ("task", "given")}}, True))
+        for j in jobs:
+            if j["stage"] == "interview":
+                add("coach", "practise:" + j["id"], f"Get ready for {j['company']}", f"You have an interview for {j['title']}.", ("Practise my resume", "task", {"bot": "coach", "task": "drill"}, True))
+        found = sum(1 for j in jobs if j["stage"] == "found")
+        if found:
+            add("scout", "found", f"{found} job{'' if found == 1 else 's'} to decide on", "Approve the ones you want. Skip the rest.", ("Go through them", "view", "jobs", True))
+        waiting = [j for j in jobs if j["stage"] == "approved" and not j.get("openedAt")]
+        if waiting:
+            one = len(waiting) == 1
+            add("tailor", "apply", f"{len(waiting)} approved job{'' if one else 's'} to apply to", waiting[0]["title"] + " at " + waiting[0]["company"] + ("" if one else f" and {len(waiting) - 1} more"), ("Apply", "view", "apps", True))
+        last = (state["run"] or {}).get("finishedAt")
+        if (state["run"] or {}).get("state") != "running" and (not last or (datetime.now(UTC) - datetime.fromisoformat(last)).total_seconds() > 12 * 3600):
+            add("scout", "look", "Look for new jobs", "The last search was more than 12 hours ago." if last else "I haven't looked yet.", ("Find new jobs", "find", None, True))
+        if state["profile"]["needsVisa"] and not c:
+            add("gatekeeper", "tell", "Tell me about your visa", "I'll count the days and tell you what it lets you do.", ("Add my visa", "task", {"bot": "gatekeeper", "task": "visa"}, True))
+        if not state["resume"]:
+            add("builder", "resume", "Add your resume", "Then I can show which skills in a job you already have.", ("Add it", "edit", None, True))
+        return {"items": out, "ready": True, "visa": {"days": b["days"], "label": b["label"], "tone": b["tone"], "total": b["total"]} if b else None}
 
     def activity(self) -> list[dict]:
         names = self.names()
@@ -426,6 +465,8 @@ class Team:
             return self.do(b.get("bot"), b.get("task"), b.get("given") or {})
         if route == ("POST", "/v1/team/open"):
             return {"ok": self.open_link(body().get("n"))}
+        if route == ("GET", "/v1/team/today"):
+            return self.today()
         if route == ("GET", "/v1/team/activity"):
             return {"activity": self.activity()}
         return None
