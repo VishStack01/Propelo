@@ -25,3 +25,9 @@ body > footer:has(.ground) { padding: 0; margin: 0; border: 0; background: none;
 .inner .wrap { width: min(1120px, 100% - 40px); max-width: none; padding-inline: 0; margin-inline: auto; }
 .inner main h1 { font-family: "Kevin Sans", "Figtree", sans-serif; font-weight: 700; font-size: clamp(36px, 4.4vw, 56px); line-height: 1.08; letter-spacing: -.045em; word-spacing: -.1em; }
 .inner .toc { margin-left: -12px; }
+
+/* Waiting: three small keys, tapped one after another. */
+.keys { display: inline-flex; gap: 6px; margin-right: 12px; padding-bottom: 3px; vertical-align: -1px; } .keys i { width: 14px; height: 14px; border-radius: 4px; background: #fffaf0; box-shadow: 0 0 0 1.5px #151515, 0 4px 0 0 #d8ccb6, 0 4px 0 1.5px #151515; animation: tap 1.05s cubic-bezier(.22, 1, .36, 1) infinite; } .keys i:nth-child(2) { animation-delay: .15s; } .keys i:nth-child(3) { animation-delay: .3s; }
+@keyframes tap { 0%, 50%, 100% { transform: none; box-shadow: 0 0 0 1.5px #151515, 0 4px 0 0 #d8ccb6, 0 4px 0 1.5px #151515; } 20% { transform: translateY(3px); box-shadow: 0 0 0 1.5px #151515, 0 1px 0 0 #d8ccb6, 0 1px 0 1.5px #151515; } }
+.mini-flag { display: inline-block; width: 20px; height: 15px; border-radius: 3px; margin-right: 8px; vertical-align: -2px; box-shadow: 0 0 0 1px rgb(21 21 21 / .12); }
+@media (prefers-reduced-motion: reduce) { .keys i { animation: none; } }

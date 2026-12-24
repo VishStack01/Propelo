@@ -7,6 +7,8 @@ What this repository includes from other projects, and the licence each came wit
 | Kevin Sans (`website/assets/fonts/KevinSans-Bold.woff2`) | [Looseleaf](https://github.com/kevintngo/looseleaf), Copyright (c) 2026 Looseleaf contributors | MIT, text below | Titles on the website |
 | Figtree (`website/assets/fonts/figtree.woff2`) | [@fontsource-variable/figtree](https://fontsource.org/fonts/figtree) | SIL OFL 1.1 | Text on the website |
 | Characters (`website/assets/crew`) | [Open Peeps](https://www.openpeeps.com) by Pablo Stanley | CC0 | The ten helpers |
+| Country flags (`website/assets/flags`) | [flag-icons](https://github.com/lipis/flag-icons), Copyright (c) 2013 Panayiotis Lipiridis | MIT, text below | The four countries |
+| Logos of the sources (`website/assets/logos`) | Each company's own website, saved unchanged by `scripts/source_logos.py` | Trademarks of their owners, shown only to name them. Propelo isn't affiliated with them | Where the jobs come from |
 | The idea of a helper woken by one key | [Clicky](https://github.com/farzaa/clicky), Copyright (c) 2026 Farza | MIT | No code copied |
 
 ## The MIT licence

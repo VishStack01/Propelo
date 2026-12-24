@@ -22,7 +22,7 @@ function helper(real) {
 	function menu() { turn++; face("guide", "Guide"); $("#helper-ask").textContent = "What do you need?"; const pills = el("div", "", "pills"); for (const d of DO) { const b = el("button", d[0], "gel gel-lav gel-s"); b.type = "button"; b.onclick = () => run(d); pills.append(b); } body.replaceChildren(pills); }
 	async function run([ask, bot, name, steps, title, lines]) {
 		const mine = ++turn; face(bot, name); $("#helper-ask").textContent = ask;
-		for (const s of steps) { body.replaceChildren(el("p", s, "working")); await wait(850); if (mine !== turn) return; }
+		for (const s of steps) { const p = el("p", "", "working"), k = el("span", "", "keys"); k.append(el("i"), el("i"), el("i")); p.append(k, s); body.replaceChildren(p); await wait(850); if (mine !== turn) return; }
 		const out = el("div", "", "result"), ul = el("ul"); lines.forEach((l) => ul.append(el("li", l))); out.append(el("h3", title), ul);
 		const again = el("button", "Ask something else", "gel gel-s"); again.type = "button"; again.onclick = () => { menu(); body.querySelector("button").focus(); };
 		body.replaceChildren(out, el("p", "This is an example. In the app, the answers are about you.", "example"), again); again.focus({ preventScroll: true });
@@ -81,4 +81,28 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObse
 			el.classList.add("wait"); seen.observe(el);
 		});
 	}
+}
+
+/* From found to applied: the scenes follow each other while they are on screen. Choosing one, or Pause, stops that. */
+{
+	const demo = $("#demo"), part = $("#how"), stop = $("#demo-stop"), scenes = [...demo.querySelectorAll(".scene")], steps = [...document.querySelectorAll("#steps button")];
+	const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	let now = 0;
+	const go = (i) => {
+		now = i;
+		scenes.forEach((s, n) => s.classList.toggle("on", n === i));
+		steps.forEach((b, n) => { b.setAttribute("aria-pressed", String(n === i)); b.style.setProperty("--time", scenes[n].style.getPropertyValue("--time")); });
+	};
+	const hold = (on) => { part.classList.toggle("held", on); stop.textContent = on ? "Play" : "Pause"; };
+	if (!calm) {
+		demo.classList.add("play"); scenes[0].classList.remove("on"); stop.hidden = false;
+		let started = false, chosen = false;
+		new IntersectionObserver(([e]) => {
+			if (e.isIntersecting && !started) { started = true; part.classList.add("auto"); go(0); }
+			else if (started && !chosen) hold(!e.isIntersecting);
+		}, { threshold: 0.35 }).observe(demo);
+		part.addEventListener("animationend", (e) => { if (e.animationName === "fill" && e.target.matches("#steps button")) go((now + 1) % scenes.length); });
+		steps.forEach((b, i) => { b.onclick = () => { started = chosen = true; part.classList.remove("auto", "held"); scenes[i].classList.remove("on"); void demo.offsetWidth; go(i); stop.textContent = "Play"; }; });
+		stop.onclick = () => { if (!part.classList.contains("auto")) { chosen = false; part.classList.add("auto"); hold(false); go((now + 1) % scenes.length); } else { chosen = !part.classList.contains("held"); hold(chosen); } };
+	} else steps.forEach((b) => { b.disabled = true; });
 }

@@ -34,6 +34,7 @@ COUNTRIES = [
     ("netherlands", "NL", "the Netherlands", "The employer is on the Dutch immigration service's register of recognised sponsors, or the posting says it sponsors."),
 ]
 TITLE = {"uk": "UK", "usa": "US", "netherlands": "Netherlands", "ireland": "Ireland"}
+FLAG = {s: f'<img class="mini-flag" src="assets/flags/{f}.svg" width="20" height="15" alt="">' for s, f in (("uk", "gb"), ("usa", "us"), ("ireland", "ie"), ("netherlands", "nl"))}
 # The job board's visa filter values that match each country's signal (site_app.html, `vs`).
 BOARD_SIGNALS = {"GB": "uk%7Csponsors", "US": "us%7Copt%7Ceverify%7Csponsors", "IE": "ie%7Csponsors", "NL": "nl%7Csponsors"}
 # Pages from before Propelo narrowed to four countries: kept as redirects so old links still land somewhere.
@@ -207,7 +208,7 @@ def visa_pages(records: list[dict], out: Path, site_dir: Path, scan_at: datetime
         links = []
         for s, _, _, _ in COUNTRIES:
             here = ' aria-current="page"' if s == cur else ""
-            links.append(f'<a href="visa-jobs-{s}.html"{here}>{TITLE[s]} <span style="opacity:.6">&nbsp;{len(picked[s]):,}</span></a>')
+            links.append(f'<a href="visa-jobs-{s}.html"{here}>{FLAG[s]}{TITLE[s]} <span style="opacity:.6">&nbsp;{len(picked[s]):,}</span></a>')
         return '<nav class="vj-tabs" aria-label="Country">' + "".join(links) + "</nav>"
     tail = '\n<script src="assets/site.js"></script>\n</body>\n</html>\n'
     pages = []

@@ -36,7 +36,8 @@
 	const hub = { id: "core", el: core, x: 0, y: 0, lit: 0 };
 	const nodes = [...map.querySelectorAll(".star")].map((el, i) => ({ id: el.id, el, i, way: el.closest(".group").dataset.way, lit: 0, x: 0, y: 0 }));
 	const heads = [...map.querySelectorAll("h3")], by = new Map([hub, ...nodes].map((n) => [n.id, n])), many = stars(150, 11).filter((s) => s.y > 0.27 || Math.abs(s.x - 0.5) > 0.42);
-	let links = [], lights = [], due = 0, off = { x: 0, y: 0 };
+	let links = [], lights = [], due = 0, said = 0, off = { x: 0, y: 0 };
+	const reading = document.querySelector("#reading"), name = (n) => n.el.dataset.say || n.el.querySelector("span").textContent;
 	map.classList.add("up");
 
 	function place() {
@@ -68,6 +69,8 @@
 			const from = room(n, dy > 0) / len, end = 1 - room(to, dy < 0) / len;
 			return (n.link = { a: n, b: to, len, from: [n.x + dx * from, n.y + dy * from], end: [n.x + dx * end, n.y + dy * end] });
 		});
+		for (const n of nodes) { n.deep = 0; for (let x = n; x.on && x !== hub; x = x.next) n.deep++; }
+		reading.style.top = `${hub.y + hub.r + 16}px`;
 		lights = []; settle();
 	}
 	const spot = (l, k) => [l.a.x + (l.b.x - l.a.x) * k, l.a.y + (l.b.y - l.a.y) * k];
@@ -82,12 +85,15 @@
 		c.clearRect(0, 0, w, h); drawStars(c, w, h, t, many);
 		c.save(); c.translate(off.x, off.y);
 		c.lineWidth = 1; c.setLineDash([4, 8]);
-		for (const l of links) { c.strokeStyle = `rgb(228 224 244 / ${(0.22 + 0.2 * Math.min(l.a.lit, 1)).toFixed(3)})`; c.beginPath(); c.moveTo(...l.from); c.lineTo(...l.end); c.stroke(); }
+		// Connecting: the lines grow out from the key, and each name appears as its line gets there.
+		const grown = (deep) => (calm.matches ? 1 : 1 - (1 - Math.max(0, Math.min(1, (t - 0.3 - (deep - 1) * 0.45) / 0.6))) ** 3);
+		if (t < 4 || calm.matches) { for (const n of nodes) if (n.on) n.el.style.opacity = Math.max(0, grown(n.deep) * 3 - 2).toFixed(2); for (const el of heads) el.style.opacity = grown(3).toFixed(2); }
+		for (const l of links) { c.strokeStyle = `rgb(228 224 244 / ${(0.22 + 0.2 * Math.min(l.a.lit, 1)).toFixed(3)})`; c.beginPath(); const g = grown(l.a.deep); if (!g) continue; c.moveTo(...l.end); c.lineTo(l.end[0] + (l.from[0] - l.end[0]) * g, l.end[1] + (l.from[1] - l.end[1]) * g); c.stroke(); }
 		c.setLineDash([]);
 		due -= dt;
-		if (dt && due <= 0) {
+		if (dt && due <= 0 && t > 2) {
 			const n = pickOne(nodes.filter((x) => x.on && x.way === "in" && !links.some((l) => l.b === x)));
-			if (n) { send(n, false); n.lit = 1; }
+			if (n) { send(n, false); n.lit = 1; if (t - said > 1.5) { said = t; reading.textContent = "Reading " + name(n); } }
 			due = 0.42 + Math.random() * 0.5;
 		}
 		for (const p of lights) {

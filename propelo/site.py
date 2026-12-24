@@ -363,11 +363,7 @@ def build(feed_dir: str | Path, out_dir: str | Path, demo: str | Path | None = N
             scan_at = datetime.fromisoformat(str(summary.get("generatedAt")).replace("Z", "+00:00"))
         except ValueError:
             scan_at = now
-        home, source_logos = logos.show_sources(showcase.render(idx.read_text(encoding="utf-8"), records, logo_map, len(records), scan_at), logo_files)
-        for f in source_logos:
-            (out / "logos").mkdir(exist_ok=True)
-            shutil.copy(Path(logos_dir) / "files" / f, out / "logos" / f)
-        idx.write_text(home, encoding="utf-8")
+        idx.write_text(showcase.render(idx.read_text(encoding="utf-8"), records, logo_map, len(records), scan_at), encoding="utf-8")
         # Free sponsor check (the registers as text) and the visa-jobs lists, from this scan.
         growth = growth_pages.visa_pages(records, out, site_dir, scan_at)
         meta["sponsorCheck"] = growth_pages.sponsor_data(feed_dir, out)

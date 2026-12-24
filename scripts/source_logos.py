@@ -12,7 +12,12 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from propelo.logos import SOURCES, http_get  # noqa: E402
+from propelo.logos import http_get  # noqa: E402
+
+# The name used in website/index.html -> the company's own website.
+SOURCES = {"greenhouse": "greenhouse.com", "lever": "lever.co", "ashby": "ashbyhq.com", "teamtailor": "teamtailor.com",
+           "smart": "smartrecruiters.com", "workable": "workable.com", "remotive": "remotive.com", "remoteok": "remoteok.com",
+           "himalayas": "himalayas.app", "wwr": "weworkremotely.com", "jobicy": "jobicy.com"}
 
 OUT = ROOT / "website" / "assets" / "logos"
 

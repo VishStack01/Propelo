@@ -400,7 +400,7 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;text-overflow:elli
     <aside class="filters" id="filters" aria-label="Filters"></aside>
     <section aria-labelledby="count">
       <div class="rhead">
-        <h2 id="count" aria-live="polite">Loading roles</h2>
+        <h2 id="count" aria-live="polite"><span class="keys" aria-hidden="true"><i></i><i></i><i></i></span>Loading today's jobs</h2>
         <button class="btn only-mobile" id="openf" type="button">Filters</button>
         <select id="sort" aria-label="Sort"><option value="new">Newest first</option><option value="rel">Best match</option><option value="pay">Highest stated pay</option></select>
       </div>
@@ -614,7 +614,7 @@ function facet(title, key, values, label){
 function renderFilters(){
   const whereCounts = {}; for (const j of ALL) if (pass(j, 'where')) for (const k of Object.keys(WHERE)) if (whereHit(j, k)) whereCounts[k] = (whereCounts[k] || 0) + 1;
   const whereOpts = Object.entries(WHERE)
-    .map(([k, l]) => `<label class="opt"><input type="radio" name="where" data-f="where" value="${k}" ${F.where === k ? 'checked' : ''}><span>${l}</span><span class="n">${fmt(whereCounts[k] || 0)}</span></label>`).join('');
+    .map(([k, l]) => `<label class="opt"><input type="radio" name="where" data-f="where" value="${k}" ${F.where === k ? 'checked' : ''}><span>${['US', 'GB', 'IE', 'NL'].includes(k) ? `<img class="mini-flag" src="assets/flags/${k.toLowerCase()}.svg" width="20" height="15" alt="">` : ''}${l}</span><span class="n">${fmt(whereCounts[k] || 0)}</span></label>`).join('');
   const postedCounts = {}; for (const j of ALL) if (pass(j, 'posted')){ const h = hoursAgo(j.p); for (const [d] of POSTED) if (!d || (h != null && h <= Number(d) * 24)) postedCounts[d] = (postedCounts[d] || 0) + 1; }
   const postedOpts = POSTED.map(([d, l]) => `<label class="opt"><input type="radio" name="posted" data-f="posted" value="${d}" ${F.posted === d ? 'checked' : ''}><span>${l}</span><span class="n">${fmt(postedCounts[d] || 0)}</span></label>`).join('');
   const catVals = [...new Set(ALL.flatMap(j => j.cat))].sort();
@@ -693,7 +693,7 @@ async function openJob(id){
   const base = ALL.find(j => j.id === id);
   sheet.hidden = false; scrim.hidden = false; requestAnimationFrame(() => { sheet.classList.add('on'); scrim.classList.add('on'); });
   document.body.style.overflow = 'hidden';
-  sheet.innerHTML = `<div class="shead"><span class="small">Loading the posting</span><button class="btn x" type="button" data-act="close" aria-label="Close">Close</button></div>`;
+  sheet.innerHTML = `<div class="shead"><span class="small"><span class="keys" aria-hidden="true"><i></i><i></i><i></i></span>Loading the posting</span><button class="btn x" type="button" data-act="close" aria-label="Close">Close</button></div>`;
   let d = null;
   try { const r = await fetch('data/jobs/' + encodeURIComponent(id) + '.json'); if (r.ok) d = await r.json(); } catch(e) {}
   d = d || base;

@@ -118,3 +118,49 @@ def test_the_key_in_the_sky_opens_the_helper(visit):
     assert page.is_visible("#helper")
     page.keyboard.press("Escape")
     assert not page.is_visible("#helper")
+
+
+def test_every_source_and_country_shows_its_own_logo_or_flag(visit):
+    page = visit()
+    show(page, "#sky")
+    page.wait_for_timeout(3000)
+    got = page.evaluate("""() => [...document.querySelectorAll('.star:not(.off)')].map(e => { const i = e.querySelector('img'); return [e.innerText.trim(), i && i.naturalWidth > 0, i && i.getAttribute('src'), Number(getComputedStyle(e).opacity)]; })""")
+    assert len(got) == 19 and all(ok and seen == 1 for _, ok, _, seen in got), got
+    assert sum("assets/logos/" in src for *_, src, _ in got) == 11 and sum("assets/flags/" in src for *_, src, _ in got) == 4
+
+
+def test_from_found_to_applied_plays_by_itself_and_can_be_chosen_and_paused(visit):
+    page = visit()
+    now = "() => [...document.querySelectorAll('#steps button')].findIndex(b => b.getAttribute('aria-pressed') === 'true')"
+    show(page, "#how")
+    page.wait_for_function("document.querySelector('#how').classList.contains('auto')")
+    assert page.evaluate(now) == 0 and page.locator(".scene.on").count() == 1
+    page.wait_for_function(f"({now})() === 1", timeout=9000)            # it goes on alone
+    page.click("#demo-stop")
+    assert page.inner_text("#demo-stop") == "Play"
+    left = "document.querySelector('.scene.on .sweep').getAnimations()[0].currentTime"
+    held = page.evaluate(left)
+    page.wait_for_timeout(400)
+    assert page.evaluate(left) == held                                   # and stands still when paused
+    page.click("#steps button >> nth=2")
+    page.wait_for_function("getComputedStyle(document.querySelector('.scene.on .y2')).opacity === '1'", timeout=12000)
+    assert page.evaluate(now) == 2 and page.wrong == []                  # a chosen step plays to its end and stays
+
+
+@pytest.mark.parametrize("how", [{"js": False}, {"reduced_motion": "reduce"}])
+def test_the_story_is_told_without_motion_too(visit, how):
+    page = visit(**how)
+    for n in range(3):
+        scene = page.locator(".scene").nth(n)
+        assert scene.is_visible() and scene.evaluate("e => getComputedStyle(e).opacity") == "1"
+    assert page.locator(".y2").evaluate("e => getComputedStyle(e).opacity") == "1" and page.locator(".y1").evaluate("e => getComputedStyle(e).opacity") == "0"
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_nothing_in_the_story_is_cut_off(visit, width):
+    page = visit(width)
+    show(page, "#how")
+    for n in range(3):
+        page.click(f"#steps button >> nth={n}")
+        page.wait_for_timeout(200)
+        assert page.evaluate("() => { const s = document.querySelector('.scene.on'); return s.scrollHeight <= s.clientHeight + 1 && s.scrollWidth <= s.clientWidth + 1; }"), n

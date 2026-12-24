@@ -296,26 +296,6 @@ def update(cache: str | Path, mapping: dict[str, str], get: Getter = http_get, w
     return {"companies": len(mapping), "checked": len(pending), "fetched": len(todo), "withLogo": got}
 
 
-# Where the scan reads from, as shown in the sky on the home page (website/index.html, data-logo) -> their own website.
-SOURCES = {"greenhouse": "greenhouse.com", "lever": "lever.co", "ashby": "ashbyhq.com", "teamtailor": "teamtailor.com",
-           "smart": "smartrecruiters.com", "workable": "workable.com", "remotive": "remotive.com", "remoteok": "remoteok.com",
-           "himalayas": "himalayas.app", "wwr": "weworkremotely.com", "jobicy": "jobicy.com"}
-_LOGO = re.compile(r'<b aria-hidden="true" data-logo="(\w+)">[^<]*</b>')
-
-
-def show_sources(page: str, files: dict[str, str]) -> tuple[str, set[str]]:
-    """The home page with each source's own logo in place of its first letter, and the files that uses. No logo: the letter stays."""
-    used = set()
-
-    def put(m):
-        f = files.get("source-" + m.group(1))
-        if not f:
-            return m.group(0)
-        used.add(f)
-        return f'<b aria-hidden="true" class="has-logo"><img src="logos/{f}" width="36" height="36" alt=""></b>'
-    return _LOGO.sub(put, page), used
-
-
 def for_site(cache: str | Path | None) -> dict[str, str]:
     """Company slug -> logo file name in the cache, for the companies that have one."""
     if not cache or not (Path(cache) / "manifest.json").exists():
@@ -345,6 +325,4 @@ def run(feed_dir: str | Path, cache: str | Path, get: Getter = http_get, log=pri
     if (feed_dir / "boards.json").exists():
         boards = json.loads((feed_dir / "boards.json").read_text()).get("companies", {})
         websites = {k: v.get("website", "") for k, v in boards.items() if v.get("website")}
-    sources = {"source-" + k: v for k, v in SOURCES.items()}
-    update(cache, sources, get=get, log=lambda *_: None)      # first, so a long list of employers can't push them out
-    return update(cache, {**discover(records, texts, websites), **sources}, get=get, log=log, **kw)
+    return update(cache, discover(records, texts, websites), get=get, log=log, **kw)
