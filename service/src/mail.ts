@@ -26,6 +26,9 @@ export function write(m: Mail): { subject: string; text: string } {
 	};
 }
 
+/** False until the owner has entered the Resend key. Until then nobody is asked for an email address we could do nothing with. */
+export const mailIsOn = (): boolean => env.RESEND_API_KEY.startsWith("re_");
+
 export async function send(m: Mail): Promise<void> {
 	const { subject, text } = write(m);
 	const r = await fetch("https://api.resend.com/emails", {

@@ -9,7 +9,11 @@ export async function file(name: string, request: Request): Promise<Response> {
 	if (!OPEN.test(name)) {
 		throw new Refusal(404, "There is no such file.");
 	}
-	const o = await env.FILES.get(name, { onlyIf: request.headers, range: request.headers });
+	const bucket = env.FILES;
+	if (!bucket) {
+		return fromFeed(name);
+	}
+	const o = await bucket.get(name, { onlyIf: request.headers, range: request.headers });
 	if (!o) {
 		throw new Refusal(404, "There is no such file.");
 	}
@@ -34,8 +38,33 @@ export async function file(name: string, request: Request): Promise<Response> {
 	return new Response(o.body, { status: r ? 206 : 200, headers: h });
 }
 
+/** While storage is off: the small summary is passed on, the large list is fetched from where it is published. */
+async function fromFeed(name: string): Promise<Response> {
+	if (name === "jobs/india.jsonl.gz") {
+		return Response.redirect(`${env.JOB_FEED}/india.jsonl.gz`, 302);
+	}
+	if (name !== "jobs/summary.json") {
+		throw new Refusal(404, "There is no such file.");
+	}
+	const r = await fetch(`${env.JOB_FEED}/summary.json`, {
+		headers: { "User-Agent": "propelo" },
+		cf: { cacheEverything: true, cacheTtl: 300 },
+	});
+	if (!r.ok) {
+		await r.body?.cancel();
+		throw new Refusal(502, "The job list can't be reached right now.");
+	}
+	return new Response(r.body, {
+		headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
+	});
+}
+
 /** Copies the newest job file here. The list of jobs goes first and its summary last, so a summary never describes a list that isn't there. */
 export async function copyJobs(): Promise<string> {
+	const bucket = env.FILES;
+	if (!bucket) {
+		return "off";
+	}
 	const latest = await fetch(`${env.JOB_FEED}/summary.json`, {
 		headers: { "User-Agent": "propelo" },
 	});
@@ -47,7 +76,7 @@ export async function copyJobs(): Promise<string> {
 	if (!generatedAt) {
 		throw new Error("the job feed has no date");
 	}
-	const have = await env.FILES.head("jobs/summary.json");
+	const have = await bucket.head("jobs/summary.json");
 	if (have?.customMetadata?.generatedAt === generatedAt) {
 		return "same";
 	}
@@ -56,11 +85,11 @@ export async function copyJobs(): Promise<string> {
 	if (!list.ok || !list.body || !size) {
 		throw new Error(`the job list answered ${list.status}`);
 	}
-	await env.FILES.put(`jobs/${JOBS[0]}`, list.body.pipeThrough(new FixedLengthStream(size)), {
+	await bucket.put(`jobs/${JOBS[0]}`, list.body.pipeThrough(new FixedLengthStream(size)), {
 		httpMetadata: { contentType: "application/gzip" },
 		customMetadata: { generatedAt },
 	});
-	await env.FILES.put("jobs/summary.json", text, {
+	await bucket.put("jobs/summary.json", text, {
 		httpMetadata: { contentType: "application/json" },
 		customMetadata: { generatedAt },
 	});

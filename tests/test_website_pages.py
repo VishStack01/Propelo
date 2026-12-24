@@ -19,7 +19,7 @@ PAGES = ["", "signin", "account", "link", "privacy", "nothing-here"]
 
 
 class Site(BaseHTTPRequestHandler):
-    signed_in, builds, posthog, asked, jobs = False, [], None, [], None
+    signed_in, builds, posthog, asked, jobs, signin = False, [], None, [], None, True
 
     def log_message(self, *a):
         pass
@@ -36,7 +36,7 @@ class Site(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
         if path == "/api/config":
-            return self.reply(200, {"turnstile": "key", "posthog": Site.posthog, "builds": Site.builds})
+            return self.reply(200, {"signin": Site.signin, "turnstile": "key", "posthog": Site.posthog, "builds": Site.builds})
         if path == "/api/me":
             if not Site.signed_in:
                 return self.reply(401, {"error": "Sign in first."})
@@ -64,6 +64,7 @@ class Site(BaseHTTPRequestHandler):
 @pytest.fixture()
 def site():
     Site.signed_in, Site.builds, Site.posthog, Site.asked, Site.jobs = False, [], None, [], None
+    Site.signin = True
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Site)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     with sync_api.sync_playwright() as pw:
@@ -205,3 +206,10 @@ def test_the_pages_follow_the_house_rules():
         assert not re.search(r"guaranteed? (?:job|interview|offer)|\d+% (?:of|more)|testimonial", text, re.I), f.name
         for link in re.findall(r'(?:href|src|srcset)="/([^"#?]*)', text):
             assert not link or link in {"jobs"} or link.startswith("api/") or (PUBLIC / link).exists() or (PUBLIC / f"{link}.html").exists(), f"{f.name}: {link}"
+
+
+def test_sign_in_says_so_while_accounts_are_closed(site):
+    Site.signin = False
+    page = site("signin")
+    page.wait_for_selector("text=Accounts aren't open yet")
+    assert not page.is_visible("#email") and page.outside == [] and page.errors == []

@@ -376,13 +376,13 @@ describe("files and jobs", () => {
 		}
 	});
 	it("keeps the last good job file when the new one can't be read", async () => {
-		await env.FILES.put("jobs/india.jsonl.gz", "good");
+		await env.FILES!.put("jobs/india.jsonl.gz", "good");
 		answers["summary.json"] = () => Response.json({ generatedAt: "2026-12-25T10:00:00Z" });
 		answers["india.jsonl.gz"] = () => new Response("no", { status: 500 });
 		await expect(
 			worker.scheduled(createScheduledController({ cron: "7 * * * *", scheduledTime: new Date() })),
 		).rejects.toThrow("500");
-		expect(await (await env.FILES.get("jobs/india.jsonl.gz"))!.text()).toBe("good");
+		expect(await (await env.FILES!.get("jobs/india.jsonl.gz"))!.text()).toBe("good");
 	});
 	it("deletes what has expired once a day", async () => {
 		const me = await signIn();
@@ -418,5 +418,30 @@ describe("email", () => {
 		vi.spyOn(console, "log").mockImplementation((x: string) => void said.push(x));
 		expect(await batch(m)).toEqual({ acks: 0, retries: 1 });
 		expect(said.join()).not.toMatch(/maya|123456/); // the log says what failed, not whose it was
+	});
+});
+
+describe("before the owner has turned everything on", () => {
+	it("asks nobody for an email address while no email can be sent", async () => {
+		vi.spyOn(env, "RESEND_API_KEY", "get").mockReturnValue("not-set");
+		expect(await (await call("GET", "/api/config")).json()).toMatchObject({ signin: false });
+		const r = await call("POST", "/api/signin", { email: "maya@example.com", turnstile: "x" });
+		expect([r.status, await say(r)]).toEqual([503, expect.stringContaining("aren't open yet")]);
+		expect(outside).toEqual([]);
+		expect(await env.DB.prepare("SELECT count(*) AS n FROM codes").first("n")).toBe(0);
+	});
+	it("reads the job file from where it is published while storage is off", async () => {
+		vi.spyOn(env, "FILES", "get").mockReturnValue(undefined);
+		answers["summary.json"] = () => Response.json({ openings: 3 });
+		expect(await (await call("GET", "/files/jobs/summary.json")).json()).toEqual({ openings: 3 });
+		expect((await call("GET", "/files/jobs/india.jsonl.gz")).headers.get("Location")).toContain(
+			"/india.jsonl.gz",
+		);
+		expect((await call("GET", "/files/app/Propelo.dmg")).status).toBe(404);
+		expect(await (await call("GET", "/api/config")).json()).toMatchObject({ builds: [] });
+		await worker.scheduled(
+			createScheduledController({ cron: "7 * * * *", scheduledTime: new Date() }),
+		);
+		expect(outside).toHaveLength(1);
 	});
 });

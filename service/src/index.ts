@@ -5,13 +5,14 @@ import { bodyLimit } from "hono/body-limit";
 import * as auth from "./auth.ts";
 import { copyJobs, file } from "./files.ts";
 import * as link from "./link.ts";
-import { deliver } from "./mail.ts";
+import { deliver, mailIsOn } from "./mail.ts";
 import type { Mail } from "./mail.ts";
 import * as passes from "./passes.ts";
 import { report, sweep } from "./reports.ts";
 import { log, Refusal, token } from "./util.ts";
 
 const app = new Hono();
+const CLOSED = "Accounts aren't open yet. The job list works without one, and so will the app.";
 const ip = (h: Headers): string => h.get("CF-Connecting-IP") ?? "local";
 
 app.onError((e, c) => {
@@ -111,16 +112,20 @@ app.get("/api/health", async (c) => {
 });
 /** What the pages need to know. Nothing here is secret. */
 app.get("/api/config", async (c) => {
-	const builds = await env.FILES.list({ prefix: "app/", limit: 20 });
+	const builds = await env.FILES?.list({ prefix: "app/", limit: 20 });
 	return c.json({
+		signin: mailIsOn(),
 		turnstile: env.TURNSTILE_SITE_KEY,
 		posthog: env.POSTHOG_KEY || null,
-		builds: builds.objects.map((o) => o.key.slice(4)).filter((k) => !k.endsWith(".json")),
+		builds: (builds?.objects ?? []).map((o) => o.key.slice(4)).filter((k) => !k.endsWith(".json")),
 	});
 });
 
 app.post("/api/signin", async (c) => {
 	const b = await read(c.req);
+	if (!mailIsOn()) {
+		throw new Refusal(503, CLOSED);
+	}
 	const email = auth.address(b.email);
 	await auth.human(b.turnstile, ip(c.req.raw.headers));
 	await auth.sendCode(email);

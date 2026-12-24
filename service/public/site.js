@@ -61,6 +61,7 @@ const pages = {
 		}
 	},
 	signin(config) {
+		if (config.signin === false) { $("#email-form").remove(); $("#code-form").remove(); return say("Accounts aren't open yet. You don't need one: the job list works without it, and so will the app."); }
 		let widget;
 		script("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit").then(
 			() => {
