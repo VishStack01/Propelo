@@ -1,7 +1,7 @@
 /* One small store for the whole window: what the local service last said, which screen is open, and the messages at the
    corner. Screens read it with useApp and change it only through the functions below. */
 import { useSyncExternalStore } from "react"
-import { api, must, sure } from "@/lib/api"
+import { api, must, shell, sure } from "@/lib/api"
 
 export interface Check { gate: string; passed: boolean; value: string; quote: string }
 export interface Job {
@@ -46,6 +46,7 @@ export async function loadCore() {
   set({ providers: p.body.providers || [], settings: s.body || {} })
   const dark = s.body.theme === "dark" || (s.body.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
   document.documentElement.classList.toggle("dark", dark)
+  shell?.core.invoke("set_wake", { on: s.body.wake !== false }).catch(() => {})
 }
 
 let noteTimer = 0
@@ -58,7 +59,11 @@ export const oops = (e: unknown) => say(e instanceof Error ? e.message : String(
 /** Open a screen. The heading takes the focus, so a screen reader and the keyboard both land in the right place. */
 export function go(view: View, more: Partial<State> = {}) {
   set({ view, bot: null, task: null, note: null, command: false, ...(view === "jobs" ? {} : { editing: false }), ...more })
-  requestAnimationFrame(() => { if (!state.command) document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true }) })
+  requestAnimationFrame(() => {
+    // Not when something on the new screen already has it: the message box takes it by itself, and someone may be typing.
+    const at = document.activeElement
+    if (!state.command && !(at && at !== document.body && at.closest("main"))) document.querySelector<HTMLElement>("main h1")?.focus({ preventScroll: true })
+  })
 }
 
 let timer = 0

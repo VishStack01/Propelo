@@ -440,3 +440,82 @@ def test_no_screen_fails_the_accessibility_scan(win, theme):
     page.keyboard.press("Control+k")
     scan("search")
     assert not bad, "\n".join(bad)
+
+
+def _helper(page):
+    """The window that a tap on Command opens, beside the main one's data."""
+    address = page.url.replace("index.html", "index.html?quick=1")
+    h = page.context.new_page()
+    h.set_viewport_size({"width": 440, "height": 560})
+    h.errors = []
+    h.on("pageerror", lambda e: h.errors.append(str(e)))
+    h.on("console", lambda m: h.errors.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
+    h.goto(address)
+    h.wait_for_selector("[data-slot=helper]")
+    return h
+
+
+def test_the_helper_understands_a_request_and_does_it_there(win):
+    page = win.start()
+    h = _helper(page)
+    assert h.is_disabled("#quick-input") and h.is_visible("text=Get started")       # nothing can be asked before it knows what job
+    shot(h, "30-helper-first")
+    h.close()
+    fill(page, win.tmp)
+    page.click("main button[type=submit]")
+    cards(page, 3)
+    h = _helper(page)
+    until(h, "document.activeElement.id === 'quick-input'")
+    assert "Find new jobs" in h.inner_text("[data-slot=helper]") and "Decide on 3 jobs" in h.inner_text("[data-slot=helper]")
+    shot(h, "31-helper")
+    for f in win.rt.hunt.dir.iterdir():                                             # nothing saved yet, and it arrives slowly
+        f.unlink()
+    Feed.slow = 0.3
+    h.keyboard.type("can you please look for new jobs")
+    h.keyboard.press("Enter")
+    h.wait_for_selector("#quick-stop")
+    shot(h, "32-helper-working")
+    h.keyboard.press("Escape")                                                      # Esc stops the work, not the helper
+    h.wait_for_selector("text=Nothing was changed")
+    Feed.slow = 0.0
+    h.keyboard.press("Escape")
+    h.keyboard.type("find jobs")
+    h.keyboard.press("Enter")
+    h.wait_for_selector("text=No new jobs this time")
+    h.keyboard.press("Escape")
+    h.keyboard.type("check my cv")
+    h.keyboard.press("Enter")
+    h.wait_for_selector("[data-result] >> text=to fix")
+    assert "Brain builder" in h.inner_text("[data-slot=helper]")                      # the bot that did it is the one you see
+    shot(h, "33-helper-result")
+    h.keyboard.press("Escape")
+    h.click("[data-wish=today]")
+    h.wait_for_selector("text=Open Today")
+    h.keyboard.press("Escape")
+    h.keyboard.type("northwind")
+    assert h.locator("[data-wish]").first.inner_text().strip() == "Data Analyst at Northwind"
+    h.fill("#quick-input", "what is the capital of peru")                             # it says what it can't do, and offers what it can
+    h.keyboard.press("Enter")
+    h.wait_for_selector("text=I can't answer that yet")
+    assert h.locator("[data-wish]").count() >= 3
+    shot(h, "34-helper-sorry")
+    assert h.errors == [], h.errors
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_helper_passes_the_accessibility_scan(win, theme):
+    axe = (SRC / "node_modules" / "axe-core" / "axe.min.js").read_text(encoding="utf-8")
+    page = win.start(color_scheme=theme, reduced_motion="reduce")
+    fill(page, win.tmp)
+    page.click("main button[type=submit]")
+    cards(page, 3)
+    h = _helper(page)
+    h.evaluate(axe + ";0")
+    scan = "axe.run(document, {runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']}).then(r => r.violations.flatMap(v => v.nodes.map(n => v.id + ' | ' + n.target.join(' ') + ' | ' + (n.any[0]?.message || ''))))"
+    h.wait_for_timeout(300)
+    assert h.evaluate(scan) == []
+    h.click("[data-wish=today]")
+    h.wait_for_selector("text=Open Today")
+    h.wait_for_timeout(300)
+    shot(h, f"35-helper-{theme}")
+    assert h.evaluate(scan) == []

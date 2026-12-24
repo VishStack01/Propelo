@@ -29,7 +29,12 @@ build to anyone else as a finished product.
 4. The **Chat** screen is optional. It needs your own AI key, or Ollama running on this computer.
 
 Press **Ctrl+Shift+Space** (Windows) or **Command+Shift+Space** (Mac) anywhere for a quick question. Closing the
-main window quits Propelo completely.
+main window then keeps Propelo ready by the clock (menu bar on a Mac, notification area on Windows). Choose Quit
+Propelo there to stop it.
+
+**Tap Command by itself** (Ctrl on Windows) and Propelo appears beside your pointer, in any app. Say what you need or
+press what it offers. Shortcuts such as Command with C are not affected. Turn it off in Settings, under Waking Propelo;
+closing the window then quits Propelo completely.
 
 ## Removing it
 

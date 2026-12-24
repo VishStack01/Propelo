@@ -59,3 +59,11 @@ Voice, screen, files, agents and automations each add a permission. The rule for
 in [requirements.md](requirements.md): nothing is captured without a user action or a policy the user set, the
 app shows when it is capturing and where it sends it, and sending messages, submitting forms, paying, deleting
 and changing security settings always ask first.
+
+## The wake key
+
+Propelo wakes when Command (Ctrl on Windows) is tapped by itself. It does this without a keyboard hook. A few dozen
+times a second it asks the system whether that key is down and, on a Mac, how many keys and clicks there have been in
+all; on Windows, whether any other key is down at the same time. It never learns which key, keeps nothing, and needs no
+permission. The code is `desktop/src-tauri/src/wake.rs`, and a test fails if a hook is ever added. It can be turned off
+in Settings.

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Propelo account</title>
+<meta name="description" content="Your plan, your computers and your data.">
+<meta name="theme-color" content="#bdb6fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#26233d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/img/icon-192.png">
+<link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/gel.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body data-page="account">
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap top">
+<a class="name" href="/"><img src="/img/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a>
+<nav aria-label="Main"><a class="wide-only" href="/#how">How it works</a><a class="wide-only" href="/#team">The team</a><a href="/jobs">Jobs</a><a href="/account">Account</a></nav>
+</header>
+<main id="main" class="card wide"><div><h1>Your account</h1><p id="mail" class="quiet"></p></div><p class="say" id="say" role="status"></p>
+<section><h2>Plan</h2><p id="plan"></p><div class="row" id="buy"></div></section>
+<section><h2>Signed in on</h2><ul class="rows" id="places"></ul></section>
+<section><h2>Your data</h2><p>Your jobs, resume and answers are in the app, on your computer. Here we hold your email address, where you're signed in, and any passes.</p><div class="row"><a class="gel" href="/api/me/export">Download it</a><button class="gel" id="out" type="button">Sign out</button></div>
+<details><summary>Delete my account</summary><form id="delete"><label>Type your email address to delete everything we hold<input id="sure" type="email" autocomplete="off" required></label><button class="gel gel-red" type="submit">Delete my account</button></form></details></section></main>
+<footer class="foot"><div class="wrap row"><span class="name">propelo<i>.</i></span><a href="/privacy">Privacy</a><a href="mailto:trypropelo@gmail.com">trypropelo@gmail.com</a><a href="https://github.com/VishStack01/Propelo">Code on GitHub</a></div></footer>
+<script src="/site.js"></script>
+</body>
+</html>

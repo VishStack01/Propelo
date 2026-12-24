@@ -1,5 +1,6 @@
 @import "./looseleaf.css";
 @import "@fontsource-variable/figtree";
+@import "../../../../service/public/gel.css";
 
 /* Propelo on Looseleaf: a lavender notice board, cream paper, ink, one pink accent, a yellow highlighter.
    Kevin Sans is kept for titles and stamps. Everything a person reads or types is Figtree. */
@@ -36,6 +37,7 @@
   --ll-wobble: 0.75;
   --ll-stroke-fine: 1.5;
 }
+:root { --gel-focus: var(--ll-focus); }
 :root.dark {
   color-scheme: dark;
   --app-selected: color-mix(in srgb, var(--ll-hi) 38%, var(--ll-paper));
@@ -85,6 +87,7 @@ select[data-slot="native-select"] { padding-block: 6px; line-height: 24px; } sel
 
 @layer base {
   html, body, #root { height: 100%; }
+  .quick body, .quick { background: transparent; }
   body { font-size: 15px; line-height: 1.5; overflow: hidden; font-optical-sizing: auto; }
   h1, h2, h3, .title { font-family: var(--font-script); letter-spacing: -0.035em; word-spacing: -0.08em; }
   :is(h1, h2, h3, h4).font-sans { letter-spacing: normal; word-spacing: normal; }

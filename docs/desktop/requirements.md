@@ -29,7 +29,7 @@ A change that touches a Done row must update the row, its test and, if the row h
 | DSK-PRIV-1 | This version has no access to the microphone, the screen, files or other apps, and says so | Settings | | No such permission in the shell | test_first_run_to_first_answer_then_stop_and_restart | Done |
 | DSK-PRIV-2 | Export every chat; delete every chat, setting and saved key in one action | Settings | `GET /v1/export`, `DELETE /v1/data` | | test_chats_survive_a_restart_and_delete_everything_removes_them_and_the_keys | Done |
 | DSK-SHELL-1 | A global shortcut opens a small window for a quick question; if another app owns the shortcut, Settings says so | Quick window | | | smoke: shortcut registered (reported per system) | Done |
-| DSK-SHELL-2 | Closing the main window quits Propelo and its runtime; a second launch brings the first to the front | Shell | `POST /v1/shutdown` | | smoke: no_runtime_left_after_kill | Done |
+| DSK-SHELL-2 | Closing the main window keeps Propelo by the clock while the wake key is on, and quits it and its runtime when it is off; a second launch brings the first to the front | Shell | `POST /v1/shutdown` | | smoke: no_runtime_left_after_kill | Done |
 | DSK-A11Y-1 | Light and dark themes, keyboard use throughout, every field labelled, a narrow window doesn't scroll sideways | All | | | test_dark_theme_narrow_window_and_keyboard_only | Done |
 | DSK-REL-1 | No Propelo process outlives the app, including after a crash | Runtime | | Standard-input watch | test_the_runtime_announces_itself_and_stops_with_its_parent | Done |
 | DSK-REL-2 | A reply cut off by closing the app is marked Stopped next time, never left spinning | Chat | | | test_chats_survive_a_restart_and_delete_everything_removes_them_and_the_keys | Done |
@@ -67,6 +67,10 @@ A change that touches a Done row must update the row, its test and, if the row h
 | DSK-WIN-4 | Every screen, task and job can be found from one search | All | | | test_find_anything_opens_a_task_a_job_and_a_screen | Done |
 | DSK-WIN-5 | No screen fails the WCAG 2.2 A and AA rules a scanner can check, in light and dark | All | | | test_no_screen_fails_the_accessibility_scan | Done |
 | DSK-WIN-6 | The window fetches nothing from any other site | All | | Content security policy | test_one_version_everywhere_and_the_page_can_reach_only_the_shell | Done |
+| DSK-WAKE-1 | A tap on Command (Ctrl on Windows) alone wakes Propelo in any app; shortcuts, holds and clicks don't | Shell | | No keyboard hook, no permission; can be turned off | smoke: wakeKey | Done |
+| DSK-WAKE-2 | The helper opens beside the pointer, understands a request without AI, does it there and shows the result | Helper | | Esc stops the work | test_the_helper_understands_a_request_and_does_it_there | Done |
+| DSK-WAKE-3 | The helper listens to speech while the key is held | Helper | | Microphone permission, asked for when first used | | Planned |
+| DSK-WAKE-4 | The helper looks at the screen when asked, and shows what it is about to send | Helper | | Screen recording permission, asked for when first used | | Planned |
 | DSK-WIN-7 | The window works with a real screen reader (VoiceOver, Narrator) | All | | | | Planned |
 | DSK-WIN-8 | The click-through check of the installed Windows app (`desktop/audit/drive_ui.py`) follows the rebuilt window; it still looks for the old one | Workflow | | | | Planned |
 | DSK-TEAM-5 | Fill in the application form in the person's own Chrome after approval; they press Submit | Applications | | | | Planned |

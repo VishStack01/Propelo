@@ -13,6 +13,7 @@ used to build or test the window are not in the app.
 | Radix UI, cmdk, clsx, tailwind-merge, tw-animate-css, Tailwind CSS | npm | MIT | Menus, dialogs, search, styles |
 | class-variance-authority | npm | Apache 2.0 | Component variants |
 | GSAP | [gsap.com](https://gsap.com/standard-license) | GSAP Standard "no charge" licence, not an open source licence | The approve and skip motion |
+| The idea of a helper woken by one key | [Clicky](https://github.com/farzaa/clicky), Copyright (c) 2026 Farza | MIT | No code copied; credited in `wake.rs` |
 
 Propelo changed the Looseleaf files: no request to its author's site for a font, no paper textures, and no inline
 style attributes, because the window's security policy refuses them. Each change is marked "Propelo" in the file.

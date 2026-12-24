@@ -15,11 +15,14 @@ const FACES: Record<string, string> = { analyst, builder, coach, gatekeeper, gui
 const PAPER: Record<string, string> = { yellow: "bg-[#fcf15c]", pink: "bg-[#ffc2dc]", lav: "bg-[#d9d5ff]", orange: "bg-[#ffb08c]" }
 const COLOUR: Record<string, string> = { gatekeeper: "yellow", builder: "lav", scout: "yellow", researcher: "orange", tailor: "lav", networker: "pink", tracker: "yellow", coach: "lav", analyst: "pink", guide: "lav" }
 
+/** So that a face is there the moment its bot takes over. */
+export const fetchFaces = () => { for (const f of Object.values(FACES)) new Image().src = f }
+
 /** A bot's portrait. Decorative: its name is always written beside it. */
-export function Face({ bot, className, full }: { bot: string; className?: string; full?: boolean }) {
+export function Face({ bot, className, full, round }: { bot: string; className?: string; full?: boolean; round?: boolean }) {
   return (
-    <span aria-hidden className={cn("relative block shrink-0 overflow-hidden rounded-[10px]", PAPER[COLOUR[bot]] || PAPER.lav, className)}>
-      <img src={FACES[bot]} alt="" draggable={false} className={cn("absolute max-w-none", full ? "bottom-0 left-1/2 h-[94%] -translate-x-1/2" : "top-[6%] left-1/2 w-[150%] -translate-x-1/2")} />
+    <span aria-hidden className={cn("relative block shrink-0 overflow-hidden", round ? "rounded-full" : "rounded-[10px]", PAPER[COLOUR[bot]] || PAPER.lav, className)}>
+      <img src={FACES[bot]} alt="" draggable={false} className={cn("absolute max-w-none", full ? "bottom-0 left-1/2 h-[94%] -translate-x-1/2" : round ? "top-[11%] left-[46%] w-[122%] -translate-x-1/2" : "top-[6%] left-1/2 w-[150%] -translate-x-1/2")} />
     </span>
   )
 }
