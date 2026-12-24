@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/foot.css">
+<link rel="stylesheet" href="assets/frame.css">
 <style>
 /* Layout: Propelo look (same tokens as the dashboard). Plum strip, a white top bar, a left-aligned search hero,
    then a two-column board: facet filters on the left with live counts, the role list on the right. A role opens
@@ -362,25 +362,19 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;text-overflow:elli
 }
 @media (prefers-reduced-motion:reduce){.btn.solid,.btn:not(.solid){transition:none}.btn.solid:active,.btn:not(.solid):active{transform:none}}
 /* gel:end */
+.board-nav{display:flex;gap:4px;padding-top:24px}.board-nav a{padding:8px 12px;border-radius:10px;font-weight:500;text-decoration:none;color:var(--ink-2)}.board-nav a:first-child{margin-left:-12px}.board-nav a[aria-current]{color:var(--ink);background:var(--raised)}
 </style>
 </head>
-<body>
+<body class="inner">
 <div class="strip"><div class="wrap"><span id="strip">Open roles in the US, UK, Ireland and the Netherlands, read straight from company career pages.</span></div></div>
-<header class="top"><div class="wrap">
-  <a class="brand" href="./" aria-label="Propelo home">propelo<span class="dot" aria-hidden="true"></span></a>
-  <nav class="nav" aria-label="Main">
-    <a href="#/" data-nav="jobs">Jobs</a>
-    <a href="#/companies" data-nav="companies">Companies</a>
-    <a href="visa-jobs.html">Visa sponsor jobs</a>
-    <a class="nav-x" href="sponsor-check.html">Sponsor check</a>
-    <a class="nav-x" href="./#pricing">Pricing</a>
-    <a class="btn solid" href="./" style="height:36px;color:var(--btn-ink)">See the app</a>
-  </nav>
+<header class="mast"><div class="mast-in">
+<a class="mast-name" href="./" aria-label="Propelo home"><img src="assets/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a>
+<nav aria-label="Main"><a class="mast-wide" href="./#how">How it works</a><a href="./#pricing">Pricing</a><a href="jobs.html" aria-current="page">Jobs</a><a class="mast-wide" href="visa-jobs.html">Visa jobs</a><a class="mast-wide" href="sponsor-check.html">Sponsor check</a><a class="mast-wide" href="docs.html">Docs</a></nav>
 </div></header>
+<nav class="wrap board-nav" aria-label="Job board"><a href="#/" data-nav="jobs">Jobs</a><a href="#/companies" data-nav="companies">Companies</a></nav>
 
 <main id="v-jobs">
   <section class="wrap hero">
-    <div class="kicker" aria-hidden="true"><span>Job board</span><span>From company career pages</span></div>
     <h1 id="h1">Open roles in the US, UK, Ireland and the Netherlands</h1>
     <p class="sub" id="sub">Read straight from company career pages every hour. Every role links to the company's own application page.</p>
     <p class="meta-line" id="metaline"></p>
@@ -443,7 +437,7 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;text-overflow:elli
 </div></div>
 <footer>
 <div class="ground"><div class="ground-in">
-<div class="ground-top"><div class="ground-say"><a class="ground-name" href="./" aria-label="Propelo home"><img src="assets/icon-192.png" width="44" height="44" alt="">propelo<i>.</i></a><p>Your whole job hunt, on your own computer. You approve, and you press Submit.</p></div>
+<div class="ground-top"><div class="ground-say"><a class="ground-name" href="./" aria-label="Propelo home"><img src="assets/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a><p>Your whole job hunt, on your own computer</p></div>
 <nav class="ground-links" aria-label="Footer">
 <div><h2>Propelo</h2><ul><li><a href="./#how">How it works</a></li><li><a href="./#team">The team</a></li><li><a href="./#pricing">Pricing</a></li><li><a href="./#questions">Questions</a></li></ul></div>
 <div><h2>Find work</h2><ul><li><a href="jobs.html">All open jobs</a></li><li><a href="visa-jobs-uk.html">Visa jobs, UK</a></li><li><a href="visa-jobs-usa.html">Visa jobs, US</a></li><li><a href="visa-jobs-ireland.html">Visa jobs, Ireland</a></li><li><a href="visa-jobs-netherlands.html">Visa jobs, Netherlands</a></li></ul></div>
@@ -451,7 +445,7 @@ select{-webkit-appearance:none;appearance:none;cursor:pointer;text-overflow:elli
 <div><h2>Open source</h2><ul><li><a href="https://github.com/VishStack01/Propelo">Code on GitHub</a></li><li><a href="docs.html">Docs</a></li><li><a href="api/jobs.json">Jobs as JSON</a></li><li><a href="feed.xml">Jobs as RSS</a></li></ul></div>
 </nav></div>
 <div class="ground-end"><span>© 2026 Propelo. MIT licence.</span><a href="privacy.html">Privacy</a><a href="mailto:trypropelo@gmail.com">trypropelo@gmail.com</a><a class="ground-up" href="#">Back to top</a></div>
-</div><p class="ground-word" aria-hidden="true">propelo<i>.</i></p></div>
+</div></div>
 </footer>
 
 <div id="scrim" hidden></div>

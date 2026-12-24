@@ -51,7 +51,7 @@ helper(Number(($('[data-stat="openings"]')?.textContent || "").replace(/\D/g, ""
 		if (still || a === b) { el.textContent = to; return; }
 		const step = (t) => {
 			if (el.dataset.to !== to) return;
-			const p = Math.max(0, Math.min(1, (t - t0) / 420));
+			const p = Math.max(0, Math.min(1, (t - t0) / 220));
 			el.textContent = p < 1 ? "$" + Math.round(a + (b - a) * (1 - (1 - p) ** 3)) : to;
 			if (p < 1) requestAnimationFrame(step);
 		};
@@ -71,13 +71,13 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObse
 		for (const { target: el, isIntersecting, boundingClientRect: r } of all) {
 			if (!isIntersecting && r.top > 0) continue;
 			seen.unobserve(el); el.classList.add("come"); void el.offsetWidth; el.classList.remove("wait");
-			setTimeout(() => { el.classList.remove("come"); el.style.removeProperty("--late"); }, 1700);
+			setTimeout(() => { el.classList.remove("come"); el.style.removeProperty("--late"); }, 900);
 		}
 	}, { rootMargin: "0px 0px -6% 0px" });
-	for (const group of [".part > h2, .part > .two > p, .split > *, .price-head > *, .facts > div, .faq > details", ".crew > li", ".prices > .plan", ".sky-say > *", ".dusk-say > *", ".line-up > img"]) {
+	for (const group of [".part.cols > *, .price-head, .prices, .sky .cols, .close-say", ".crew > li", ".line-up > img"]) {
 		document.querySelectorAll(group).forEach((el, i) => {
 			if (el.getBoundingClientRect().top < innerHeight) return;
-			if (!group.startsWith(".part")) el.style.setProperty("--late", (group === ".crew > li" ? i % 2 : i) * 0.07 + "s");
+			if (!group.startsWith(".part")) el.style.setProperty("--late", Math.min(group === ".crew > li" ? i % 2 : i, 6) * 0.05 + "s");
 			el.classList.add("wait"); seen.observe(el);
 		});
 	}

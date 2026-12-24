@@ -67,7 +67,7 @@ def test_the_board_starts_on_the_four_countries_with_international_numbers():
     assert "toLocaleString('en-IN')" not in html and "toLocaleString('en-GB')" in html
     assert "where:'core4'" in html and "LPA" not in re.search(r'placeholder="([^"]*)"', html).group(1)
     assert "India" not in re.search(r"<h1 id=\"h1\">([^<]*)</h1>", html).group(1)
-    for label in ("Sponsor check", "See the app"):  # the same way out as every other page
+    for label in ("Sponsor check", "Pricing", "Visa jobs"):  # the same way out as every other page
         assert f">{label}</a>" in html
     assert "app.propelo.org" not in html  # the hosted app isn't running
 

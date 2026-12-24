@@ -1,6 +1,6 @@
 # Design system
 
-The home and privacy pages of the website follow the app's newer look (`website/assets/home.css`). Everything below
+The home and privacy pages of the website follow the app's newer look (`website/assets/home.css`). Every page shares one top, bottom and headline style (`website/assets/frame.css`). Distances are multiples of 4, headings and text start on the same two lines, and one curve moves everything. The pass on 24 December 2026 followed [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0); the glossy buttons and the moving sky are the owner's choice. Everything below
 describes the other pages.
 
 One system for the website, the job board, the app, the sign-in, pricing and legal pages, and the extension

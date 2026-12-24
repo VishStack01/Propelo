@@ -157,12 +157,12 @@ def test_website_prices_match_the_catalog_and_nothing_can_be_bought_yet():
     from propelo.cloud.plans import catalog
     cfg = Config()
     page = (ROOT / "website" / "index.html").read_text(encoding="utf-8")
-    section = page[page.index('id="pricing"'):page.index('class="part two facts"')]
+    section = page[page.index('id="pricing"'):page.index("It stays with you")]
     usd = lambda cents: f"${cents // 100}"  # noqa: E731
     for plan, once, month in (("pro", cfg.pass_usd_cents, cfg.pro_price_usd_cents), ("ultra", cfg.pass_ultra_usd_cents, cfg.ultra_price_usd_cents)):
         card = re.search(rf'<article class="plan {plan}">(.*?)</article>', section, re.S).group(1)
         assert f'data-pass="{usd(once)}" data-month="{usd(month)}">{usd(once)}<' in card, plan
-        assert f"for {cfg.pass_days} days" in card
+        assert f"once for {cfg.pass_days} days" in card
         known = {f["id"]: f for f in catalog(plans_mod.public_config())}[plan]["features"]
         for line in re.findall(r"<li>(.*?)</li>", card):      # every promise is one the plan makes
             assert h.unescape(line) in known, (plan, line)
@@ -170,12 +170,14 @@ def test_website_prices_match_the_catalog_and_nothing_can_be_bought_yet():
     assert "Nothing is on sale yet" in section and "aren't in it yet" in section
 
 
-def test_every_page_of_the_website_has_the_same_footer():
+def test_every_page_of_the_website_has_the_same_top_and_bottom():
     pages = [*(ROOT / "website").glob("*.html"), ROOT / "propelo/site_app.html"]
     feet = {f.name: re.findall(r"<footer.*?</footer>", f.read_text(encoding="utf-8"), re.S) for f in pages}
     first = feet["index.html"][0]
     for name, found in feet.items():
         assert found == [first], name
+    tops = {f.name: re.search(r'<header class="mast">.*?</header>', f.read_text(encoding="utf-8"), re.S).group(0).replace(' aria-current="page"', "") for f in pages}
+    assert len(set(tops.values())) == 1, [n for n, t in tops.items() if t != tops["index.html"]]
     for part in ("#pricing", "privacy.html", "sponsor-check.html", "jobs.html", "trypropelo@gmail.com"):
         assert part in first, part
 

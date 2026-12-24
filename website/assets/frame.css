@@ -1,0 +1,27 @@
+/* The top and the bottom of every page, and the headline style. It brings its own fonts and colours, so every page reads as one site. */
+@font-face { font-family: "Kevin Sans"; src: url("fonts/KevinSans-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Figtree"; src: url("fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+body > footer:has(.ground) { padding: 0; margin: 0; border: 0; background: none; }
+.ground { --g-paper: #fffcf7; --g-ink: #151515; --g-quiet: #5a5349; --g-line: rgb(21 21 21 / .12); --g-dot: #b42d6a; --g-focus: #2340d8; background: var(--g-paper); color: var(--g-ink); font: 400 16px/24px "Figtree", system-ui, sans-serif; letter-spacing: 0; border-top: 2px solid #151515; }
+@media (prefers-color-scheme: dark) { .ground { --g-paper: #1b1a18; --g-ink: #f6f0e4; --g-quiet: #b9b1a5; --g-line: rgb(246 240 228 / .14); --g-dot: #ff85ba; --g-focus: #9db0ff; border-color: #0c0b18; } }
+.ground *, .ground *::before { box-sizing: border-box; } .ground ul { list-style: none; margin: 0; padding: 0; } .ground p { margin: 0; color: inherit; }
+.ground a { color: inherit; text-decoration: none; } .ground a:hover { text-decoration: underline; text-underline-offset: 4px; } .ground a:focus-visible { outline: 3px solid var(--g-focus); outline-offset: 4px; border-radius: 8px; }
+.ground-in { width: min(1120px, 100% - 40px); margin-inline: auto; }
+.ground-top { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 48px 64px; padding: 64px 0 48px; }
+.ground-say { display: grid; gap: 16px; align-content: start; } .ground-say p { max-width: 28ch; color: var(--g-quiet); }
+.ground-name { display: inline-flex; align-items: center; justify-self: start; font-weight: 600; font-size: 22px; line-height: 36px; letter-spacing: -.02em; } .ground a.ground-name:hover { text-decoration: none; } .ground-name img { width: 36px; height: 36px; border-radius: 10px; margin-right: 12px; } .ground i { font-style: normal; color: var(--g-dot); }
+.ground-links { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) minmax(0, 5fr) minmax(0, 4fr); gap: 32px 24px; padding-top: 6px; }
+.ground-links h2 { font: 600 16px/24px "Figtree", system-ui, sans-serif; letter-spacing: 0; word-spacing: 0; margin: 0 0 8px; color: inherit; } .ground-links a { display: inline-block; padding: 4px 0; color: var(--g-quiet); } .ground-links a:hover { color: var(--g-ink); }
+.ground-end { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; border-top: 1px solid var(--g-line); padding: 24px 0 32px; font-size: 15px; color: var(--g-quiet); } .ground-end a:hover { color: var(--g-ink); } .ground-up { margin-left: auto; }
+@media (max-width: 900px) { .ground-top { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 48px 0 40px; } .ground-links { grid-template-columns: repeat(auto-fit, minmax(144px, 1fr)); } } @media (max-width: 600px) { .ground-up { margin-left: 0; } }
+
+.mast { background: #bdb6fc; color: #151515; font: 500 16px/24px "Figtree", system-ui, sans-serif; letter-spacing: 0; } @media (prefers-color-scheme: dark) { .mast { background: #26233d; color: #f6f0e4; } }
+.mast-in { width: min(1120px, 100% - 40px); margin-inline: auto; height: 80px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.mast a { color: inherit; text-decoration: none; } .mast a:focus-visible { outline: 3px solid #2340d8; outline-offset: 4px; border-radius: 8px; } @media (prefers-color-scheme: dark) { .mast a:focus-visible { outline-color: #9db0ff; } }
+.mast-name { display: inline-flex; align-items: center; font-weight: 600; font-size: 22px; line-height: 1; letter-spacing: -.02em; } .mast-name img { width: 36px; height: 36px; border-radius: 10px; margin-right: 12px; } .mast-name i { font-style: normal; color: #b42d6a; } @media (prefers-color-scheme: dark) { .mast-name i { color: #ff85ba; } }
+.mast nav { display: flex; gap: 4px; margin-right: -12px; } .mast nav a { padding: 8px 12px; border-radius: 10px; white-space: nowrap; transition: background-color .16s cubic-bezier(.22, 1, .36, 1); } .mast nav a:hover, .mast nav a[aria-current] { background: rgb(255 252 247 / .4); } @media (prefers-color-scheme: dark) { .mast nav a:hover, .mast nav a[aria-current] { background: rgb(246 240 228 / .12); } }
+@media (max-width: 900px) { .mast-wide { display: none; } }
+/* Pages with the older style sheet: the same column and the same headlines as the home page. */
+.inner .wrap { width: min(1120px, 100% - 40px); max-width: none; padding-inline: 0; margin-inline: auto; }
+.inner main h1 { font-family: "Kevin Sans", "Figtree", sans-serif; font-weight: 700; font-size: clamp(36px, 4.4vw, 56px); line-height: 1.08; letter-spacing: -.045em; word-spacing: -.1em; }
+.inner .toc { margin-left: -12px; }

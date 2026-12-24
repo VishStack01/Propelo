@@ -44,12 +44,14 @@ def show(page, what):
 def test_the_sky_moves_without_moving_the_page(visit, width):
     page = visit(width)
     show(page, "#sky")
-    look = "() => [document.querySelector('#sky').offsetHeight, document.querySelector('#core').style.transform]"
+    names = "() => [...document.querySelectorAll('.star, #sky-map h3')].map(e => e.style.transform).join()"
     page.wait_for_timeout(500)
-    tall, place = page.evaluate(look)
-    page.wait_for_timeout(700)
-    tall_later, place_later = page.evaluate(look)
-    assert tall == tall_later < 1300 and place != place_later        # it once grew without end
+    tall, still = page.evaluate("document.querySelector('#sky').offsetHeight"), page.evaluate(names)
+    pressed = page.evaluate("""() => new Promise(done => { const core = document.querySelector('#core'), t0 = performance.now(); let deep = 0;
+        const look = () => { deep = Math.max(deep, Number(core.style.getPropertyValue('--lit') || 0)); deep > .5 || performance.now() - t0 > 9000 ? done(deep) : requestAnimationFrame(look); }; look(); })""")
+    assert pressed > .5                                              # a light arrived, and the key went down
+    assert page.evaluate("document.querySelector('#sky').offsetHeight") == tall < 1400      # it once grew without end
+    assert page.evaluate(names) == still                             # only the lights and the key move: the names can be read
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     # No name, title or the key covers another one.
     over = page.evaluate("""() => { const b = [...document.querySelectorAll('.star:not(.off), #sky-map h3:not([hidden]), #core')].map(e => [e.innerText, e.getBoundingClientRect()]), bad = [];
@@ -60,21 +62,26 @@ def test_the_sky_moves_without_moving_the_page(visit, width):
 def test_the_motion_can_be_paused(visit):
     page = visit()
     show(page, "#sky")
+    picture = "document.querySelector('#sky-air').toDataURL()"
+    page.wait_for_timeout(600)
+    moving = page.evaluate(picture)
+    page.wait_for_timeout(300)
+    assert page.evaluate(picture) != moving
     page.click("#hush")
-    place = "document.querySelector('#core').style.transform"
     page.wait_for_timeout(150)
-    before = page.evaluate(place)
+    before = page.evaluate(picture)
     page.wait_for_timeout(500)
-    assert page.evaluate(place) == before and page.inner_text("#hush") == "Play the motion"
+    assert page.evaluate(picture) == before and page.inner_text("#hush") == "Play the motion"
 
 
 def test_people_who_ask_for_less_motion_get_a_still_page_with_everything_on_it(visit):
     page = visit(reduced_motion="reduce")
     show(page, "#sky")
-    place = "document.querySelector('#core').style.transform"
-    before = page.evaluate(place)
+    page.wait_for_timeout(300)
+    picture = "document.querySelector('#sky-air').toDataURL()"
+    before = page.evaluate(picture)
     page.wait_for_timeout(500)
-    assert page.evaluate(place) == before and page.locator(".wait").count() == 0 and not page.is_visible("#hush")
+    assert page.evaluate(picture) == before and page.locator(".wait").count() == 0 and not page.is_visible("#hush")
 
 
 def test_the_page_is_complete_without_its_scripts(visit):
@@ -86,10 +93,10 @@ def test_the_page_is_complete_without_its_scripts(visit):
 def test_monthly_and_once(visit):
     page = visit()
     show(page, "#pricing")
-    page.click("text=Monthly")
+    page.click("#seg >> text=Monthly")
     page.wait_for_function("document.querySelector('.plan.pro .cost b').textContent === '$39' && document.querySelector('.plan.ultra .cost b').textContent === '$79'")
-    assert "a month" in page.inner_text(".plan.pro .cost")
-    page.click("text=90 days, once")
+    assert "A month" in page.inner_text(".plan.pro .cost")
+    page.click("#seg >> text=90 days")
     page.wait_for_function("document.querySelector('.plan.pro .cost b').textContent === '$99' && document.querySelector('.plan.ultra .cost b').textContent === '$189'")
 
 

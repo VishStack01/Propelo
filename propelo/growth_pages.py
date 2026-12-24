@@ -200,6 +200,7 @@ def visa_pages(records: list[dict], out: Path, site_dir: Path, scan_at: datetime
     if not shell:
         return []
     base_head, nav, footer = shell
+    nav = nav.replace(' aria-current="page"', "").replace('href="visa-jobs.html"', 'href="visa-jobs.html" aria-current="page"')
     when = f"{scan_at.day} {scan_at:%B %Y}"
     picked = {slug: pick(records, code, scan_at) for slug, code, _, _ in COUNTRIES}
     def tabs(cur: str) -> str:
@@ -228,7 +229,7 @@ def visa_pages(records: list[dict], out: Path, site_dir: Path, scan_at: datetime
         ld = {"@context": "https://schema.org", "@type": "ItemList", "name": f"{TITLE[slug]} jobs with a sponsorship signal", "numberOfItems": len(rows),
               "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": f'{r["title"]} at {r["company"]}', "url": f'jobs.html#/job/{r["id"]}'}
                                   for i, r in enumerate(rows[:30])]}
-        body = (f'<body data-page="visa-jobs">\n{nav}<main id="main" class="vj"><div class="wrap">'
+        body = (f'<body class="inner" data-page="visa-jobs">\n{nav}<main id="main" class="vj"><div class="wrap">'
                 f'<h1>{TITLE[slug]} jobs at employers that can <mark>sponsor you</mark></h1>'
                 f'<p class="sub">Recent entry and mid-level roles in {name}, read straight from company career pages. {escape(rule)} '
                 f'Roles that say they cannot sponsor are left out.</p>'
@@ -251,7 +252,7 @@ def visa_pages(records: list[dict], out: Path, site_dir: Path, scan_at: datetime
     title = "Jobs abroad at employers that can sponsor your visa | Propelo"
     desc = (f"{total:,} recent entry and mid-level roles in the UK, US, Ireland and the Netherlands with a sponsorship signal, "
             "from company career pages and official sponsor registers. Updated every hour.")
-    body = (f'<body data-page="visa-jobs">\n{nav}<main id="main" class="vj"><div class="wrap">'
+    body = (f'<body class="inner" data-page="visa-jobs">\n{nav}<main id="main" class="vj"><div class="wrap">'
             '<h1>Jobs abroad at employers that can <mark>sponsor you</mark></h1>'
             '<p class="sub">Propelo reads company career pages every hour and checks each role against official sponsor registers and '
             'the posting\'s own words. Pick a country.</p>'
