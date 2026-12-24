@@ -1,363 +1,52 @@
 <!doctype html>
-<html lang="en" class="no-js">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Propelo: find roles you qualify for, apply with only what's true</title>
-<meta name="description" content="Jobs abroad for international students and graduates. Propelo reads company career pages every hour, checks whether the employer can sponsor your visa, and prepares applications from your real experience. Open source, free to start.">
-<meta property="og:title" content="Propelo: find roles you qualify for, apply with only what's true">
-<meta property="og:description" content="Fresh roles from company career pages, honest checks with quotes, and applications built only from your real experience.">
+<title>Propelo: your whole job hunt, on your own computer</title>
+<meta name="description" content="Tap Command and a small team gets to work: finding jobs that fit, checking visa sponsorship, and keeping track of every application.">
+<meta property="og:title" content="Propelo: your whole job hunt, on your own computer">
+<meta property="og:description" content="Tap Command and a small team gets to work: finding jobs that fit, checking visa sponsorship, and keeping track of every application.">
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="propelo-app" content="https://app.propelo.org">
-<meta name="theme-color" content="#FAF3E6">
+<meta name="theme-color" content="#bdb6fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#26233d" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="assets/favicon.png" type="image/png">
-<script>document.documentElement.className = document.documentElement.className.replace('no-js', 'js');</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="preload" href="assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/home.css">
 </head>
 <body data-page="home">
 <a class="skip" href="#main">Skip to content</a>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
-  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></symbol>
-</svg>
-
-<nav class="top" aria-label="Main">
-  <div class="wrap">
-    <a class="brand" href="./" aria-label="Propelo home">propelo<i></i></a>
-    <div class="links" id="links">
-      <a href="#product">Product</a>
-      <a href="jobs.html">Job board</a>
-      <a href="#guarantees">Guarantee</a>
-      <a href="#pricing">Pricing</a>
-      <a data-app="/business" href="https://app.propelo.org/business">For consultancies</a>
-      <a href="docs.html">Docs</a>
-      <a class="signin" data-app="/login" href="https://app.propelo.org/login">Sign in</a>
-      <a class="btn sm" data-app="/signup" href="https://app.propelo.org/signup">Start free</a>
-    </div>
-    <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg><use href="#i-menu"/></svg></button>
-  </div>
-</nav>
-
+<header class="wrap top">
+<a class="name" href="./"><img src="assets/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a>
+<nav aria-label="Main"><a class="wide-only" href="./#how">How it works</a><a class="wide-only" href="./#team">The team</a><a class="wide-only" href="architecture.html">Inside</a><a href="jobs.html">Jobs</a><a href="docs.html">Docs</a></nav>
+</header>
 <main id="main">
-<!-- Hero -->
-<section class="hero">
-  <div class="wrap">
-    <div class="hero-split">
-      <div>
-        <h1 class="split" data-wave>Find roles you qualify for. Apply with only <mark>what's true</mark></h1>
-        <p class="sub reveal">For international students and graduates job hunting in the US, UK, Ireland and the Netherlands. Propelo reads company career pages every hour, checks each role against your rules with a quote from the posting, and shows whether the employer can sponsor your visa.</p>
-        <div class="ctas reveal">
-          <a class="btn" data-app="/signup" href="https://app.propelo.org/signup">Start free<svg><use href="#i-right"/></svg></a>
-          <a class="btn light" href="jobs.html">Browse open roles</a>
-        </div>
-        <p class="checkline reveal">Free tools: <a href="visa-jobs.html">visa sponsor jobs</a>, <a href="sponsor-check.html">sponsor check</a>, <a href="check.html">scam check</a></p>
-        <p class="facts-line reveal"><span><b data-stat="openings">32,776</b> open roles in the last scan</span><span><b data-stat="companies">4,678</b> companies</span><span><b>Free</b> to start</span></p>
-      </div>
-      <div class="stage">
-      <div class="panel curv">
-        <canvas id="dots" aria-hidden="true"></canvas>
-        <div class="notice" role="img" aria-label="A role in Propelo with the quotes behind each check, and an example profile's fit">
-          <div class="nhead">
-            <span class="nlogo" aria-hidden="true" data-ex-logo="1">N</span>
-            <div><b data-ex-title="1">AI Engineer</b><span data-ex-cw="1">Northwind Labs · London, hybrid</span><small class="nvisa" data-ex-visa="1">On the UK sponsor register</small></div>
-            <span class="nfit"><b>4.4</b> / 5 fit</span>
-          </div>
-          <dl class="nfacts">
-            <div><dt>Experience</dt><dd><span data-ex-exp="1">0 to 2 years</span><q data-ex-expq="1">“Graduates and engineers with up to 2 years are welcome.”</q></dd></div>
-            <div><dt>Pay</dt><dd><span data-ex-pay="1">£42,000 to £48,000</span><q data-ex-payq="1">“Salary: £42,000 to £48,000.”</q></dd></div>
-            <div><dt>Where</dt><dd><span data-ex-where="1">London, 3 days in office</span><q data-ex-wq="1">“Hybrid, Shoreditch office.”</q></dd></div>
-          </dl>
-          <p class="nex">Your fit, for an example profile</p>
-          <div class="nmatch"><span class="ok">Python, from your RAG project</span><span class="ok">FastAPI, from Acme Labs</span><span class="gap">Kubernetes: not in your profile</span></div>
-          <p class="nsrc"><i></i><span data-ex-src="1">Greenhouse · posted 2 h ago</span> · from the last scan</p>
-        </div>
-      </div>
-      </div>
-    </div>
-    <div class="notes">
-      <div class="note reveal">
-        <h3>What it's for</h3>
-        <p>Getting you interviews. Propelo filters roles by the rules you set and prepares only the applications your own work can back up.</p>
-      </div>
-      <div class="note reveal">
-        <h3>How you can check it</h3>
-        <p>Every keep or skip shows the sentence that decided it. Code blocks resume lines your experience can't support, and messages wait for you to send them.</p>
-      </div>
-    </div>
-    <div class="sources reveal" aria-label="Hiring systems Propelo reads">
-      <span>Roles straight from</span>
-      <ul><li>Workday</li><li>Greenhouse</li><li>Ashby</li><li>Lever</li><li>SmartRecruiters</li><li>Workable</li></ul>
-    </div>
-  </div>
-</section>
-
-<!--TOP_COMPANIES-->
-
-<!-- Where the roles come from -->
-<section style="padding-top:64px" aria-label="Where the roles come from">
-  <div class="wrap bento">
-    <div class="card where reveal">
-      <h3>Where the roles come from</h3>
-      <div class="bars" id="bars">
-        <div class="bar" style="--n:0"><i style="background:var(--orange)"></i><p data-ats="0">Workday career sites</p><b data-pct="0">31%</b><div class="tr"><div class="fl" style="--v:.31;background:var(--orange)"></div></div></div>
-        <div class="bar" style="--n:1"><i style="background:var(--pink)"></i><p data-ats="1">Greenhouse job boards</p><b data-pct="1">21%</b><div class="tr"><div class="fl" style="--v:.21;background:var(--pink)"></div></div></div>
-        <div class="bar" style="--n:2"><i style="background:var(--lav)"></i><p data-ats="2">Ashby job boards</p><b data-pct="2">14%</b><div class="tr"><div class="fl" style="--v:.14;background:var(--lav)"></div></div></div>
-        <div class="bar" style="--n:3"><i style="background:var(--yellow)"></i><p data-ats="3">Lever job boards</p><b data-pct="3">12%</b><div class="tr"><div class="fl" style="--v:.12;background:var(--yellow)"></div></div></div>
-        <div class="bar" style="--n:4"><i style="background:var(--gold)"></i><p data-ats="4">SmartRecruiters and 15 more</p><b data-pct="4">22%</b><div class="tr"><div class="fl" style="--v:.22;background:var(--gold)"></div></div></div>
-      </div>
-      <p class="fineprint">Share of the <span data-stat="openings">32,776</span> open roles in the scan of <span data-stat="boards">1,830</span> company job boards on <span data-stat="date">31 October 2026</span>.</p>
-    </div>
-    <div class="rcol">
-      <div class="fresh reveal">
-        <h3>Fresh from career pages, every hour</h3>
-        <p>Each role links to the employer's own posting and says when it was last checked.</p>
-        <div class="rows">
-          <div class="row"><span class="lg" style="background:var(--orange)" data-ex-logo="2">N</span><span><b data-ex-title="2">Backend engineer</b><small data-ex-cw="2">Northwind Labs · London, hybrid</small></span><em data-ex-ago="2">2 h ago</em></div>
-          <div class="row"><span class="lg" style="background:var(--yellow)" data-ex-logo="3">K</span><span><b data-ex-title="3">Data analyst</b><small data-ex-cw="3">Kestrel Pay · Toronto</small></span><em data-ex-ago="3">5 h ago</em></div>
-          <div class="row"><span class="lg" style="background:var(--pink)" data-ex-logo="4">A</span><span><b data-ex-title="4">Product designer</b><small data-ex-cw="4">Aster Health · Amsterdam</small></span><em data-ex-ago="4">9 h ago</em></div>
-        </div>
-      </div>
-      <div class="card stat reveal">
-        <h3>Checked before it reaches you</h3>
-        <ul class="checks">
-          <li><span><b data-stat="openings">32,776</b> open roles at <b data-stat="companies">4,678</b> companies in the last scan</span></li>
-          <li><span><b data-stat="relisted">771</b> re-listed roles flagged, so an old posting can't pass as new</span></li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Approach -->
-<section id="approach">
-  <div class="wrap">
-    <div class="head">
-      <div>
-        <h2 class="lede split">Most job bots chase volume. Propelo reads <mark>the whole posting</mark></h2>
-        <p class="sub reveal">Bots skim job cards, make up resume lines and guess form answers. Propelo checks each role against the posting itself and writes only from your experience.</p>
-      </div>
-    </div>
-    <div class="principles" id="principles" aria-label="Principles">
-      <div class="pr" style="--n:0"><b>Your data, your call</b><p>Download or delete everything from Settings whenever you like.</p></div>
-      <div class="pr" style="--n:1"><b>Nothing made up</b><p>Every resume line traces back to your own work.</p></div>
-      <div class="pr" style="--n:2"><b>Shows its work</b><p>Every keep or skip comes with the sentence from the posting.</p></div>
-      <div class="pr" style="--n:3"><b>You press send</b><p>Propelo drafts messages. Recruiter emails go out only if you turn them on.</p></div>
-      <div class="pr" style="--n:4"><b>Follows site rules</b><p>No LinkedIn bots and no captcha solving.</p></div>
-    </div>
-    <div class="audiences">
-      <div class="reveal">
-        <h3>For job seekers</h3>
-        <ul><li style="--c:var(--yellow)">Fresh roles from company career pages</li><li style="--c:var(--yellow)">Skips with the reason quoted</li><li style="--c:var(--yellow)">Tailored resumes you can defend in interviews</li><li style="--c:var(--yellow)">Follow-ups drafted for day 7 and 14</li><li style="--c:var(--yellow)">Sponsor checks for the UK, US, Ireland and the Netherlands</li></ul>
-      </div>
-      <div class="reveal">
-        <h3>For developers</h3>
-        <ul><li>MIT licensed Python, no SDK to lock you in</li><li>Your own model: Anthropic, OpenAI, Gemini or Ollama</li><li>A free job feed every hour, as JSON and RSS</li><li>Agent skills for Claude Code, Codex and others</li></ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Product -->
-<section id="product">
-  <div class="wrap">
-    <div class="head">
-      <div>
-        <h2 class="lede split">Your whole search on <mark>one dashboard</mark></h2>
-      </div>
-    </div>
-    <div class="dash-head">
-      <ul class="feats reveal">
-        <li class="feat"><i style="background:var(--lav)"></i>Fresh roles, each check quoted</li>
-        <li class="feat"><i style="background:var(--pink)"></i>A daily batch to approve</li>
-        <li class="feat"><i style="background:var(--yellow)"></i>Resumes from your real work</li>
-        <li class="feat"><i style="background:var(--orange)"></i>Replies and follow-ups from your inbox</li>
-        <li class="feat"><i style="background:var(--lav)"></i>Interviews on your calendar</li>
-      </ul>
-      <p class="sub reveal">It follows every role from found to offer and puts whatever needs you at the top.</p>
-    </div>
-    <div class="screen curv" role="img" aria-label="Propelo dashboard with fictional example data">
-      <div class="app">
-        <aside class="side" aria-hidden="true">
-          <div class="brand">propelo<i></i></div>
-          <div class="grp">General</div>
-          <span class="it on">Home</span><span class="it">Find jobs</span><span class="it">Applications</span><span class="it">Calendar</span>
-          <div class="grp">Tools</div>
-          <span class="it">Inbox</span><span class="it">Writing and interviews</span><span class="it">Settings</span>
-        </aside>
-        <div class="mainp">
-          <h5>Wednesday 11 November</h5>
-          <p class="s">12 fresh roles passed your checks overnight. 3 replies need you today</p>
-          <div class="mcards">
-            <div class="mc hl"><h6>Best fit</h6><b>4.6</b><span><span data-ex-title="1">AI Engineer</span>, <span data-ex-company="1">Northwind</span></span></div>
-            <div class="mc"><h6>Fresh roles</h6><b>12</b><span>5 remote</span></div>
-            <div class="mc"><h6>Applied</h6><b>24</b><span>6 screens</span></div>
-            <div class="mc"><h6>Follow-ups</h6><b>4</b><span>due this week</span></div>
-          </div>
-          <div class="list">
-            <div class="li"><i style="background:var(--lav)"></i><div><b><span data-ex-title="1">AI Engineer</span> · <span data-ex-company="1">Northwind Labs</span></b><small>Fit 4.4 · <span data-ex-where="1">London, hybrid</span></small></div><span class="t">Prepare</span></div>
-            <div class="li"><i style="background:var(--yellow)"></i><div><b><span data-ex-title="2">Backend SDE 1</span> · <span data-ex-company="2">Lumen Pay</span></b><small>Fit 4.1 · <span data-ex-where="2">Dublin</span></small></div><span class="t">Approve</span></div>
-            <div class="li"><i style="background:var(--pink)"></i><div><b>Recruiter reply · Harbor AI</b><small>Asks for your availability</small></div><span class="t">Reply</span></div>
-            <div class="li"><i style="background:var(--orange)"></i><div><b>Online assessment · Kestrel Pay</b><small>Due Friday, 90 minutes</small></div><span class="t">Open</span></div>
-          </div>
-        </div>
-        <div class="cal" aria-hidden="true">
-          <h6>November</h6>
-          <div class="days">
-            <span class="h">Mo</span><span class="h">Tu</span><span class="h">We</span><span class="h">Th</span><span class="h">Fr</span><span class="h">Sa</span><span class="h">Su</span>
-            <span></span><span></span><span></span><span></span><span></span><span>1</span><span>2</span>
-            <span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>
-            <span>10</span><span>11</span><span class="on">12</span><span>13</span><span>14</span><span>15</span><span>16</span>
-          </div>
-          <div class="evs">
-            <div class="ev y"><b>Interview · Harbor AI</b><span>11:00 to 11:45 · video call</span></div>
-            <div class="ev"><b>Follow-up · Lumen Pay</b><span>Day 7: add a new result</span></div>
-            <div class="ev"><b>Thank-you note</b><span>Due tomorrow</span></div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <p class="caption">Example data. Companies and people shown are fictional. <a href="demo/">Try the demo</a></p>
-    <div class="tools">
-      <article class="tool reveal"><i style="background:var(--lav)"></i><small>Browser extension</small><h3>Match, fill, next</h3><p>On any job page, see how the role matches your resume and which skills you haven't shown. Fill the form from your profile, check it, press Submit, and the queue opens your next approved role.</p></article>
-      <article class="tool reveal"><i style="background:var(--pink)"></i><small>Resume score</small><h3>Gaps first, then edits line by line</h3><p>See how much of the posting your resume covers and which keywords it misses. Keep or undo each suggested edit.</p></article>
-      <article class="tool reveal"><i style="background:var(--yellow)"></i><small>Job board</small><h3>Seven job families, four quick lists</h3><p>From Software to Operations, plus lists for internships, graduate roles, remote work and employers that can sponsor a visa.</p></article>
-      <article class="tool reveal"><i style="background:var(--orange)"></i><small>Writing and interviews</small><h3>Cover letters, emails, mock interviews</h3><p>Drafts use only your profile, and any number that isn't in it gets flagged before you send. Then defend your resume out loud in a 15-minute drill.</p></article>
-    </div>
-  </div>
-</section>
-
-<!-- How it works -->
-<section id="how">
-  <div class="wrap">
-    <div class="head">
-      <div>
-        <h2 class="lede split">Propelo does the legwork. <mark>You make the calls</mark></h2>
-      </div>
-    </div>
-    <ol class="steps" id="steps">
-      <li class="step reveal"><span class="n">1</span><h3>Find</h3><p>Every hour, Propelo reads company hiring systems and keeps the roles inside your rules, each with its quote.</p></li>
-      <li class="step reveal"><span class="n">2</span><h3>Score</h3><p>Your AI scores fit from 1 to 5, requirement by requirement. Code checks every quote, and anything under 4.0 waits for you.</p></li>
-      <li class="step reveal"><span class="n">3</span><h3>Tailor</h3><p>A resume and note built only from your Career Brain. Code blocks any line it can't back up.</p></li>
-      <li class="step reveal"><span class="n">4</span><h3>Track</h3><p>Replies in your inbox move each role along. Follow-ups, referral notes and thank-yous wait for you to send.</p></li>
-    </ol>
-  </div>
-</section>
-
-<!-- Bring your own key -->
-<!-- App -->
-<section id="app">
-  <div class="wrap">
-    <div class="head">
-      <div>
-        <h2 class="lede split">Your search, <mark>on your phone</mark></h2>
-      </div>
-    </div>
-    <div class="phones">
-      <div class="phone reveal" role="img" aria-label="Propelo app home screen: real roles from the last scan, with an example profile's numbers">
-        <div class="ps">
-          <div class="pst"><span>9:41</span><i></i><span>5G</span></div>
-          <p class="ph">Wednesday 11 November<b>Today</b></p>
-          <div class="pbest"><small>Best fit waiting</small><b>4.6</b><span><span data-ex-title="1">AI Engineer</span> · <span data-ex-company="1">Northwind Labs</span></span></div>
-          <div class="pbtn">Review batch (6)</div>
-          <div class="pgrid">
-            <div class="pt" style="background:var(--lav)"><b>24</b><span>fresh roles</span></div>
-            <div class="pt" style="background:var(--yellow)"><b>3</b><span>applied today</span></div>
-            <div class="pt" style="background:var(--pink)"><b>2</b><span>new replies</span></div>
-            <div class="pt" style="background:#FFFCF7"><b>3</b><span>follow-ups</span></div>
-          </div>
-          <div class="pdock" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M9.5 20v-5h5v5"/></svg></i><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></i><i class="add"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M4.5 6h15v10h-8l-4 3.5V16h-3z"/></svg></i><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 3.9-5.4 7-5.4s5.8 1.8 7 5.4"/></svg></i></div>
-        </div>
-      </div>
-      <div class="phone reveal" role="img" aria-label="Propelo app fresh roles screen: real roles from the last scan, with an example profile's fit scores">
-        <div class="ps">
-          <div class="pst"><span>9:41</span><i></i><span>5G</span></div>
-          <p class="ph">From <span data-stat="boards">26,044</span> career pages<b>Fresh roles</b></p>
-          <div class="pbig"><small>Matched today</small><b>12</b><span>5 remote · 3 under 48 hours</span></div>
-          <div class="prow"><i style="background:var(--orange)" data-ex-logo="1">N</i><span><b data-ex-title="1">AI Engineer</b><small data-ex-company="1">Northwind Labs</small></span><em>4.4</em></div>
-          <div class="prow"><i style="background:var(--yellow)" data-ex-logo="2">L</i><span><b data-ex-title="2">Backend SDE 1</b><small data-ex-company="2">Lumen Pay</small></span><em>4.1</em></div>
-          <div class="prow"><i style="background:var(--lav)" data-ex-logo="3">K</i><span><b data-ex-title="3">Data analyst</b><small data-ex-company="3">Kestrel Pay</small></span><em>3.9</em></div>
-          <div class="pdock" aria-hidden="true"><i><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5V20H4z"/><path d="M9.5 20v-5h5v5"/></svg></i><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></i><i class="add"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M4.5 6h15v10h-8l-4 3.5V16h-3z"/></svg></i><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 3.9-5.4 7-5.4s5.8 1.8 7 5.4"/></svg></i></div>
-        </div>
-      </div>
-      <div class="appcopy reveal">
-        <p>Add Propelo to your home screen from any browser. It opens like an app and works offline. Each morning starts with one number, then today's roles, replies and follow-ups.</p>
-        <ul class="ticks"><li>Android and iOS builds in the repo, with the same screens</li><li>Your data stays in your account</li><li>Export or delete it any time</li></ul>
-        <div class="ctas" style="margin-top:28px"><a class="btn" data-app="/signup" href="https://app.propelo.org/signup">Start free<svg><use href="#i-right"/></svg></a><a class="btn light" href="demo/">Try the demo</a></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="guarantees">
-  <div class="wrap">
-    <div class="head">
-      <div>
-        <h2 class="lede split">Three interviews in 45 days, <mark>or your $59 back</mark></h2>
-      </div>
-    </div>
-    <div class="gcards one">
-      <article class="gcard reveal"><div class="gtop"><h3>Interview Guarantee</h3><p class="gprice"><span>$59</span><small>once, for 45 days</small></p></div>
-        <p class="gpromise">Shortlisted for 3 interviews or a second round within 45 days, or the full $59 back. <a data-app="/terms#guarantees" href="https://app.propelo.org/terms#guarantees">Terms and conditions apply.</a></p>
-        <ul><li>For Pro and Ultra members, by application in the app. A person on our team reviews it within 2 working days, and you pay only if we accept you.</li>
-        <li>Your part: 25 applications in at least 3 different weeks. Auto-apply counts.</li>
-        <li>A recruiter screen counts as an interview, from anywhere. Online tests and recorded videos don't. A second round is a further interview for the same role.</li></ul></article>
-    </div>
-    <p class="fine reveal">Sold separately from Pro and Ultra. We can't promise anyone a job, and we don't. <a data-app="/terms#guarantees" href="https://app.propelo.org/terms#guarantees">Read the guarantee terms</a></p>
-  </div>
-</section>
-
-<section id="pricing">
-  <div class="wrap">
-    <div class="head">
-      <div>
-        <h2 class="lede split">Finding and checking roles is <mark>free for everyone</mark></h2>
-        <p class="sub reveal">Pro and Ultra get you new roles sooner, with AI that writes from your real experience.</p>
-      </div>
-    </div>
-    <div class="prices" data-cur="USD">
-      <article class="price reveal"><h3>Free</h3><div class="amt"><span>$0</span></div>
-        <ul><li>Fresh roles from company career pages, matched daily</li><li>Every keep or skip with the quote that decided it</li><li>Pipeline, contacts, follow-ups, calendar and referral drafts</li><li>Your visa clock, plus part-time roles and an hours tracker for students</li><li>15 AI actions a month</li><li>Autofill extension, and up to 5 auto-applies a day from your computer</li></ul>
-        <a class="btn light" data-app="/signup" href="https://app.propelo.org/signup">Start free</a></article>
-      <article class="price pro reveal"><h3>Pro</h3><div class="amt"><span>$39</span><small> / month</small></div>
-        <p class="alt">or $99 for 90 days, paid once. <a data-app="/signup?next=%2Fapp%3Fbuy%3Dpass-pro" href="https://app.propelo.org/signup?next=%2Fapp%3Fbuy%3Dpass-pro">Get the pass</a></p>
-        <ul><li>Everything in Free</li><li>New roles matched within an hour of each scan</li><li>400 AI actions a month: tailored resumes, cover letters, fit scores</li><li>Or your own AI key, with no monthly limit</li><li>Auto-apply to 500 roles a month (25 a day), each with a receipt</li><li>Ask Propelo, the copilot: 60 questions a day</li><li>20 mock interviews a month</li><li>Up to 10 recruiter emails a day from your Gmail, if you turn it on</li><li>Priority support</li></ul>
-        <a class="btn" data-app="/signup?next=%2Fapp%3Fbuy%3Dpro" href="https://app.propelo.org/signup?next=%2Fapp%3Fbuy%3Dpro">Get Pro</a></article>
-      <article class="price ultra reveal"><h3>Ultra</h3><div class="amt"><span>$79</span><small> / month</small></div>
-        <p class="alt">or $189 for 90 days, paid once. <a data-app="/signup?next=%2Fapp%3Fbuy%3Dpass-ultra" href="https://app.propelo.org/signup?next=%2Fapp%3Fbuy%3Dpass-ultra">Get the pass</a></p>
-        <ul><li>Everything in Pro</li><li>New roles matched within 15 minutes of each scan</li><li>1,500 AI actions a month</li><li>Auto-apply to 1,000 roles a month (60 a day), all above your apply line</li><li>Ask Propelo: 200 questions a day</li><li>60 mock interviews a month, no limit on your own AI key</li><li>LinkedIn profile review</li><li>Up to 25 recruiter emails a day from your Gmail, with day 7 and 14 follow-ups</li><li>Fastest support</li></ul>
-        <a class="btn" data-app="/signup?next=%2Fapp%3Fbuy%3Dultra" href="https://app.propelo.org/signup?next=%2Fapp%3Fbuy%3Dultra">Get Ultra</a></article>
-    </div>
-    <p class="fine reveal">Prices are in US dollars. A 90-day pass is paid once and never renews. You pay in your own currency by card, Apple Pay or Google Pay through Dodo Payments, our merchant of record. It shows any conversion fee before you pay and adds local tax where required. <a data-app="/refunds" href="https://app.propelo.org/refunds">Refunds</a> · <a data-app="/terms" href="https://app.propelo.org/terms">Terms</a> · <a data-app="/privacy" href="https://app.propelo.org/privacy">Privacy</a></p>
-  </div>
-</section>
-
-<section class="closing">
-  <div class="wrap">
-    <div class="cta curv">
-      <h2>Fewer, better applications. <b>Every line one you can defend</b></h2>
-      <div class="btns">
-        <a class="btn" data-app="/signup" href="https://app.propelo.org/signup">Start free<svg><use href="#i-right"/></svg></a>
-        <a class="btn light" href="jobs.html">Browse open roles</a>
-      </div>
-    </div>
-  </div>
-</section>
-</main>
-
-<footer>
-  <div class="wrap fgrid">
-    <div><a class="brand" href="./">propelo<i></i></a><p>Jobs abroad from company career pages, checked with quotes, and applications built only from your real experience. MIT licensed.</p></div>
-    <div><h4>Product</h4><ul><li><a href="jobs.html">Job board</a></li><li><a href="./#product">Dashboard</a></li><li><a href="./#app">App</a></li><li><a href="./#guarantees">Guarantee</a></li><li><a href="./#pricing">Pricing</a></li></ul></div>
-    <div><h4>Free tools</h4><ul><li><a href="visa-jobs.html">Visa sponsor jobs</a></li><li><a href="sponsor-check.html">Sponsor check</a></li><li><a href="check.html">Scam check</a></li></ul></div>
-    <div><h4>Developers</h4><ul><li><a href="docs.html">Docs</a></li><li><a href="https://github.com/VishStack01/Propelo">GitHub</a></li><li><a href="demo/">Demo</a></li><li><a href="feed.xml">RSS feed</a></li></ul></div>
-    <div><h4>Legal</h4><ul><li><a data-app="/terms" href="https://app.propelo.org/terms">Terms</a></li><li><a data-app="/privacy" href="https://app.propelo.org/privacy">Privacy</a></li><li><a data-app="/refunds" href="https://app.propelo.org/refunds">Refunds</a></li></ul></div>
-  </div>
-  <div class="wrap fbase"><span>© 2026 Propelo · built by <a href="https://github.com/VishStack01">Venkata Vishnu Vardhan Raju Chakravarthula</a></span><span>MIT licence</span></div>
-</footer>
-<script src="assets/site.js"></script>
+<div class="wrap hero">
+<div class="lead"><h1>Your whole job hunt, one key away</h1>
+<p>Tap <b>Command</b> anywhere on your computer. A small team finds jobs that fit you, checks who can sponsor a visa, and keeps track of every application.</p>
+<div class="row get"><a class="gel gel-pink gel-l" href="jobs.html">Browse today's jobs</a><a class="gel gel-l" href="architecture.html">See how it's built</a></div>
+<p class="small get-note">The Mac and Windows apps are being tested and aren't out yet.</p></div>
+<div class="stage"><button class="key" id="key" type="button" aria-describedby="key-tip"><span id="key-sign">⌘</span><small id="key-name">command</small></button><p id="key-tip">Go on, tap <b id="tip-name">⌘ Command</b>. It works on this page too.</p></div>
+</div>
+<div class="wrap window"><picture><source srcset="assets/home/jobs-dark.webp" media="(prefers-color-scheme: dark)"><img class="shot" src="assets/home/jobs.webp" width="1650" height="1080" alt="The Jobs screen with example jobs. On the left a list; on the right one job, with the sentence in the posting that offers visa sponsorship marked in yellow."></picture></div>
+<div class="sheet"><div class="wrap">
+<p class="live">In the last scan: <b data-stat="openings">119,995</b> open jobs from <b data-stat="companies">11,516</b> employers, read on <span data-stat="date">24 December 2026</span>.</p>
+<section class="part" id="how"><h2>Every job says why it's there</h2><div class="two"><p>Propelo reads the full posting and marks <mark>the exact words</mark> that decided it, so you can check any claim in a second.</p><p>It also looks employers up in the official sponsor lists. Being on a list means an employer can sponsor. It doesn't mean this job will, and Propelo says so.</p></div></section>
+<section class="part split"><div><h2>You always know what's next</h2><p>Approve a job and it joins your board. Propelo tells you when to follow up, asks whether you really sent the ones you opened, and never marks a job as applied unless you say so.</p></div><picture><source srcset="assets/home/apps-dark.webp" media="(prefers-color-scheme: dark)"><img class="shot card-shot" src="assets/home/apps.webp" width="1650" height="1080" alt="The Applications board with example jobs in five columns: ready to apply, applied, interview, offer and turned down." loading=lazy></picture></section>
+<section class="part" id="team"><h2>Ten helpers, one for each part of the hunt</h2><ul class="crew"><li><img class="y" src="assets/crew/gatekeeper.svg" width="92" height="104" alt="" loading="lazy"><span><b>Gatekeeper</b>Counts your visa days and tells you what the visa lets you do.</span></li><li><img class="" src="assets/crew/builder.svg" width="92" height="104" alt="" loading="lazy"><span><b>Brain builder</b>Reads your resume the way hiring software does and says what to fix.</span></li><li><img class="y" src="assets/crew/scout.svg" width="92" height="104" alt="" loading="lazy"><span><b>Scout</b>Reads employers' career pages and keeps the jobs that fit.</span></li><li><img class="o" src="assets/crew/researcher.svg" width="92" height="104" alt="" loading="lazy"><span><b>Researcher</b>Finds employers with a record of sponsoring your line of work.</span></li><li><img class="" src="assets/crew/tailor.svg" width="92" height="104" alt="" loading="lazy"><span><b>Tailor</b>Compares your resume with a job before you apply.</span></li><li><img class="p" src="assets/crew/networker.svg" width="92" height="104" alt="" loading="lazy"><span><b>Networker</b>Finds who to ask at a company and drafts the message.</span></li><li><img class="y" src="assets/crew/tracker.svg" width="92" height="104" alt="" loading="lazy"><span><b>Tracker</b>Knows where every application stands and when to follow up.</span></li><li><img class="" src="assets/crew/coach.svg" width="92" height="104" alt="" loading="lazy"><span><b>Coach</b>Asks about the lines on your resume, like an interviewer would.</span></li><li><img class="p" src="assets/crew/analyst.svg" width="92" height="104" alt="" loading="lazy"><span><b>Analyst</b>Checks an offer against the pay a work visa needs.</span></li><li><img class="" src="assets/crew/guide.svg" width="92" height="104" alt="" loading="lazy"><span><b>Guide</b>Keeps your visa dates after you're hired.</span></li></ul></section>
+<section class="part" id="inside"><h2>Where everything runs</h2><div class="two"><p>The window, the ten helpers and your data are on your computer. Outside it there is a public job list, read from employers' own pages, and nothing about you.</p><p>The drawing says what is live, what is built but not released, and what each number is. <a href="architecture.html">See the full sheet</a>.</p></div><a class="drawing" href="architecture.html"><img src="assets/architecture-layers.svg" width="1300" height="980" loading="lazy" alt="Propelo in seven layers. Outside your computer: employers' career pages, an hourly scan, and the job list with the job board and optional accounts. On your computer: your data, ten helpers and the window. On top, you: you approve and you press Submit."></a></section>
+<section class="part two facts"><div><h2>It stays with you</h2><ul class="list"><li>Your resume's text, your answers and your applications are kept on your computer.</li><li>Finding jobs downloads a public list. It sends nothing about you.</li><li>The wake key is checked by itself. Propelo never sees what you type.</li></ul></div>
+<div><h2>What it doesn't do</h2><ul class="list"><li>It doesn't fill in or send applications yet. You press Submit.</li><li>It doesn't message anyone. It drafts; you send.</li><li>It can't promise you a job. Nobody can.</li></ul></div></section>
+<section class="part ask-part"><h2>Questions people ask</h2><div class="faq">
+<details><summary>Do I need an AI account?</summary><p>No. Finding jobs, visa checks and all ten helpers work without one. Only free chat uses AI, with your own account at the provider you choose.</p></details>
+<details><summary>Where do the jobs come from?</summary><p>From employers' own career pages and a few open job lists, read every hour. Propelo doesn't read LinkedIn, Indeed or Naukri.</p></details>
+<details><summary>Which countries does it cover best?</summary><p>The United Kingdom, the United States, Ireland and the Netherlands, plus remote jobs you can do from home.</p></details>
+<details><summary>What is in the way of using it today?</summary><p>The apps are still being tested, so they aren't open for download yet. The job list is open to everyone now.</p></details></div></section>
+<section class="part end" id="get"><img src="assets/crew/scout.svg" width="150" height="168" alt=""><div><h2>Ready when you are</h2><p class="get-say">The Mac and Windows apps are being tested and aren't out yet. The job list and the free checks are open now.</p><div class="row get"><a class="gel gel-pink gel-l" href="jobs.html">Browse today's jobs</a><a class="gel gel-l" href="https://github.com/VishStack01/Propelo">Follow it on GitHub</a></div></div></section>
+</div></div></main>
+<div class="helper" id="helper" role="dialog" aria-label="Propelo, a demonstration" hidden><div class="helper-top"><img id="helper-face" class="face" src="assets/crew/guide.svg" alt="" width="48" height="48"><div><small id="helper-name">Guide</small><p id="helper-ask">What do you need?</p></div><button class="close" id="helper-close" type="button" aria-label="Put away">×</button></div><div id="helper-body" aria-live="polite"></div></div>
+<footer class="foot"><div class="wrap row"><span class="name">propelo<i>.</i></span><a href="visa-jobs.html">Visa sponsor jobs</a><a href="sponsor-check.html">Sponsor check</a><a href="check.html">Scam check</a><a href="architecture.html">Inside</a><a href="privacy.html">Privacy</a><a href="mailto:trypropelo@gmail.com">Email</a><a href="https://github.com/VishStack01/Propelo">Code on GitHub</a></div></footer>
+<script src="assets/home.js"></script>
 </body>
 </html>

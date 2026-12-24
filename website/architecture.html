@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How Propelo is built, on one sheet</title>
+<meta name="description" content="The parts of Propelo, where each one runs, what passes between them, and the measured numbers behind it.">
+<meta property="og:title" content="How Propelo is built, on one sheet">
+<meta property="og:description" content="The parts of Propelo, where each one runs, what passes between them, and the measured numbers behind it.">
+<meta property="og:image" content="assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#bdb6fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#26233d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="preload" href="assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/home.css">
+</head>
+<body data-page="plain">
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap top">
+<a class="name" href="./"><img src="assets/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a>
+<nav aria-label="Main"><a class="wide-only" href="./#how">How it works</a><a class="wide-only" href="./#team">The team</a><a class="wide-only" href="architecture.html">Inside</a><a href="jobs.html">Jobs</a><a href="docs.html">Docs</a></nav>
+</header>
+<main id="main">
+<div class="wrap hero"><div class="lead"><h1>How Propelo is built, on one sheet</h1><p>The parts, where each one runs, and what passes between them.</p></div></div>
+<div class="sheet"><div class="wrap">
+<section class="part"><a class="drawing wide-draw" href="assets/architecture.svg"><img src="assets/architecture.svg" width="1700" height="1420" alt="The architecture sheet. Its contents are written out below."></a><p class="small quiet">Select the drawing to open it on its own and zoom in. Numbers were read from the code and from the scan of 24 December 2026.</p></section>
+<section class="part two facts"><div><h2>On your computer</h2><ul class="list"><li><b>The window</b> has seven screens and one search. It asks the shell for everything and never holds a key.</li><li><b>The wake key</b> is Command. Only a short tap by itself opens the helper, and Propelo never sees what you type.</li><li><b>The local service</b> does the work: ten helpers, reachable only from your own computer, with a new secret token at every launch.</li><li><b>Your data</b> is one file. If you add an AI key, it goes in the system's own keychain.</li></ul></div>
+<div><h2>Outside it</h2><ul class="list"><li><b>The scan</b> runs on GitHub every hour and reads employers' own career pages.</li><li><b>The job list</b> is a public file. The app downloads it and compares jobs with your resume on your computer.</li><li><b>An AI provider</b> is optional and only for free chat, with your own account.</li><li><b>The account service</b> on Cloudflare is built. It isn't open, and the app doesn't connect to it yet.</li></ul></div></section>
+<section class="part two facts"><div><h2>What is live</h2><ul class="list"><li>The hourly scan, the <a href="jobs.html">job board</a> and the job file.</li><li>The <a href="sponsor-check.html">sponsor check</a> and the <a href="check.html">scam check</a>.</li></ul></div>
+<div><h2>What isn't yet</h2><ul class="list"><li>Built and tested, not released: the Mac and Windows app, and the account service.</li><li>Not built: filling in application forms, voice, and sending email for you.</li></ul></div></section>
+</div></div></main>
+<footer class="foot"><div class="wrap row"><span class="name">propelo<i>.</i></span><a href="visa-jobs.html">Visa sponsor jobs</a><a href="sponsor-check.html">Sponsor check</a><a href="check.html">Scam check</a><a href="architecture.html">Inside</a><a href="privacy.html">Privacy</a><a href="mailto:trypropelo@gmail.com">Email</a><a href="https://github.com/VishStack01/Propelo">Code on GitHub</a></div></footer>
+</body>
+</html>

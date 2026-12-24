@@ -144,19 +144,18 @@ def test_privacy_page_covers_gmail_and_cookies(cloud):
     assert "Limited Use" in t and "Cookies" in t and "Dodo Payments" in t
 
 
-def test_website_plan_cards_match_the_catalog():
-    import html as h
-    from propelo.cloud.config import Config
-    from propelo.cloud.plans import catalog
-    page = (ROOT / "website" / "index.html").read_text(encoding="utf-8")
-    for cls, plan in (("", "free"), (" pro", "pro"), (" ultra", "ultra")):
-        block = re.search(r'<article class="price%s reveal">.*?<ul>(.*?)</ul>' % cls, page, re.S).group(1)
-        assert [h.unescape(x) for x in re.findall(r"<li>(.*?)</li>", block)] == catalog(plans_mod.public_config())[["free", "pro", "ultra"].index(plan)]["features"]
-    for price in ("$39", "$79"):
-        assert price in page
-    # Dollars only: no rupee prices and no currency switch on the pricing cards.
-    pricing = page[page.index('<div class="prices"'):page.index('<section', page.index('<div class="prices"'))]
-    assert "₹" not in pricing and 'class="cur' not in page
+def test_website_sells_nothing_while_the_hosted_app_is_not_running():
+    """The hosted app is down, so no page may send people to it or show a price they can't pay. The prices themselves
+    are still compared with the code in docs/prd.md (tests/test_foundation_docs.py). When the app is back, bring the
+    cards back together with a test that compares them with plans.catalog()."""
+    sources = [*(ROOT / "website").glob("*.html"), ROOT / "propelo/site_app.html", ROOT / "propelo/growth_pages.py"]
+    assert len(sources) >= 8
+    for f in sources:
+        text = f.read_text(encoding="utf-8")
+        assert "app.propelo.org" not in text, f.name
+        assert "#pricing" not in text and "#guarantees" not in text, f.name
+    home = (ROOT / "website" / "index.html").read_text(encoding="utf-8")
+    assert not re.search(r"[$₹£€]\s?\d", home) and "aren't out yet" in home
 
 
 def test_app_version_shows_no_prices_or_outside_sign_ins():

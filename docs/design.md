@@ -1,5 +1,8 @@
 # Design system
 
+The home, architecture and privacy pages of the website follow the app's newer look (`website/assets/home.css`). Everything below
+describes the other pages.
+
 One system for the website, the job board, the app, the sign-in, pricing and legal pages, and the extension
 popup. The values below were read from the rendered pages on 2 December 2026 (light and dark, 1280 px and
 390 px), not copied from the stylesheets, and `tests/test_foundation_docs.py` re-reads them on every test run:

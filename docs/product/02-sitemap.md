@@ -32,13 +32,15 @@ flowchart TD
 
 | page | route | user | purpose | auth | main actions | connects to | status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Landing | index.html | visitor | Explain, prove with live roles, convert | none | Start free, For consultancies, Browse jobs, Pricing section, Guarantees section | app signup, jobs, docs, business | Verified |
-| Job board | jobs.html (+ `#/job/<id>`, `#/companies`, `#/api`) | visitor, job seeker | Browse and filter 58k+ roles; role detail with quotes | none | Search, filter, open role, apply on employer site | employer pages, app signup | Verified |
+| Landing | index.html | visitor | Explain the app, show its key and its parts, lead to the job list | none | Tap the key, Browse jobs, See how it's built | jobs, architecture, docs, GitHub | Verified (local build) |
+| Job board | jobs.html (+ `#/job/<id>`, `#/companies`, `#/api`) | visitor, job seeker | Browse and filter 58k+ roles; role detail with quotes | none | Search, filter, open role, apply on employer site | employer pages, home page | Verified |
 | Docs | docs.html | developer, power user | Install, own key, run locally | none | Read | GitHub | Verified |
-| Scam check | check.html | anyone with a suspicious offer | Free warning-sign check, in the browser | none | Paste text, see signals | app signup | Verified |
-| Sponsor check | sponsor-check.html | anyone abroad | Free lookup: is this employer on the UK or Dutch sponsor register? Runs in the browser | none | Search a company, open its roles | job board, app signup | Verified (local build) |
-| Visa sponsor jobs | visa-jobs.html, visa-jobs-uk.html and six more countries; lists/*.md | students and graduates abroad, search engines | Recent junior and mid-level roles with a sponsorship signal, rebuilt by every scan | none | Open a role, sign up, check an employer | job board, app signup | Verified (local build) |
-| Demo | demo/index.html | visitor | Dashboard with fictional data | none | Click around | app signup | Verified (noindex) |
+| How it's built | architecture.html | anyone curious, developers, reviewers | The architecture drawing and the same content in words | none | Open the sheet | job board, free checks, GitHub | Verified (local build) |
+| Privacy | privacy.html | everyone | What the website and the app do with information | none | Read, write to us | email | Verified (local build) |
+| Scam check | check.html | anyone with a suspicious offer | Free warning-sign check, in the browser | none | Paste text, see signals | home page | Verified |
+| Sponsor check | sponsor-check.html | anyone abroad | Free lookup: is this employer on the UK or Dutch sponsor register? Runs in the browser | none | Search a company, open its roles | job board | Verified (local build) |
+| Visa sponsor jobs | visa-jobs.html, visa-jobs-uk.html and six more countries; lists/*.md | students and graduates abroad, search engines | Recent junior and mid-level roles with a sponsorship signal, rebuilt by every scan | none | Open a role, sign up, check an employer | job board | Verified (local build) |
+| Demo | demo/index.html | visitor | Dashboard with fictional data | none | Click around | home page | Verified (noindex) |
 | 404 | 404.html | anyone | Lost link recovery | none | Home, jobs, docs | | Implemented (generated) |
 | robots / sitemap / RSS / API | robots.txt, sitemap.xml, feed.xml, api/jobs.json | crawlers, developers | Discovery and reuse | none | | | Implemented |
 | About / team | (none) | visitor, partner | Who is behind it, why trust it | none | | | **Missing** |

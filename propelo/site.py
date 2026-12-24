@@ -178,7 +178,7 @@ def _rss(jobs: list[dict], base_url: str, now: datetime) -> str:
             f"<lastBuildDate>{format_datetime(now)}</lastBuildDate>" + "".join(items) + "</channel></rss>\n")
 
 
-PAGES = ("index.html", "jobs.html", "docs.html", "check.html", "sponsor-check.html")
+PAGES = ("index.html", "jobs.html", "docs.html", "architecture.html", "privacy.html", "check.html", "sponsor-check.html")
 NOT_FOUND = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Page not found · Propelo</title><meta name="robots" content="noindex"><link rel="icon" href="{base}assets/favicon.png" type="image/png">
@@ -263,8 +263,11 @@ def stamp_stats(page: str, vals: dict[str, str]) -> str:
 
 
 def redirects(app_url: str) -> dict[str, str]:
-    """Old or guessed addresses on the website and where they go now (GitHub Pages serves /x as x.html)."""
+    """Old or guessed addresses on the website and where they go now (GitHub Pages serves /x as x.html).
+    With no hosted app running, the addresses that belonged to it lead home instead of to a dead server."""
     app = app_url.rstrip("/")
+    if not app:
+        return {"scam.html": "check.html", **{f"{p}.html": "./" for p in ("pricing", "terms", "privacy", "refunds", "contact", "business")}}
     return {"scam.html": "check.html", "pricing.html": "./#pricing", "terms.html": f"{app}/terms", "privacy.html": f"{app}/privacy",
             "refunds.html": f"{app}/refunds", "contact.html": f"{app}/contact", "business.html": f"{app}/business"}
 
@@ -371,7 +374,7 @@ def build(feed_dir: str | Path, out_dir: str | Path, demo: str | Path | None = N
             if t1 != t0:
                 f.write_text(t1, encoding="utf-8")
         app = re.search(r'<meta name="propelo-app" content="(https://[^"]+)"', idx.read_text(encoding="utf-8"))
-        for name, to in redirects(app.group(1) if app else "https://app.propelo.org").items():
+        for name, to in redirects(app.group(1) if app else "").items():
             if not (out / name).exists():
                 (out / name).write_text(growth_pages.redirect_page(to), encoding="utf-8")
     else:

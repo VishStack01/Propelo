@@ -116,7 +116,7 @@ def test_every_command_in_the_agents_guide_exists_and_the_hard_rules_are_all_the
 
 # ---------------------------------------------------------------- the design system against the rendered pages
 
-PAGES = {"website": "website/index.html", "app": "dashboard/index.html", "sign-in": "propelo/cloud/static/auth.html",
+PAGES = {"website": "website/check.html", "app": "dashboard/index.html", "sign-in": "propelo/cloud/static/auth.html",
          "pricing": "propelo/cloud/static/pricing.html", "legal": "propelo/cloud/static/legal.html"}
 
 

@@ -233,8 +233,7 @@ def visa_pages(records: list[dict], out: Path, site_dir: Path, scan_at: datetime
                 f'<p class="sub">Recent entry and mid-level roles in {name}, read straight from company career pages. {escape(rule)} '
                 f'Roles that say they cannot sponsor are left out.</p>'
                 f'<p class="meta">{shown} · updated {when} · a signal means the employer can sponsor, not that this role is sponsored: ask before you apply.</p>'
-                f'<div class="acts"><a class="btn" data-app="/signup?src=visa-{slug}" href="https://app.propelo.org/signup?src=visa-{slug}">Match these to my resume, free<svg><use href="#i-right"/></svg></a>'
-                f'<a class="btn light" href="jobs.html?co={code}">All {TITLE[slug]} roles</a>'
+                f'<div class="acts"><a class="btn" href="jobs.html?co={code}">All {TITLE[slug]} roles<svg><use href="#i-right"/></svg></a>'
                 + (f'<a class="btn light" href="sponsor-check.html?country={ {"GB": "uk", "NL": "nl", "US": "us", "CA": "ca", "IE": "ie"}[code] }">Check one employer</a>' if code in ("GB", "NL", "US", "CA", "IE") else "") + "</div>"
                 f'{tabs(slug)}<div class="vj-list">{items}</div></div></main>\n{footer}\n'
                 f'<script type="application/ld+json">{json.dumps(ld, separators=(",", ":"))}</script>')
@@ -257,7 +256,7 @@ def visa_pages(records: list[dict], out: Path, site_dir: Path, scan_at: datetime
             '<p class="sub">Propelo reads company career pages every hour and checks each role against official sponsor registers and '
             'the posting\'s own words. Pick a country.</p>'
             f'<p class="meta">{total:,} roles · updated {when}</p>'
-            '<div class="acts"><a class="btn" data-app="/signup?src=visa-jobs" href="https://app.propelo.org/signup?src=visa-jobs">Match roles to my resume, free<svg><use href="#i-right"/></svg></a>'
+            '<div class="acts"><a class="btn" href="jobs.html">Browse every role<svg><use href="#i-right"/></svg></a>'
             '<a class="btn light" href="sponsor-check.html">Check one employer</a></div>'
             f'<div class="vj-cards">{cards}</div>'
             '<div class="vj-note"><b>How to read these lists.</b> A register listing or a line in a posting shows the employer can sponsor. It is not a promise for one role, '

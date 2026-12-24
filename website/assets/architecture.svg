@@ -1,0 +1,488 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1420" width="1700" height="1420" role="img" aria-labelledby="t d" font-family="Arimo, 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif"><title id="t">Propelo, system architecture</title><desc id="d">One drawing sheet: the parts on your computer and outside it, what passes between them, the layers, one job's path, the wake key's timing, and tables that give every measured value.</desc><defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 1.7 10 5 0 8.3z" fill="#111111"/></marker><pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V6" stroke="#444444" stroke-width=".7"/></pattern></defs><rect width="1700" height="1420" fill="#ffffff"/><rect x="20.0" y="20.0" width="1660.0" height="196.0" rx="16" fill="none" stroke="#111111" stroke-width="1.3"/>
+<text x="44.0" y="46.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">PRODUCT  ·  ARCHITECTURE DRAWING</text>
+<text x="42.0" y="96.0" font-size="46" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="5.52">PROPELO</text>
+<text x="44.0" y="126.0" font-size="12" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.60">THE PARTS, WHERE EACH ONE RUNS, AND WHAT PASSES BETWEEN THEM.</text>
+<polyline points="760.0,20.0 760.0,144.0" fill="none" stroke="#111111" stroke-width="0.9"/>
+<polyline points="1070.0,20.0 1070.0,144.0" fill="none" stroke="#111111" stroke-width="0.9"/>
+<polyline points="1380.0,20.0 1380.0,144.0" fill="none" stroke="#111111" stroke-width="0.9"/>
+<polyline points="760.0,82.0 1680.0,82.0" fill="none" stroke="#111111" stroke-width="0.9"/>
+<polyline points="20.0,144.0 1680.0,144.0" fill="none" stroke="#111111" stroke-width="0.9"/>
+<text x="776.0" y="42.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">DWG NO.</text>
+<text x="776.0" y="64.0" font-size="14" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.70">PRP-ARCH-001</text>
+<text x="1086.0" y="42.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">REV</text>
+<text x="1086.0" y="64.0" font-size="14" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.70">A  ·  2026-12-24</text>
+<text x="1396.0" y="42.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">SHEETS</text>
+<text x="1396.0" y="64.0" font-size="14" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.70">1</text>
+<text x="776.0" y="104.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">SCALE</text>
+<text x="776.0" y="126.0" font-size="14" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.70">NOT TO SCALE</text>
+<text x="1086.0" y="104.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">UNITS</text>
+<text x="1086.0" y="126.0" font-size="14" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.70">AS WRITTEN IN THE TABLES</text>
+<text x="1396.0" y="104.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">SOURCE</text>
+<text x="1396.0" y="126.0" font-size="14" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.70">CODE AT 814D98E, SCAN 12:23 UTC</text>
+<text x="44.0" y="170.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">N1  ·  OPEN JOBS</text>
+<text x="44.0" y="198.0" font-size="22" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="1.10">120,000</text>
+<polyline points="264.0,156.0 264.0,206.0" fill="none" stroke="#111111" stroke-width="0.9"/>
+<text x="280.0" y="170.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">N2  ·  CAREER PAGES</text>
+<text x="280.0" y="198.0" font-size="22" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="1.10">28,157</text>
+<polyline points="500.0,156.0 500.0,206.0" fill="none" stroke="#111111" stroke-width="0.9"/>
+<text x="516.0" y="170.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">N4  ·  SCAN EVERY</text>
+<text x="516.0" y="198.0" font-size="22" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="1.10">60 min</text>
+<polyline points="736.0,156.0 736.0,206.0" fill="none" stroke="#111111" stroke-width="0.9"/>
+<text x="752.0" y="170.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">B1  ·  HELPERS</text>
+<text x="752.0" y="198.0" font-size="22" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="1.10">10</text>
+<polyline points="972.0,156.0 972.0,206.0" fill="none" stroke="#111111" stroke-width="0.9"/>
+<text x="988.0" y="170.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">K3  ·  TAP TO HELPER</text>
+<text x="988.0" y="198.0" font-size="22" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="1.10">202-542 ms</text>
+<polyline points="1208.0,156.0 1208.0,206.0" fill="none" stroke="#111111" stroke-width="0.9"/>
+<text x="1224.0" y="170.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">P1  ·  LISTENS ON</text>
+<text x="1224.0" y="198.0" font-size="22" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="1.10">127.0.0.1</text>
+<polyline points="1444.0,156.0 1444.0,206.0" fill="none" stroke="#111111" stroke-width="0.9"/>
+<text x="1460.0" y="170.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">S1  ·  SENT BY THE APP</text>
+<text x="1460.0" y="198.0" font-size="22" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="1.10">0</text>
+<rect x="20.0" y="238.0" width="1660.0" height="1130.0" rx="16" fill="none" stroke="#111111" stroke-width="1.3"/>
+<text x="50.0" y="284.0" font-size="14" fill="#111111" text-anchor="start" font-weight="700" letter-spacing="0.70">NOTES:</text>
+<rect x="50.5" y="304.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="58.0" y="316.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">1</text>
+<text x="76.0" y="317.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">YOUR RESUME, ANSWERS AND APPLICATIONS</text>
+<text x="76.0" y="334.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">STAY IN ONE FILE ON YOUR COMPUTER.</text>
+<rect x="50.5" y="350.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="58.0" y="362.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">2</text>
+<text x="76.0" y="363.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">FINDING JOBS DOWNLOADS A PUBLIC LIST.</text>
+<text x="76.0" y="380.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">IT SENDS NOTHING ABOUT YOU.</text>
+<rect x="50.5" y="396.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="58.0" y="408.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">3</text>
+<text x="76.0" y="409.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">AI IS OPTIONAL AND ONLY FOR FREE CHAT:</text>
+<text x="76.0" y="426.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">YOUR OWN KEY, KEPT IN THE KEYCHAIN.</text>
+<rect x="50.5" y="442.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="58.0" y="454.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">4</text>
+<text x="76.0" y="455.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">YOU PRESS SUBMIT ON THE EMPLOYER'S PAGE.</text>
+<text x="76.0" y="472.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">FILLING IN FORMS IS NOT BUILT YET.</text>
+<rect x="50.5" y="488.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="58.0" y="500.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">5</text>
+<text x="76.0" y="501.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">AN ACCOUNT IS OPTIONAL. THE APP DOES NOT</text>
+<text x="76.0" y="518.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">CONNECT TO ONE YET.</text>
+<rect x="50.5" y="534.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="58.0" y="546.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">6</text>
+<text x="76.0" y="547.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">THE WAKE KEY IS CHECKED BY ITSELF.</text>
+<text x="76.0" y="564.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">PROPELO NEVER SEES WHAT YOU TYPE.</text>
+<rect x="50.5" y="580.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="58.0" y="592.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">7</text>
+<text x="76.0" y="593.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">N1 IS A CEILING: THE LIST KEEPS 120,000.</text>
+<text x="76.0" y="610.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">41,292 MORE WERE TRIMMED THAT DAY.</text>
+<rect x="50.0" y="632.0" width="41.6" height="17.0" rx="8.5" fill="#111111" stroke="#111111" stroke-width="0.9"/>
+<text x="70.8" y="643.6" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="400" letter-spacing="0.50">LIVE</text>
+<text x="150.0" y="645.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">PEOPLE CAN USE IT TODAY</text>
+<rect x="50.0" y="656.0" width="78.6" height="17.0" rx="8.5" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="89.3" y="667.6" font-size="10" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.50">IN REVIEW</text>
+<text x="150.0" y="669.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">BUILT AND TESTED, NOT RELEASED</text>
+<rect x="50.0" y="680.0" width="78.6" height="17.0" rx="8.5" fill="#ffffff" stroke="#111111" stroke-width="0.9" stroke-dasharray="3 2.5"/>
+<text x="89.3" y="691.6" font-size="10" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.50">NOT BUILT</text>
+<text x="150.0" y="693.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60">PLANNED</text>
+<rect x="520.0" y="326.0" width="470.0" height="396.0" rx="18" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+<text x="540.0" y="354.0" font-size="14" fill="#111111" text-anchor="start" font-weight="700" letter-spacing="0.70">YOUR COMPUTER</text>
+<rect x="893.4" y="340.0" width="78.6" height="17.0" rx="8.5" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="932.7" y="351.6" font-size="10" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.50">IN REVIEW</text>
+<rect x="540.0" y="374.0" width="430.0" height="58.0" rx="10" fill="#f3f3f3" stroke="#111111" stroke-width="1.0"/>
+<text x="556.0" y="399.0" font-size="13" fill="#111111" text-anchor="start" font-weight="700" letter-spacing="0.65">WINDOW</text>
+<text x="556.0" y="418.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">B2 SCREENS AND ONE SEARCH</text>
+<rect x="778.0" y="392.0" width="20.0" height="22.0" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<rect x="804.0" y="392.0" width="20.0" height="22.0" rx="3" fill="#111111" stroke="#111111" stroke-width="0.8"/>
+<rect x="830.0" y="392.0" width="20.0" height="22.0" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<rect x="856.0" y="392.0" width="20.0" height="22.0" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<rect x="882.0" y="392.0" width="20.0" height="22.0" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<rect x="908.0" y="392.0" width="20.0" height="22.0" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<rect x="934.0" y="392.0" width="20.0" height="22.0" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<rect x="540.0" y="452.0" width="112.0" height="56.0" rx="10" fill="#e4e4e4" stroke="#111111" stroke-width="1.0"/>
+<text x="596.0" y="476.0" font-size="13" fill="#111111" text-anchor="middle" font-weight="700" letter-spacing="0.65">WAKE KEY</text>
+<text x="596.0" y="494.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">COMMAND</text>
+<rect x="644.5" y="444.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="652.0" y="456.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">6</text>
+<rect x="678.0" y="452.0" width="292.0" height="56.0" rx="10" fill="#f3f3f3" stroke="#111111" stroke-width="1.0"/>
+<text x="694.0" y="476.0" font-size="13" fill="#111111" text-anchor="start" font-weight="700" letter-spacing="0.65">SHELL</text>
+<text x="694.0" y="494.0" font-size="10" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.30">HOLDS TOKEN P2, HIDES IT FROM THE WINDOW</text>
+<rect x="540.0" y="528.0" width="430.0" height="88.0" rx="10" fill="#f3f3f3" stroke="#111111" stroke-width="1.0"/>
+<text x="556.0" y="552.0" font-size="13" fill="#111111" text-anchor="start" font-weight="700" letter-spacing="0.65">LOCAL SERVICE</text>
+<text x="954.0" y="552.0" font-size="11" fill="#444444" text-anchor="end" font-weight="400" letter-spacing="0.55">ONLY ON P1</text>
+<rect x="556.0" y="566.0" width="34.0" height="34.0" rx="9" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<circle cx="573.0" cy="579" r="5.5" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/><path d="M564.0 596a9 8 0 0 1 18 0" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/>
+<rect x="596.4" y="566.0" width="34.0" height="34.0" rx="9" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<circle cx="613.4" cy="579" r="5.5" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/><path d="M604.4 596a9 8 0 0 1 18 0" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/>
+<rect x="636.8" y="566.0" width="34.0" height="34.0" rx="9" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<circle cx="653.8" cy="579" r="5.5" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/><path d="M644.8 596a9 8 0 0 1 18 0" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/>
+<rect x="677.2" y="566.0" width="34.0" height="34.0" rx="9" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<circle cx="694.2" cy="579" r="5.5" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/><path d="M685.2 596a9 8 0 0 1 18 0" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/>
+<rect x="717.6" y="566.0" width="34.0" height="34.0" rx="9" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<circle cx="734.6" cy="579" r="5.5" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/><path d="M725.6 596a9 8 0 0 1 18 0" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/>
+<rect x="758.0" y="566.0" width="34.0" height="34.0" rx="9" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<circle cx="775.0" cy="579" r="5.5" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/><path d="M766.0 596a9 8 0 0 1 18 0" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/>
+<rect x="798.4" y="566.0" width="34.0" height="34.0" rx="9" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<circle cx="815.4" cy="579" r="5.5" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/><path d="M806.4 596a9 8 0 0 1 18 0" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/>
+<rect x="838.8" y="566.0" width="34.0" height="34.0" rx="9" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<circle cx="855.8" cy="579" r="5.5" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/><path d="M846.8 596a9 8 0 0 1 18 0" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/>
+<rect x="879.2" y="566.0" width="34.0" height="34.0" rx="9" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<circle cx="896.2" cy="579" r="5.5" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/><path d="M887.2 596a9 8 0 0 1 18 0" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/>
+<rect x="919.6" y="566.0" width="34.0" height="34.0" rx="9" fill="#ffffff" stroke="#111111" stroke-width="0.8"/>
+<circle cx="936.6" cy="579" r="5.5" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/><path d="M927.6 596a9 8 0 0 1 18 0" fill="#e4e4e4" stroke="#111111" stroke-width=".8"/>
+<polyline points="556.0,618.0 556.0,630.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="953.6,618.0 953.6,630.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="556.0,624.0 953.6,624.0" fill="none" stroke="#111111" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="754.8" y="619.0" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.55" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="755.0" y="641.0" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.55">B1 HELPERS</text>
+<rect x="540.0" y="648.0" width="250.0" height="54.0" rx="10" fill="#e4e4e4" stroke="#111111" stroke-width="1.0"/>
+<text x="556.0" y="671.0" font-size="13" fill="#111111" text-anchor="start" font-weight="700" letter-spacing="0.65">ONE DATA FILE</text>
+<text x="556.0" y="689.0" font-size="11" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.55">JOBS, RESUME TEXT, CHATS</text>
+<rect x="764.5" y="667.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="772.0" y="679.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">1</text>
+<rect x="808.0" y="648.0" width="162.0" height="54.0" rx="10" fill="url(#h)" stroke="#111111" stroke-width="1.0"/>
+<text x="889.0" y="671.0" font-size="13" fill="#111111" text-anchor="middle" font-weight="700" letter-spacing="0.65" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">KEYCHAIN</text>
+<text x="889.0" y="689.0" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.55" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">YOUR AI KEY</text>
+<polyline points="728.0,432.0 728.0,452.0" fill="none" stroke="#111111" stroke-width="1" marker-start="url(#a)" marker-end="url(#a)"/>
+<polyline points="652.0,480.0 678.0,480.0" fill="none" stroke="#111111" stroke-width="1" marker-end="url(#a)"/>
+<polyline points="820.0,508.0 820.0,528.0" fill="none" stroke="#111111" stroke-width="1" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="1106.0" y="318.0" width="250.0" height="48.0" rx="10" fill="#ffffff" stroke="#111111" stroke-width="1"/>
+<text x="1120.0" y="339.0" font-size="12" fill="#111111" text-anchor="start" font-weight="700" letter-spacing="0.36">CAREER PAGES</text>
+<text x="1120.0" y="356.0" font-size="10.5" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.53">N2 PAGES, READ ONLY</text>
+<rect x="1106.0" y="398.0" width="250.0" height="48.0" rx="10" fill="#f3f3f3" stroke="#111111" stroke-width="1.4"/>
+<text x="1120.0" y="419.0" font-size="12" fill="#111111" text-anchor="start" font-weight="700" letter-spacing="0.36">HOURLY SCAN</text>
+<text x="1120.0" y="436.0" font-size="10.5" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.53">ON GITHUB, EVERY N4</text>
+<rect x="1309.4" y="425.0" width="38.6" height="16.0" rx="8.0" fill="#111111" stroke="#111111" stroke-width="0.9"/>
+<text x="1328.7" y="435.6" font-size="9" fill="#ffffff" text-anchor="middle" font-weight="400" letter-spacing="0.45">LIVE</text>
+<rect x="1106.0" y="478.0" width="250.0" height="48.0" rx="10" fill="#f3f3f3" stroke="#111111" stroke-width="1.4"/>
+<text x="1120.0" y="499.0" font-size="12" fill="#111111" text-anchor="start" font-weight="700" letter-spacing="0.36">JOB LIST AND JOB BOARD</text>
+<text x="1120.0" y="516.0" font-size="10.5" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.53">N1 JOBS, N6 TO DOWNLOAD</text>
+<rect x="1309.4" y="505.0" width="38.6" height="16.0" rx="8.0" fill="#111111" stroke="#111111" stroke-width="0.9"/>
+<text x="1328.7" y="515.6" font-size="9" fill="#ffffff" text-anchor="middle" font-weight="400" letter-spacing="0.45">LIVE</text>
+<rect x="1106.0" y="558.0" width="250.0" height="48.0" rx="10" fill="#ffffff" stroke="#111111" stroke-width="1"/>
+<text x="1120.0" y="579.0" font-size="12" fill="#111111" text-anchor="start" font-weight="700" letter-spacing="0.36">AI PROVIDER</text>
+<text x="1120.0" y="596.0" font-size="10.5" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.53">ONE OF B3, OR NONE</text>
+<rect x="1106.0" y="618.0" width="250.0" height="48.0" rx="10" fill="#ffffff" stroke="#111111" stroke-width="1"/>
+<text x="1120.0" y="639.0" font-size="12" fill="#111111" text-anchor="start" font-weight="700" letter-spacing="0.36">EMPLOYER'S OWN PAGE</text>
+<text x="1120.0" y="656.0" font-size="10.5" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.53">YOU PRESS SUBMIT</text>
+<rect x="1106.0" y="678.0" width="250.0" height="48.0" rx="10" fill="#ffffff" stroke="#111111" stroke-width="1" stroke-dasharray="7 4"/>
+<text x="1120.0" y="699.0" font-size="12" fill="#111111" text-anchor="start" font-weight="700" letter-spacing="0.36">ACCOUNT SERVICE</text>
+<text x="1120.0" y="716.0" font-size="10.5" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.53">ON CLOUDFLARE</text>
+<rect x="1276.1" y="705.0" width="71.9" height="16.0" rx="8.0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="1312.0" y="715.6" font-size="9" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.45">IN REVIEW</text>
+<polyline points="1166.0,366.0 1166.0,398.0" fill="none" stroke="#111111" stroke-width="1.1" marker-end="url(#a)"/>
+<polyline points="1166.0,446.0 1166.0,478.0" fill="none" stroke="#111111" stroke-width="1.1" marker-end="url(#a)"/>
+<text x="1178.0" y="386.0" font-size="10.5" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.53">READ</text>
+<text x="1178.0" y="466.0" font-size="10.5" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.53">WRITE</text>
+<polyline points="1106.0,502.0 1050.0,502.0 1050.0,546.0 970.0,546.0" fill="none" stroke="#111111" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1000.0" y="538.0" font-size="12" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.60" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">N5</text>
+<rect x="1068.5" y="494.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="1076.0" y="506.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">2</text>
+<polyline points="970.0,572.0 1060.0,572.0 1060.0,582.0 1106.0,582.0" fill="none" stroke="#111111" stroke-width="1" stroke-dasharray="6 4" marker-start="url(#a)" marker-end="url(#a)"/>
+<rect x="1076.5" y="574.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="1084.0" y="586.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">3</text>
+<polyline points="970.0,594.0 1040.0,594.0 1040.0,642.0 1106.0,642.0" fill="none" stroke="#111111" stroke-width="1.1" marker-end="url(#a)"/>
+<rect x="1068.5" y="634.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="1076.0" y="646.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">4</text>
+<polyline points="990.0,702.0 1106.0,702.0" fill="none" stroke="#7a7a7a" stroke-width="1" stroke-dasharray="2 5"/>
+<rect x="1040.5" y="694.5" width="15.0" height="15.0" rx="0" fill="#ffffff" stroke="#111111" stroke-width="0.9"/>
+<text x="1048.0" y="706.2" font-size="11.25" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.00">5</text>
+<polyline points="520.0,296.0 520.0,308.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="990.0,296.0 990.0,308.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="520.0,302.0 990.0,302.0" fill="none" stroke="#111111" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="755.0" y="297.0" font-size="12" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.60" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">RUNS HERE</text>
+<polyline points="1106.0,296.0 1106.0,308.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="1356.0,296.0 1356.0,308.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="1106.0,302.0 1356.0,302.0" fill="none" stroke="#111111" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="1231.0" y="297.0" font-size="12" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.60" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">OUTSIDE</text>
+<polyline points="1018.0,290.0 1018.0,730.0" fill="none" stroke="#7a7a7a" stroke-width="1" stroke-dasharray="16 4 3 4"/>
+<text x="1024.0" y="740.0" font-size="10.5" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.53">EDGE</text>
+<text x="860.0" y="772.0" font-size="14" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="1.40">PLAN VIEW</text>
+<text x="860.0" y="789.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">WHERE EACH PART RUNS</text>
+<polyline points="392.0,1150.0 392.0,883.6" fill="none" stroke="#7a7a7a" stroke-width="0.7" stroke-dasharray="12 4 2 4"/>
+<polyline points="683.4,1202.7 683.4,936.3" fill="none" stroke="#7a7a7a" stroke-width="0.7" stroke-dasharray="12 4 2 4"/>
+<polyline points="610.3,1303.8 610.3,1037.3" fill="none" stroke="#7a7a7a" stroke-width="0.7" stroke-dasharray="12 4 2 4"/>
+<polyline points="318.9,1251.0 318.9,984.6" fill="none" stroke="#7a7a7a" stroke-width="0.7" stroke-dasharray="12 4 2 4"/>
+<g transform="matrix(0.4700 0.0850 -0.1700 0.2350 392.0 1150.0)"><rect x="0" y="0" width="620" height="430" rx="10" fill="#ffffff" stroke="#111111" stroke-width="1" vector-effect="non-scaling-stroke"/><rect x="24" y="24" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="24" y="80" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="24" y="136" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="24" y="192" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="24" y="248" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="24" y="304" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="24" y="360" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="82" y="24" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="82" y="80" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="82" y="136" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="82" y="192" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="82" y="248" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="82" y="304" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="82" y="360" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="140" y="24" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="140" y="80" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="140" y="136" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="140" y="192" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="140" y="248" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="140" y="304" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="140" y="360" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="198" y="24" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="198" y="80" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="198" y="136" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="198" y="192" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="198" y="248" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="198" y="304" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="198" y="360" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="256" y="24" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="256" y="80" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="256" y="136" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="256" y="192" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="256" y="248" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="256" y="304" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="256" y="360" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="314" y="24" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="314" y="80" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="314" y="136" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="314" y="192" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="314" y="248" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="314" y="304" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="314" y="360" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="372" y="24" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="372" y="80" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="372" y="136" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="372" y="192" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="372" y="248" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="372" y="304" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="372" y="360" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="430" y="24" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="430" y="80" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="430" y="136" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="430" y="192" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="430" y="248" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="430" y="304" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="430" y="360" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="488" y="24" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="488" y="80" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="488" y="136" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="488" y="192" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="488" y="248" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="488" y="304" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="488" y="360" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="546" y="24" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="546" y="80" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="546" y="136" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="546" y="192" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="546" y="248" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="546" y="304" width="44" height="42" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="546" y="360" width="44" height="42" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/></g>
+<g transform="matrix(0.4700 0.0850 -0.1700 0.2350 392.0 1102.0)"><rect x="0" y="0" width="620" height="430" rx="10" fill="#ffffff" stroke="#111111" stroke-width="1.2" vector-effect="non-scaling-stroke"/><rect x="26" y="28" width="568" height="26" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="26" y="82" width="485" height="26" rx="3" fill="url(#h)" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="26" y="136" width="402" height="26" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="26" y="190" width="529" height="26" rx="3" fill="url(#h)" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="26" y="244" width="446" height="26" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="26" y="298" width="363" height="26" rx="3" fill="url(#h)" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="26" y="352" width="490" height="26" rx="3" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/></g>
+<g transform="matrix(0.4700 0.0850 -0.1700 0.2350 392.0 1054.0)"><rect x="0" y="0" width="620" height="430" rx="10" fill="#ffffff" stroke="#111111" stroke-width="1.2" vector-effect="non-scaling-stroke"/><rect x="26" y="28" width="330" height="374" rx="10" fill="#e4e4e4" stroke="#111111" stroke-width="1.0" vector-effect="non-scaling-stroke"/><rect x="48" y="52" width="286" height="28" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="48" y="100" width="286" height="28" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="48" y="148" width="286" height="28" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="48" y="196" width="286" height="28" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="48" y="244" width="286" height="28" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="48" y="292" width="286" height="28" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="48" y="340" width="286" height="28" rx="3" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="380" y="28" width="214" height="176" rx="10" fill="#f3f3f3" stroke="#111111" stroke-width="1.0" vector-effect="non-scaling-stroke"/><rect x="402" y="52" width="170" height="60" rx="4" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="402" y="126" width="90" height="20" rx="10" fill="#111111" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="380" y="226" width="214" height="176" rx="10" fill="#ffffff" stroke="#111111" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="6 4"/><rect x="402" y="250" width="170" height="34" rx="4" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke" stroke-dasharray="4 3"/></g>
+<polygon points="377.2,1003.5 711.8,1064.0 624.1,1185.3 289.5,1124.7" fill="#ffffff" fill-opacity=".72" stroke="#111111" stroke-width="1.6" stroke-dasharray="16 5 3 5"/>
+<g transform="matrix(0.4700 0.0850 -0.1700 0.2350 392.0 979.6)"><rect x="0" y="0" width="620" height="430" rx="10" fill="#ffffff" stroke="#111111" stroke-width="1.5" vector-effect="non-scaling-stroke"/><rect x="28" y="40" width="350" height="350" rx="14" fill="#e4e4e4" stroke="#111111" stroke-width="1.0" vector-effect="non-scaling-stroke"/><rect x="28" y="40" width="350" height="70" rx="6" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="28" y="110" width="350" height="70" rx="6" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="28" y="180" width="350" height="70" rx="6" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="28" y="250" width="350" height="70" rx="6" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="28" y="320" width="350" height="70" rx="6" fill="#f3f3f3" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="410" y="40" width="182" height="164" rx="14" fill="url(#h)" stroke="#111111" stroke-width="1.0" vector-effect="non-scaling-stroke"/><rect x="410" y="228" width="182" height="162" rx="14" fill="#f3f3f3" stroke="#111111" stroke-width="1.0" vector-effect="non-scaling-stroke"/></g>
+<g transform="matrix(0.4700 0.0850 -0.1700 0.2350 392.0 931.6)"><rect x="0" y="0" width="620" height="430" rx="10" fill="#ffffff" stroke="#111111" stroke-width="1.5" vector-effect="non-scaling-stroke"/><rect x="30" y="50" width="104" height="152" rx="22" fill="#f3f3f3" stroke="#111111" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="82" cy="104" r="26" fill="#ffffff" stroke="#111111" vector-effect="non-scaling-stroke"/><rect x="48" y="150" width="68" height="34" rx="16" fill="#ffffff" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="30" y="228" width="104" height="152" rx="22" fill="#e4e4e4" stroke="#111111" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="82" cy="282" r="26" fill="#ffffff" stroke="#111111" vector-effect="non-scaling-stroke"/><rect x="48" y="328" width="68" height="34" rx="16" fill="#ffffff" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="144" y="50" width="104" height="152" rx="22" fill="#e4e4e4" stroke="#111111" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="196" cy="104" r="26" fill="#ffffff" stroke="#111111" vector-effect="non-scaling-stroke"/><rect x="162" y="150" width="68" height="34" rx="16" fill="#ffffff" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="144" y="228" width="104" height="152" rx="22" fill="#f3f3f3" stroke="#111111" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="196" cy="282" r="26" fill="#ffffff" stroke="#111111" vector-effect="non-scaling-stroke"/><rect x="162" y="328" width="68" height="34" rx="16" fill="#ffffff" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="258" y="50" width="104" height="152" rx="22" fill="#f3f3f3" stroke="#111111" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="310" cy="104" r="26" fill="#ffffff" stroke="#111111" vector-effect="non-scaling-stroke"/><rect x="276" y="150" width="68" height="34" rx="16" fill="#ffffff" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="258" y="228" width="104" height="152" rx="22" fill="#e4e4e4" stroke="#111111" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="310" cy="282" r="26" fill="#ffffff" stroke="#111111" vector-effect="non-scaling-stroke"/><rect x="276" y="328" width="68" height="34" rx="16" fill="#ffffff" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="372" y="50" width="104" height="152" rx="22" fill="#e4e4e4" stroke="#111111" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="424" cy="104" r="26" fill="#ffffff" stroke="#111111" vector-effect="non-scaling-stroke"/><rect x="390" y="150" width="68" height="34" rx="16" fill="#ffffff" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="372" y="228" width="104" height="152" rx="22" fill="#f3f3f3" stroke="#111111" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="424" cy="282" r="26" fill="#ffffff" stroke="#111111" vector-effect="non-scaling-stroke"/><rect x="390" y="328" width="68" height="34" rx="16" fill="#ffffff" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="486" y="50" width="104" height="152" rx="22" fill="#f3f3f3" stroke="#111111" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="538" cy="104" r="26" fill="#ffffff" stroke="#111111" vector-effect="non-scaling-stroke"/><rect x="504" y="150" width="68" height="34" rx="16" fill="#ffffff" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="486" y="228" width="104" height="152" rx="22" fill="#e4e4e4" stroke="#111111" stroke-width="1" vector-effect="non-scaling-stroke"/><circle cx="538" cy="282" r="26" fill="#ffffff" stroke="#111111" vector-effect="non-scaling-stroke"/><rect x="504" y="328" width="68" height="34" rx="16" fill="#ffffff" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/></g>
+<g transform="matrix(0.4700 0.0850 -0.1700 0.2350 392.0 883.6)"><rect x="0" y="0" width="620" height="430" rx="20" fill="#ffffff" stroke="#111111" stroke-width="1.8" vector-effect="non-scaling-stroke"/><rect x="0" y="0" width="132" height="430" rx="20" fill="#e4e4e4" stroke="#111111" stroke-width="1.0" vector-effect="non-scaling-stroke"/><rect x="18" y="40" width="96" height="26" rx="13" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="18" y="88" width="96" height="26" rx="13" fill="#111111" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="18" y="136" width="96" height="26" rx="13" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="18" y="184" width="96" height="26" rx="13" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="18" y="232" width="96" height="26" rx="13" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="18" y="280" width="96" height="26" rx="13" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="18" y="328" width="96" height="26" rx="13" fill="#ffffff" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="152" y="30" width="170" height="62" rx="10" fill="#f3f3f3" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="152" y="108" width="170" height="62" rx="10" fill="#e4e4e4" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="152" y="186" width="170" height="62" rx="10" fill="#f3f3f3" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="152" y="264" width="170" height="62" rx="10" fill="#f3f3f3" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="152" y="342" width="170" height="62" rx="10" fill="#f3f3f3" stroke="#111111" stroke-width="0.8" vector-effect="non-scaling-stroke"/><rect x="342" y="30" width="256" height="374" rx="12" fill="#ffffff" stroke="#111111" stroke-width="0.9" vector-effect="non-scaling-stroke"/><rect x="362" y="54" width="170" height="24" rx="3" fill="#e4e4e4" stroke="#111111" stroke-width="0.7" vector-effect="non-scaling-stroke"/><rect x="362" y="98" width="214" height="14" rx="2" fill="#f3f3f3" stroke="#111111" stroke-width="0.5" vector-effect="non-scaling-stroke"/><rect x="362" y="128" width="188" height="14" rx="2" fill="#f3f3f3" stroke="#111111" stroke-width="0.5" vector-effect="non-scaling-stroke"/><rect x="362" y="158" width="162" height="14" rx="2" fill="#f3f3f3" stroke="#111111" stroke-width="0.5" vector-effect="non-scaling-stroke"/><rect x="362" y="188" width="214" height="14" rx="2" fill="#111111" stroke="#111111" stroke-width="0.5" vector-effect="non-scaling-stroke"/><rect x="362" y="218" width="188" height="14" rx="2" fill="#f3f3f3" stroke="#111111" stroke-width="0.5" vector-effect="non-scaling-stroke"/><rect x="362" y="248" width="162" height="14" rx="2" fill="#f3f3f3" stroke="#111111" stroke-width="0.5" vector-effect="non-scaling-stroke"/><rect x="362" y="278" width="214" height="14" rx="2" fill="#f3f3f3" stroke="#111111" stroke-width="0.5" vector-effect="non-scaling-stroke"/><rect x="362" y="344" width="116" height="40" rx="20" fill="#111111" stroke="#111111" stroke-width="1.0" vector-effect="non-scaling-stroke"/><rect x="490" y="344" width="86" height="40" rx="20" fill="#ffffff" stroke="#111111" stroke-width="1.0" vector-effect="non-scaling-stroke"/></g>
+<polyline points="537.6,852.4 537.6,955.6" fill="none" stroke="#111111" stroke-width="0.9" stroke-dasharray="12 4 2 4"/>
+<g transform="translate(537.6 852.4) scale(0.775)"><rect x="-38" y="-30" width="76" height="70" rx="16" fill="#e4e4e4" stroke="#111111" stroke-width="1.6"/><rect x="-38" y="-42" width="76" height="70" rx="16" fill="#ffffff" stroke="#111111" stroke-width="1.8"/><path d="M-9 -16h18v18h-18zM-9 -16a7.500 7.500 0 1 0-7.500 7.500h7.500zM9 -16a7.500 7.500 0 1 1 7.500 7.500h-7.500zM-9 2a7.500 7.500 0 1 1-7.500-7.500h7.500zM9 2a7.500 7.500 0 1 0 7.500-7.500h-7.500z" fill="none" stroke="#111111" stroke-width="3"/></g>
+<circle cx="318.9" cy="1251.0" r="2.2" fill="#111111"/>
+<polyline points="318.9,1251.0 290.0,1251.0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="278.0" y="1250.0" font-size="12.5" fill="#111111" text-anchor="end" font-weight="400" letter-spacing="0.75">EMPLOYERS' CAREER PAGES</text>
+<text x="278.0" y="1263.3" font-size="9.25" fill="#444444" text-anchor="end" font-weight="400" letter-spacing="0.46">28,157 PAGES, READ ONLY</text>
+<circle cx="318.9" cy="1203.0" r="2.2" fill="#111111"/>
+<polyline points="318.9,1203.0 290.0,1203.0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="278.0" y="1202.0" font-size="12.5" fill="#111111" text-anchor="end" font-weight="400" letter-spacing="0.75">HOURLY SCAN</text>
+<text x="278.0" y="1215.3" font-size="9.25" fill="#444444" text-anchor="end" font-weight="400" letter-spacing="0.46">RUNS ON GITHUB, EVERY 60 MINUTES</text>
+<circle cx="318.9" cy="1155.0" r="2.2" fill="#111111"/>
+<polyline points="318.9,1155.0 290.0,1155.0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="278.0" y="1154.0" font-size="12.5" fill="#111111" text-anchor="end" font-weight="400" letter-spacing="0.75">JOB LIST, JOB BOARD, ACCOUNTS</text>
+<text x="278.0" y="1167.3" font-size="9.25" fill="#444444" text-anchor="end" font-weight="400" letter-spacing="0.46">ACCOUNTS ARE BUILT BUT NOT OPEN YET</text>
+<circle cx="318.9" cy="1080.6" r="2.2" fill="#111111"/>
+<polyline points="318.9,1080.6 290.0,1080.6" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="278.0" y="1079.6" font-size="12.5" fill="#111111" text-anchor="end" font-weight="400" letter-spacing="0.75">YOUR DATA</text>
+<text x="278.0" y="1092.9" font-size="9.25" fill="#444444" text-anchor="end" font-weight="400" letter-spacing="0.46">A FILE AND A KEYCHAIN ON YOUR COMPUTER</text>
+<circle cx="318.9" cy="1032.6" r="2.2" fill="#111111"/>
+<polyline points="318.9,1032.6 290.0,1032.6" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="278.0" y="1031.6" font-size="12.5" fill="#111111" text-anchor="end" font-weight="400" letter-spacing="0.75">THE TEN HELPERS</text>
+<text x="278.0" y="1044.9" font-size="9.25" fill="#444444" text-anchor="end" font-weight="400" letter-spacing="0.46">RUN ON YOUR COMPUTER, NO AI NEEDED</text>
+<circle cx="318.9" cy="984.6" r="2.2" fill="#111111"/>
+<polyline points="318.9,984.6 290.0,984.6" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="278.0" y="983.6" font-size="12.5" fill="#111111" text-anchor="end" font-weight="400" letter-spacing="0.75">THE WINDOW</text>
+<text x="278.0" y="996.9" font-size="9.25" fill="#444444" text-anchor="end" font-weight="400" letter-spacing="0.46">SEVEN SCREENS, ONE KEY TO CALL IT</text>
+<circle cx="508.2" cy="852.4" r="2.2" fill="#111111"/>
+<polyline points="508.2,852.4 290.0,852.4" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="278.0" y="851.4" font-size="12.5" fill="#111111" text-anchor="end" font-weight="400" letter-spacing="0.75">YOU</text>
+<text x="278.0" y="864.7" font-size="9.25" fill="#444444" text-anchor="end" font-weight="400" letter-spacing="0.46">YOU APPROVE. YOU PRESS SUBMIT.</text>
+<circle cx="289.5" cy="1124.7" r="2.2" fill="#111111"/>
+<polyline points="289.5,1124.7 290.0,1124.7" fill="none" stroke="#111111" stroke-width="1.2" stroke-dasharray="16 5 3 5"/>
+<text x="278.0" y="1128.2" font-size="10.0" fill="#111111" text-anchor="end" font-weight="400" letter-spacing="0.60">THE EDGE OF YOUR COMPUTER</text>
+<text x="400.0" y="1326.0" font-size="14" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="1.40">EXPLODED VIEW</text>
+<text x="400.0" y="1343.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">THE SAME PARTS IN LAYERS  ·  GAPS NOT TO SCALE</text>
+<rect x="760.0" y="868.0" width="98.0" height="42.0" rx="21" fill="#e4e4e4" stroke="#111111" stroke-width="1.2"/>
+<text x="809.0" y="894.0" font-size="11.5" fill="#111111" text-anchor="middle" font-weight="700" letter-spacing="0.34">FOUND</text>
+<text x="809.0" y="930.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">SCOUT</text>
+<rect x="884.0" y="868.0" width="98.0" height="42.0" rx="21" fill="#ffffff" stroke="#111111" stroke-width="1.2"/>
+<text x="933.0" y="894.0" font-size="11.5" fill="#111111" text-anchor="middle" font-weight="700" letter-spacing="0.34">APPROVED</text>
+<text x="933.0" y="930.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">YOU</text>
+<polyline points="858.0,889.0 884.0,889.0" fill="none" stroke="#111111" stroke-width="1.1" marker-end="url(#a)"/>
+<rect x="1008.0" y="868.0" width="98.0" height="42.0" rx="21" fill="#ffffff" stroke="#111111" stroke-width="1.2"/>
+<text x="1057.0" y="894.0" font-size="11.5" fill="#111111" text-anchor="middle" font-weight="700" letter-spacing="0.34">APPLIED</text>
+<text x="1057.0" y="930.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">YOU</text>
+<polyline points="982.0,889.0 1008.0,889.0" fill="none" stroke="#111111" stroke-width="1.1" marker-end="url(#a)"/>
+<rect x="1132.0" y="868.0" width="98.0" height="42.0" rx="21" fill="#ffffff" stroke="#111111" stroke-width="1.2"/>
+<text x="1181.0" y="894.0" font-size="11.5" fill="#111111" text-anchor="middle" font-weight="700" letter-spacing="0.34">INTERVIEW</text>
+<text x="1181.0" y="930.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">YOU</text>
+<polyline points="1106.0,889.0 1132.0,889.0" fill="none" stroke="#111111" stroke-width="1.1" marker-end="url(#a)"/>
+<rect x="1256.0" y="868.0" width="98.0" height="42.0" rx="21" fill="#ffffff" stroke="#111111" stroke-width="1.2"/>
+<text x="1305.0" y="894.0" font-size="11.5" fill="#111111" text-anchor="middle" font-weight="700" letter-spacing="0.34">OFFER</text>
+<text x="1305.0" y="930.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">YOU</text>
+<polyline points="1230.0,889.0 1256.0,889.0" fill="none" stroke="#111111" stroke-width="1.1" marker-end="url(#a)"/>
+<text x="748.0" y="930.0" font-size="11" fill="#444444" text-anchor="end" font-weight="400" letter-spacing="0.55">MOVED BY</text>
+<text x="1057.0" y="968.0" font-size="14" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="1.40">DETAIL A  ·  ONE JOB'S PATH</text>
+<text x="1057.0" y="985.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">PROPELO NEVER MARKS A JOB AS APPLIED BY ITSELF</text>
+<polyline points="730.0,1126.0 758.0,1126.0 758.0,1088.0 858.0,1088.0 858.0,1126.0 1020.0,1126.0" fill="none" stroke="#111111" stroke-width="1.7"/>
+<text x="808.0" y="1112.0" font-size="10.5" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.53">KEY DOWN</text>
+<polyline points="758.0,1132.0 758.0,1139.0" fill="none" stroke="#111111" stroke-width="0.7"/>
+<polyline points="767.1,1132.0 767.1,1139.0" fill="none" stroke="#111111" stroke-width="0.7"/>
+<polyline points="776.2,1132.0 776.2,1139.0" fill="none" stroke="#111111" stroke-width="0.7"/>
+<polyline points="785.3,1132.0 785.3,1139.0" fill="none" stroke="#111111" stroke-width="0.7"/>
+<polyline points="794.4,1132.0 794.4,1139.0" fill="none" stroke="#111111" stroke-width="0.7"/>
+<polyline points="803.5,1132.0 803.5,1139.0" fill="none" stroke="#111111" stroke-width="0.7"/>
+<polyline points="812.6,1132.0 812.6,1139.0" fill="none" stroke="#111111" stroke-width="0.7"/>
+<polyline points="821.7,1132.0 821.7,1139.0" fill="none" stroke="#111111" stroke-width="0.7"/>
+<polyline points="830.8,1132.0 830.8,1139.0" fill="none" stroke="#111111" stroke-width="0.7"/>
+<polyline points="839.9,1132.0 839.9,1139.0" fill="none" stroke="#111111" stroke-width="0.7"/>
+<polyline points="849.0,1132.0 849.0,1139.0" fill="none" stroke="#111111" stroke-width="0.7"/>
+<polyline points="858.1,1132.0 858.1,1139.0" fill="none" stroke="#111111" stroke-width="0.7"/>
+<text x="872.0" y="1142.0" font-size="10.5" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.53">CHECKED EVERY K2</text>
+<polyline points="758.0,1066.0 758.0,1078.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="858.0,1066.0 858.0,1078.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="758.0,1072.0 858.0,1072.0" fill="none" stroke="#111111" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="808.0" y="1067.0" font-size="11.5" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.58" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">K1 AT MOST</text>
+<rect x="966.0" y="1088.0" width="54.0" height="38.0" rx="10" fill="#e4e4e4" stroke="#111111" stroke-width="1.0"/>
+<text x="993.0" y="1111.0" font-size="9.5" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.19">HELPER</text>
+<polyline points="858.0,1066.0 858.0,1078.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="966.0,1066.0 966.0,1078.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="858.0,1072.0 966.0,1072.0" fill="none" stroke="#111111" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="912.0" y="1067.0" font-size="11.5" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.58" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">K3</text>
+<text x="875.0" y="1174.0" font-size="10.5" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.32">ANY OTHER KEY OR CLICK IN BETWEEN: NOTHING OPENS</text>
+<text x="875.0" y="1208.0" font-size="14" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="1.40">DETAIL B  ·  THE WAKE KEY</text>
+<text x="875.0" y="1225.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">MEASURED ON TWO TEST MACS AND ONE WINDOWS PC</text>
+<rect x="1222.0" y="1046.0" width="22.0" height="116.0" rx="0" fill="url(#h)" stroke="#111111" stroke-width="1.2"/>
+<text x="1164.0" y="1036.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">INSIDE</text>
+<text x="1302.0" y="1036.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">OUTSIDE</text>
+<text x="1194.0" y="1074.0" font-size="10.5" fill="#111111" text-anchor="end" font-weight="400" letter-spacing="0.21">JOB LIST</text>
+<polyline points="1200.0,1070.0 1266.0,1070.0" fill="none" stroke="#111111" stroke-width="1.1" marker-start="url(#a)"/>
+<text x="1274.0" y="1074.0" font-size="10.5" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.21">IN ONLY</text>
+<text x="1194.0" y="1110.0" font-size="10.5" fill="#111111" text-anchor="end" font-weight="400" letter-spacing="0.21">CHAT, IF YOU ASK</text>
+<polyline points="1200.0,1106.0 1266.0,1106.0" fill="none" stroke="#111111" stroke-width="1.1" stroke-dasharray="6 4" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="1274.0" y="1110.0" font-size="10.5" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.21">AI PROVIDER</text>
+<text x="1194.0" y="1146.0" font-size="10.5" fill="#111111" text-anchor="end" font-weight="400" letter-spacing="0.21">RESUME, ANSWERS</text>
+<polyline points="1200.0,1142.0 1220.0,1142.0" fill="none" stroke="#111111" stroke-width="1.1"/>
+<polyline points="1220.0,1135.0 1220.0,1149.0" fill="none" stroke="#111111" stroke-width="2.4"/>
+<text x="1274.0" y="1146.0" font-size="10.5" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.21">STAY IN</text>
+<text x="1233.0" y="1208.0" font-size="14" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="1.40">DETAIL C  ·  THE EDGE</text>
+<text x="1233.0" y="1225.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">WHAT PASSES, AND WHICH WAY</text>
+<polyline points="740.0,1278.0 740.0,1290.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="890.0,1278.0 890.0,1290.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="740.0,1284.0 890.0,1284.0" fill="none" stroke="#111111" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="815.0" y="1279.0" font-size="11.5" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.58" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">N4</text>
+<polyline points="890.0,1278.0 890.0,1290.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="1070.0,1278.0 1070.0,1290.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="890.0,1284.0 1070.0,1284.0" fill="none" stroke="#111111" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="980.0" y="1279.0" font-size="11.5" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.58" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">SCAN TIME [TBD]</text>
+<polyline points="1070.0,1278.0 1070.0,1290.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="1320.0,1278.0 1320.0,1290.0" fill="none" stroke="#111111" stroke-width="0.6"/>
+<polyline points="1070.0,1284.0 1320.0,1284.0" fill="none" stroke="#111111" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="1195.0" y="1279.0" font-size="11.5" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.58" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">N5</text>
+<text x="1030.0" y="1320.0" font-size="14" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="1.40">DETAIL D  ·  OLDEST THE LIST CAN BE</text>
+<text x="1030.0" y="1337.0" font-size="11" fill="#444444" text-anchor="middle" font-weight="400" letter-spacing="0.55">N4 + SCAN TIME + N5  ·  THE SCAN'S OWN TIME VARIES AND IS NOT FIXED</text>
+<text x="1392.0" y="284.0" font-size="13" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="1.04">JOB LIST</text>
+<rect x="1392.0" y="292.0" width="46.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="307.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">CODE</text>
+<rect x="1438.0" y="292.0" width="122.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="307.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">WHAT</text>
+<rect x="1560.0" y="292.0" width="104.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="307.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">VALUE</text>
+<rect x="1392.0" y="315.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="330.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">N1</text>
+<rect x="1438.0" y="315.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="330.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">open jobs</text>
+<rect x="1560.0" y="315.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="330.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">120,000</text>
+<rect x="1392.0" y="338.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="353.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">N2</text>
+<rect x="1438.0" y="338.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="353.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">career pages read</text>
+<rect x="1560.0" y="338.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="353.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">28,157</text>
+<rect x="1392.0" y="361.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="376.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">N3</text>
+<rect x="1438.0" y="361.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="376.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">employers known</text>
+<rect x="1560.0" y="361.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="376.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">34,710</text>
+<rect x="1392.0" y="384.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="399.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">N4</text>
+<rect x="1438.0" y="384.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="399.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">scan every</text>
+<rect x="1560.0" y="384.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="399.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">60 min</text>
+<rect x="1392.0" y="407.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="422.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">N5</text>
+<rect x="1438.0" y="407.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="422.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">app reuses it for</text>
+<rect x="1560.0" y="407.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="422.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">6 h</text>
+<rect x="1392.0" y="430.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="445.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">N6</text>
+<rect x="1438.0" y="430.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="445.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">size to download</text>
+<rect x="1560.0" y="430.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="445.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">59 MB</text>
+<text x="1392.0" y="487.0" font-size="13" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="1.04">APP</text>
+<rect x="1392.0" y="495.0" width="46.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="510.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">CODE</text>
+<rect x="1438.0" y="495.0" width="122.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="510.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">WHAT</text>
+<rect x="1560.0" y="495.0" width="104.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="510.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">VALUE</text>
+<rect x="1392.0" y="518.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="533.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">B1</text>
+<rect x="1438.0" y="518.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="533.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">helpers</text>
+<rect x="1560.0" y="518.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="533.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">10</text>
+<rect x="1392.0" y="541.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="556.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">B2</text>
+<rect x="1438.0" y="541.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="556.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">screens</text>
+<rect x="1560.0" y="541.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="556.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">7</text>
+<rect x="1392.0" y="564.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="579.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">B3</text>
+<rect x="1438.0" y="564.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="579.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">AI providers</text>
+<rect x="1560.0" y="564.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="579.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">5</text>
+<rect x="1392.0" y="587.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="602.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">P1</text>
+<rect x="1438.0" y="587.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="602.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">listens on</text>
+<rect x="1560.0" y="587.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="602.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">127.0.0.1</text>
+<rect x="1392.0" y="610.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="625.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">P2</text>
+<rect x="1438.0" y="610.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="625.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">token</text>
+<rect x="1560.0" y="610.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="625.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">new each launch</text>
+<text x="1392.0" y="667.0" font-size="13" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="1.04">WAKE KEY</text>
+<rect x="1392.0" y="675.0" width="46.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="690.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">CODE</text>
+<rect x="1438.0" y="675.0" width="122.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="690.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">WHAT</text>
+<rect x="1560.0" y="675.0" width="104.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="690.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">VALUE</text>
+<rect x="1392.0" y="698.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="713.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">K1</text>
+<rect x="1438.0" y="698.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="713.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">longest tap</text>
+<rect x="1560.0" y="698.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="713.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">350 ms</text>
+<rect x="1392.0" y="721.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="736.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">K2</text>
+<rect x="1438.0" y="721.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="736.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">checks every</text>
+<rect x="1560.0" y="721.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="736.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">20 ms</text>
+<rect x="1392.0" y="744.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="759.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">K3</text>
+<rect x="1438.0" y="744.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="759.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">tap to helper</text>
+<rect x="1560.0" y="744.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="759.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">202-542 ms</text>
+<text x="1392.0" y="801.0" font-size="13" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="1.04">ACCOUNT SERVICE</text>
+<rect x="1392.0" y="809.0" width="46.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="824.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">CODE</text>
+<rect x="1438.0" y="809.0" width="122.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="824.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">WHAT</text>
+<rect x="1560.0" y="809.0" width="104.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="824.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">VALUE</text>
+<rect x="1392.0" y="832.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="847.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">C1</text>
+<rect x="1438.0" y="832.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="847.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">sign-in code lasts</text>
+<rect x="1560.0" y="832.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="847.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">10 min</text>
+<rect x="1392.0" y="855.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="870.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">C2</text>
+<rect x="1438.0" y="855.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="870.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">tries per code</text>
+<rect x="1560.0" y="855.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="870.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">5</text>
+<rect x="1392.0" y="878.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="893.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">C3</text>
+<rect x="1438.0" y="878.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="893.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">web sign-in</text>
+<rect x="1560.0" y="878.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="893.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">30 days</text>
+<rect x="1392.0" y="901.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="916.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">C4</text>
+<rect x="1438.0" y="901.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="916.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">app sign-in</text>
+<rect x="1560.0" y="901.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="916.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">180 days</text>
+<rect x="1392.0" y="924.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="939.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">D1</text>
+<rect x="1438.0" y="924.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="939.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">database tables</text>
+<rect x="1560.0" y="924.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="939.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">7</text>
+<rect x="1392.0" y="947.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="962.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">Q1</text>
+<rect x="1438.0" y="947.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="962.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">mail queues</text>
+<rect x="1560.0" y="947.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="962.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">2</text>
+<text x="1392.0" y="1004.0" font-size="13" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="1.04">RULES</text>
+<rect x="1392.0" y="1012.0" width="46.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="1027.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">CODE</text>
+<rect x="1438.0" y="1012.0" width="122.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="1027.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">WHAT</text>
+<rect x="1560.0" y="1012.0" width="104.0" height="23.0" rx="0" fill="#f3f3f3" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="1027.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">VALUE</text>
+<rect x="1392.0" y="1035.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="1050.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">S1</text>
+<rect x="1438.0" y="1035.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="1050.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">sent by the app</text>
+<rect x="1560.0" y="1035.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="1050.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">0</text>
+<rect x="1392.0" y="1058.0" width="46.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1400.0" y="1073.5" font-size="11" fill="#111111" text-anchor="start" font-weight="400" letter-spacing="0.11">S2</text>
+<rect x="1438.0" y="1058.0" width="122.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1499.0" y="1073.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">sent by you</text>
+<rect x="1560.0" y="1058.0" width="104.0" height="23.0" rx="0" fill="none" stroke="#111111" stroke-width="0.8"/>
+<text x="1612.0" y="1073.5" font-size="11" fill="#111111" text-anchor="middle" font-weight="400" letter-spacing="0.11">all</text>
+<text x="30.0" y="1396.0" font-size="12" fill="#444444" text-anchor="start" font-weight="400" letter-spacing="0.60">2026-12-24  |  ARCHITECTURE REFERENCE</text>
+<text x="1670.0" y="1396.0" font-size="12" fill="#111111" text-anchor="end" font-weight="700" letter-spacing="0.60">PROPELO, ARCHITECTURE  |  1</text></svg>
