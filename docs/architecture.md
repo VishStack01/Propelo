@@ -7,9 +7,9 @@ are generated from the code in [docs/product/generated/](product/generated/); th
 ## Where it is going
 
 The product is now an app that runs on the person's own computer, with a small optional service on Cloudflare. It is built and
-in review (pull requests 46, 54, 55, 56 and 57), so it is not on `main` yet. This sheet shows the whole of it and says which parts are live.
+in review (pull requests 46, 54, 55, 56 and 57), so it is not on `main` yet. This picture shows the whole of it and says which parts are live.
 
-[![The architecture sheet: the parts on your computer and outside it, what passes between them, and the measured numbers.](../website/assets/architecture.svg)](../website/assets/architecture.svg)
+![How Propelo fits together: the scan and the job list on the web, the app and your data on your computer, and the optional parts.](assets/diagram-architecture.png)
 
 The rest of this page describes `main` as it is: the engine, the scan, the website, and the earlier hosted version, whose
 server is no longer running.

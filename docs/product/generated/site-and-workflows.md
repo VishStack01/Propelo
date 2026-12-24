@@ -2,7 +2,6 @@
 
 ## Site pages (website/ and the job board build)
 
-- architecture.html
 - check.html
 - docs.html
 - index.html

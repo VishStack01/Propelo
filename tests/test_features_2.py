@@ -149,7 +149,7 @@ def test_website_sells_nothing_while_the_hosted_app_is_not_running():
     are still compared with the code in docs/prd.md (tests/test_foundation_docs.py). When the app is back, bring the
     cards back together with a test that compares them with plans.catalog()."""
     sources = [*(ROOT / "website").glob("*.html"), ROOT / "propelo/site_app.html", ROOT / "propelo/growth_pages.py"]
-    assert len(sources) >= 8
+    assert len(sources) >= 7
     for f in sources:
         text = f.read_text(encoding="utf-8")
         assert "app.propelo.org" not in text, f.name

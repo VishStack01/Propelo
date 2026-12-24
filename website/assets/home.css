@@ -98,5 +98,3 @@ input { width: 100%; min-height: 50px; padding: 0 15px; font: 400 17px "Figtree"
 @media (max-width: 560px) { html { font-size: 16px; } .card { padding: 26px; } .end { grid-template-columns: 1fr; gap: 22px; } .get .gel { width: 100%; } .crew { grid-template-columns: 1fr; } .shot:not(.card-shot) { width: 150%; border-radius: 14px 0 0 0; } .window { overflow: hidden; margin-right: 0; width: calc(100% - 20px); } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .helper { animation: none; } .key { transition: none; } }
 
-.drawing { display: block; background: #fff; border-radius: 14px; box-shadow: 0 16px 40px -20px rgb(46 36 92 / .55), 0 0 0 1px var(--line); overflow-x: auto; } .drawing img { display: block; width: 100%; min-width: 620px; height: auto; }
-.wide-draw img { min-width: 1100px; }

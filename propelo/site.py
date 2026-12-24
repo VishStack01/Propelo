@@ -178,7 +178,7 @@ def _rss(jobs: list[dict], base_url: str, now: datetime) -> str:
             f"<lastBuildDate>{format_datetime(now)}</lastBuildDate>" + "".join(items) + "</channel></rss>\n")
 
 
-PAGES = ("index.html", "jobs.html", "docs.html", "architecture.html", "privacy.html", "check.html", "sponsor-check.html")
+PAGES = ("index.html", "jobs.html", "docs.html", "privacy.html", "check.html", "sponsor-check.html")
 NOT_FOUND = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Page not found · Propelo</title><meta name="robots" content="noindex"><link rel="icon" href="{base}assets/favicon.png" type="image/png">

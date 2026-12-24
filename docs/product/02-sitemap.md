@@ -32,10 +32,9 @@ flowchart TD
 
 | page | route | user | purpose | auth | main actions | connects to | status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Landing | index.html | visitor | Explain the app, show its key and its parts, lead to the job list | none | Tap the key, Browse jobs, See how it's built | jobs, architecture, docs, GitHub | Verified (local build) |
+| Landing | index.html | visitor | Explain the app, show its key and its parts, lead to the job list | none | Tap the key, Browse jobs, See how it works | jobs, docs, GitHub | Verified (local build) |
 | Job board | jobs.html (+ `#/job/<id>`, `#/companies`, `#/api`) | visitor, job seeker | Browse and filter 58k+ roles; role detail with quotes | none | Search, filter, open role, apply on employer site | employer pages, home page | Verified |
 | Docs | docs.html | developer, power user | Install, own key, run locally | none | Read | GitHub | Verified |
-| How it's built | architecture.html | anyone curious, developers, reviewers | The architecture drawing and the same content in words | none | Open the sheet | job board, free checks, GitHub | Verified (local build) |
 | Privacy | privacy.html | everyone | What the website and the app do with information | none | Read, write to us | email | Verified (local build) |
 | Scam check | check.html | anyone with a suspicious offer | Free warning-sign check, in the browser | none | Paste text, see signals | home page | Verified |
 | Sponsor check | sponsor-check.html | anyone abroad | Free lookup: is this employer on the UK or Dutch sponsor register? Runs in the browser | none | Search a company, open its roles | job board | Verified (local build) |

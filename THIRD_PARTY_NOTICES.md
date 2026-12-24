@@ -7,7 +7,6 @@ What this repository includes from other projects, and the licence each came wit
 | Kevin Sans (`website/assets/fonts/KevinSans-Bold.woff2`) | [Looseleaf](https://github.com/kevintngo/looseleaf), Copyright (c) 2026 Looseleaf contributors | MIT, text below | Titles on the website |
 | Figtree (`website/assets/fonts/figtree.woff2`) | [@fontsource-variable/figtree](https://fontsource.org/fonts/figtree) | SIL OFL 1.1 | Text on the website |
 | Characters (`website/assets/crew`) | [Open Peeps](https://www.openpeeps.com) by Pablo Stanley | CC0 | The ten helpers |
-| The drawing style of `design/architecture/draw.py` | [dimensional-drawing](https://github.com/enesozturk/dimensional-drawing), Copyright (c) 2026 Enes Ozturk | MIT, text below | The architecture drawings. The look and conventions are followed; the code is our own |
 | The idea of a helper woken by one key | [Clicky](https://github.com/farzaa/clicky), Copyright (c) 2026 Farza | MIT | No code copied |
 
 ## The MIT licence

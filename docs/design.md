@@ -1,6 +1,6 @@
 # Design system
 
-The home, architecture and privacy pages of the website follow the app's newer look (`website/assets/home.css`). Everything below
+The home and privacy pages of the website follow the app's newer look (`website/assets/home.css`). Everything below
 describes the other pages.
 
 One system for the website, the job board, the app, the sign-in, pricing and legal pages, and the extension

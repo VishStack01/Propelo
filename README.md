@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://propelo.org/"><b>Website</b></a> ·
   <a href="https://propelo.org/jobs.html"><b>Live job board</b></a> ·
-  <a href="https://propelo.org/architecture.html"><b>How it's built</b></a> ·
+  <a href="#architecture"><b>Architecture</b></a> ·
   <a href="https://propelo.org/docs.html"><b>Docs</b></a>
 </p>
 
@@ -44,24 +44,25 @@ sentence that decided it. It can't promise you a job. Nobody can.
 
 ## Architecture
 
-[![Propelo in seven layers. Outside your computer: employers' career pages, an hourly scan, and the job list with the job board and optional accounts. On your computer: your data, ten helpers and the window. On top, you.](website/assets/architecture-layers.svg)](website/assets/architecture.svg)
+![How Propelo fits together. Out on the web, an hourly scan on GitHub reads employers' career pages and publishes one public list of open jobs. On your computer, the app keeps your data and its ten helpers, and Command calls it. Propelo opens the employer's page and you press Submit. An AI provider and an account are optional.](docs/assets/diagram-architecture.png)
 
-**[Open the full sheet](website/assets/architecture.svg)**: where each part runs, what passes between them, one job's path, the
-wake key's timing, and a table that gives every measured number.
-
-- **On your computer.** The window asks a shell, the shell asks a local service, and only the shell knows the service's address
-  and its token, which is new at every launch. Your resume, answers and applications are in one file. An AI key, if you add
-  one, is in the system's keychain.
-- **Outside it.** GitHub runs the scan every hour and publishes one public file. The app downloads that file and compares it with
-  your resume on your computer, so finding jobs sends nothing about you.
+- **The scan** runs on GitHub every hour and publishes one public file. The app downloads it and matches jobs on your computer.
+- **Inside the app**, the window asks a shell and the shell asks a local service. Only the shell knows that service's address and
+  its token, which is new at every launch.
 - **AI is optional.** Finding jobs, the visa checks and all ten helpers work without it. Only free chat uses it, with your own
-  account at Anthropic, OpenAI, Google, OpenRouter, or Ollama on your own machine.
-- **You decide.** Propelo opens the employer's page. You press Submit, and it marks a job as applied only when you say so.
+  account at Anthropic, OpenAI, Google or OpenRouter, or with Ollama on your own machine.
+
+### One job, step by step
+
+![One job from found to offer in six steps: Scout finds it, you approve it, Tailor compares it with your resume, you submit it on the employer's page, Tracker reminds you to follow up, and Coach and Analyst help you prepare.](docs/assets/diagram-one-job.png)
+
+### Your information
+
+![What stays on your computer: your resume and answers, every job you saved, skipped or applied to, your visa dates, your AI key, and your copy of every chat. What leaves only if you send it: an application, what you write in chat, and a message to someone.](docs/assets/diagram-your-data.png)
 
 Code does everything that has a right answer: dates, experience, removing repeats, checking a sponsor register. AI is kept for
-judgement, and code checks what it writes. More: **[docs/architecture.md](docs/architecture.md)**. The drawing is made by
-[`design/architecture/draw.py`](design/architecture/draw.py) in the style of
-[dimensional-drawing](https://github.com/enesozturk/dimensional-drawing) by Enes Ozturk (MIT).
+judgement, and code checks what it writes. More: **[docs/architecture.md](docs/architecture.md)**. The pictures are made by
+[`design/diagrams/`](design/diagrams/render.py).
 
 ## The ten helpers
 
@@ -237,7 +238,7 @@ propelo/            Python package (standard library only; Playwright optional)
 .claude/skills/      agent skills: career-brain, job-scout, company-research, evaluate,
                      tailor, reviewer, apply, outreach, tracker, coach, weekly-review
 dashboard/           app.html (single source), demo data, built index.html
-website/             the website, docs and architecture drawing (GitHub Pages)
+website/             the project website and docs (GitHub Pages)
 mobile/              Android and iOS apps (Capacitor) around the hosted app
 extension/           Propelo Autofill, the Chrome extension (Manifest V3)
 prompts/             scheduled search and apply prompts
