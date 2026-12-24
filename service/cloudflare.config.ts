@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => {
 			env: {
 				ASSETS: bindings.assets(),
 				DB: bindings.d1({ name: "propelo", id: "218b15fe-07db-400f-bd80-7bcaee564e1b" }),
-				...(R2_IS_ON ? { FILES: bindings.r2({ name: "propelo-files" }) } : {}),
+				...(R2_IS_ON ? { FILES: bindings.r2({ name: "propelo-files" }) } : null),
 				MAIL: bindings.queue<Mail>({ name: "propelo-mail" }),
 				BURST: bindings.rateLimit({ namespace: "1001", simple: { limit: 20, period: 60 } }),
 				SITE: bindings.text(
