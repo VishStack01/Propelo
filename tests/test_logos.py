@@ -105,3 +105,27 @@ def test_known_domains_are_plain_websites():
     for name, d in data.items():
         assert re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,6}", d), (name, d)
         assert not logos.NOT_COMPANY.search(d) or name.lower() in ("ashby", "workday", "rippling"), (name, d)  # ATS makers hire too
+
+
+def test_the_home_page_shows_each_sources_own_logo(tmp_path):
+    from pathlib import Path
+
+    from propelo import site
+    from tests.test_site import write_feed
+    web = Path(__file__).resolve().parents[1] / "website"
+    page = (web / "index.html").read_text(encoding="utf-8")
+    import re
+    assert set(re.findall(r'data-logo="(\w+)"', page)) == set(logos.SOURCES)      # every company named has one, and none is spare
+    asked = []
+
+    def get(url):
+        asked.append(url)
+        return (200, "image/png", png(128)) if "s2/favicons" in url and "lever.co" not in url else (404, "", b"")
+    feed, cache = tmp_path / "feed", tmp_path / "cache"
+    write_feed(feed, n=5)
+    logos.run(feed, cache, get=get, log=lambda *_: None)
+    site.build(feed, tmp_path / "out", website=web, logos_dir=cache, log=lambda *_: None)
+    built = (tmp_path / "out" / "index.html").read_text(encoding="utf-8")
+    shown = re.findall(r'class="has-logo"><img src="(logos/[^"]+)"', built)
+    assert len(shown) == len(logos.SOURCES) - 1 and all((tmp_path / "out" / s).is_file() for s in shown)
+    assert 'data-logo="lever">L</b>' in built and any("lever.co" in u for u in asked)    # no logo found: its letter stays

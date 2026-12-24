@@ -32,7 +32,7 @@ flowchart TD
 
 | page | route | user | purpose | auth | main actions | connects to | status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Landing | index.html | visitor | Explain the app, show its key and its parts, lead to the job list | none | Tap the key, Browse jobs, See how it works | jobs, docs, GitHub | Verified (local build) |
+| Landing | index.html | visitor | Explain the app, show its key and its parts, lead to the job list | none | Tap the key, Browse jobs, See how it works, pause the sky, compare prices | jobs, docs, GitHub | Verified (local build) |
 | Job board | jobs.html (+ `#/job/<id>`, `#/companies`, `#/api`) | visitor, job seeker | Browse and filter 58k+ roles; role detail with quotes | none | Search, filter, open role, apply on employer site | employer pages, home page | Verified |
 | Docs | docs.html | developer, power user | Install, own key, run locally | none | Read | GitHub | Verified |
 | Privacy | privacy.html | everyone | What the website and the app do with information | none | Read, write to us | email | Verified (local build) |

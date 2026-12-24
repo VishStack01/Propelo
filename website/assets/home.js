@@ -36,7 +36,49 @@ function helper(real) {
 	let pointer = [innerWidth / 2, innerHeight / 3]; addEventListener("pointermove", (e) => { pointer = [e.clientX, e.clientY]; }, { passive: true });
 	addEventListener("keydown", (e) => { if (e.key === "Escape") return hide(); if (wakes(e.key) && !e.repeat && !e.shiftKey && !e.altKey) { at = performance.now(); $("#key").classList.add("down"); } else if (!wakes(e.key)) at = null; });
 	addEventListener("keyup", (e) => { if (!wakes(e.key)) return; $("#key").classList.remove("down"); if (at && performance.now() - at < 350) toggle(...pointer); at = null; });
-	addEventListener("pointerdown", (e) => { at = null; if (!box.hidden && !box.contains(e.target) && !$("#key").contains(e.target)) hide(); }); addEventListener("blur", () => { at = null; $("#key").classList.remove("down"); });
+	addEventListener("pointerdown", (e) => { at = null; if (!box.hidden && !box.contains(e.target) && !$("#key").contains(e.target) && !$("#core").contains(e.target)) hide(); }); addEventListener("blur", () => { at = null; $("#key").classList.remove("down"); });
 	$("#key").onclick = () => { const r = $("#key").getBoundingClientRect(); toggle(r.left + r.width * 0.3, r.top + r.height * 0.55); }; $("#helper-close").onclick = hide;
+	$("#core").onclick = () => { const r = $("#core").getBoundingClientRect(); toggle(r.right - 10, r.top + r.height * 0.4); };
 }
 helper(Number(($('[data-stat="openings"]')?.textContent || "").replace(/\D/g, "")));
+
+/* Paying once or monthly. The numbers roll to the new price. */
+{
+	const seg = $("#seg"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const roll = (el, to) => {
+		const a = Number(el.textContent.slice(1)), b = Number(to.slice(1)), t0 = performance.now();
+		el.dataset.to = to;
+		if (still || a === b) { el.textContent = to; return; }
+		const step = (t) => {
+			if (el.dataset.to !== to) return;
+			const p = Math.max(0, Math.min(1, (t - t0) / 420));
+			el.textContent = p < 1 ? "$" + Math.round(a + (b - a) * (1 - (1 - p) ** 3)) : to;
+			if (p < 1) requestAnimationFrame(step);
+		};
+		requestAnimationFrame(step);
+	};
+	seg.onclick = (e) => {
+		const b = e.target.closest("button"); if (!b) return;
+		seg.classList.toggle("month", b.dataset.pay === "month");
+		for (const x of seg.querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
+		for (const el of document.querySelectorAll(".cost [data-pass]")) { const to = el.dataset[b.dataset.pay]; if (el.tagName === "B") roll(el, to); else el.textContent = to; }
+	};
+}
+
+/* Things below the fold arrive as they are reached. Only what is still out of sight is ever hidden. */
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+	const seen = new IntersectionObserver((all) => {
+		for (const { target: el, isIntersecting, boundingClientRect: r } of all) {
+			if (!isIntersecting && r.top > 0) continue;
+			seen.unobserve(el); el.classList.add("come"); void el.offsetWidth; el.classList.remove("wait");
+			setTimeout(() => { el.classList.remove("come"); el.style.removeProperty("--late"); }, 1700);
+		}
+	}, { rootMargin: "0px 0px -6% 0px" });
+	for (const group of [".part > h2, .part > .two > p, .split > *, .price-head > *, .facts > div, .faq > details", ".crew > li", ".prices > .plan", ".sky-say > *", ".dusk-say > *", ".line-up > img"]) {
+		document.querySelectorAll(group).forEach((el, i) => {
+			if (el.getBoundingClientRect().top < innerHeight) return;
+			if (!group.startsWith(".part")) el.style.setProperty("--late", (group === ".crew > li" ? i % 2 : i) * 0.07 + "s");
+			el.classList.add("wait"); seen.observe(el);
+		});
+	}
+}
