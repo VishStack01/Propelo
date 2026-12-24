@@ -110,12 +110,13 @@ def test_nothing_is_promised_that_cannot_be_downloaded(site):
 def test_the_wake_key_works_on_the_page_and_says_its_answers_are_examples(site):
     page = site()
     helper = page.locator("#helper")
-    page.keyboard.press("Control+c")
-    page.keyboard.down("Control")
+    assert "⌘" in page.inner_text("#key") and "Command" in page.inner_text(".lead") and "Ctrl" not in page.inner_text("body")
+    page.keyboard.press("Meta+c")
+    page.keyboard.down("Meta")
     page.wait_for_timeout(450)
-    page.keyboard.up("Control")
+    page.keyboard.up("Meta")
     assert not helper.is_visible()                                      # a shortcut and a long hold aren't a tap
-    page.keyboard.press("Control")
+    page.keyboard.press("Meta")
     helper.wait_for()
     page.click("text=How long is my visa?")
     page.wait_for_selector("text=This is an example")

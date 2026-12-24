@@ -236,10 +236,10 @@ function visits(key) {
 /* The helper, on this page: a tap on Command alone, or on the drawn key, brings it beside the pointer. What it answers here
    is an example, and it says so. In the app the answers are the person's own. */
 function helper(real) {
-	const box = $("#helper"), body = $("#helper-body"), mac = /Mac|iPhone|iPad/.test(navigator.platform), touch = matchMedia("(hover: none)").matches, wake = mac ? "Meta" : "Control";
-	if (!mac) { $("#key-sign").textContent = "Ctrl"; $("#key-sign").style.fontSize = "3.3rem"; $("#key-name").remove(); }
-	if (touch) $("#key-tip").textContent = "Go on, tap it. On a computer it's one real key."; else $("#tip-name").textContent = mac ? "⌘ Command" : "Ctrl";
-	document.querySelector(".lead b").textContent = mac || touch ? "Command" : "Ctrl";
+	const box = $("#helper"), body = $("#helper-body"), windows = /Win/.test(navigator.platform), touch = matchMedia("(hover: none)").matches;
+	// Command is the key. A Windows keyboard has none, so there the same thing is on Ctrl, and one line says so.
+	const wakes = (key) => key === "Meta" || (windows && key === "Control");
+	if (touch) $("#key-tip").textContent = "Go on, tap it. On a Mac it's one real key."; else if (windows) $("#key-tip").textContent = "On Windows it's the Ctrl key. Go on, tap it.";
 	let at = null, back = null, turn = 0;
 	const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 	const face = (bot, name) => { $("#helper-face").src = `/crew/${bot}.svg`; $("#helper-name").textContent = name; };
@@ -265,8 +265,8 @@ function helper(real) {
 	function hide() { if (box.hidden) return; turn++; box.hidden = true; if (back?.isConnected) back.focus({ preventScroll: true }); }
 	const toggle = (x, y) => (box.hidden ? show(x, y) : hide());
 	let pointer = [innerWidth / 2, innerHeight / 3]; addEventListener("pointermove", (e) => { pointer = [e.clientX, e.clientY]; }, { passive: true });
-	addEventListener("keydown", (e) => { if (e.key === "Escape") return hide(); if (e.key === wake && !e.repeat && !e.shiftKey && !e.altKey) { at = performance.now(); $("#key").classList.add("down"); } else if (e.key !== wake) at = null; });
-	addEventListener("keyup", (e) => { if (e.key !== wake) return; $("#key").classList.remove("down"); if (at && performance.now() - at < 350) toggle(...pointer); at = null; });
+	addEventListener("keydown", (e) => { if (e.key === "Escape") return hide(); if (wakes(e.key) && !e.repeat && !e.shiftKey && !e.altKey) { at = performance.now(); $("#key").classList.add("down"); } else if (!wakes(e.key)) at = null; });
+	addEventListener("keyup", (e) => { if (!wakes(e.key)) return; $("#key").classList.remove("down"); if (at && performance.now() - at < 350) toggle(...pointer); at = null; });
 	addEventListener("pointerdown", (e) => { at = null; if (!box.hidden && !box.contains(e.target) && !$("#key").contains(e.target)) hide(); }); addEventListener("blur", () => { at = null; $("#key").classList.remove("down"); });
 	$("#key").onclick = () => { const r = $("#key").getBoundingClientRect(); toggle(r.left + r.width * 0.3, r.top + r.height * 0.55); }; $("#helper-close").onclick = hide;
 }
