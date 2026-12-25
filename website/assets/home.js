@@ -97,7 +97,8 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObse
 	if (!calm) {
 		demo.classList.add("play"); scenes[0].classList.remove("on"); stop.hidden = false;
 		let started = false, chosen = false;
-		new IntersectionObserver(([e]) => {
+		new IntersectionObserver((all) => {
+			const e = all.at(-1);
 			if (e.isIntersecting && !started) { started = true; part.classList.add("auto"); go(0); }
 			else if (started && !chosen) hold(!e.isIntersecting);
 		}, { threshold: 0.35 }).observe(demo);
@@ -110,7 +111,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObse
 /* The clouds behind the prices drift only while they are on screen, and stop when asked. */
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
 	const dawn = $("#pricing"), calm = $("#calm");
-	new IntersectionObserver(([e]) => dawn.classList.toggle("seen", e.isIntersecting)).observe(dawn);
+	new IntersectionObserver((all) => dawn.classList.toggle("seen", all.at(-1).isIntersecting)).observe(dawn);
 	calm.hidden = false;
 	calm.onclick = () => { calm.textContent = dawn.classList.toggle("held") ? "Let the clouds drift" : "Pause the clouds"; };
 }

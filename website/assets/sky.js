@@ -19,7 +19,7 @@
 		const tick = (now) => { const dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now; time += dt; draw(c, w, h, time, dt); frame = requestAnimationFrame(tick); };
 		const go = () => { cancelAnimationFrame(frame); if (on && !paused && !calm.matches && !document.hidden) { last = performance.now(); frame = requestAnimationFrame(tick); } };
 		new ResizeObserver(fit).observe(box);
-		new IntersectionObserver(([e]) => { on = e.isIntersecting; go(); }).observe(box);
+		new IntersectionObserver((all) => { on = all.at(-1).isIntersecting; go(); }).observe(box);
 		document.addEventListener("visibilitychange", go); calm.addEventListener("change", go);
 		return { fit, pause(p) { paused = p; go(); } };
 	}

@@ -59,6 +59,23 @@ def test_the_sky_moves_without_moving_the_page(visit, width):
     assert over == [] and page.wrong == []
 
 
+def test_motion_starts_when_the_browser_reports_late(visit):
+    """A busy browser can hand over "not on screen" and "on screen" together. The last one counts."""
+    page = visit()
+    page.add_init_script("""{ const Real = window.IntersectionObserver;
+        window.IntersectionObserver = class extends Real { constructor(tell, how) { let kept = [], timer; super((all, me) => { kept.push(...all); clearTimeout(timer); timer = setTimeout(() => { const k = kept; kept = []; tell(k, me); }, 400); }, how); } }; }""")
+    page.reload()
+    for part, moves in (("#sky", "document.querySelector('#sky-air').toDataURL()"), ("#pricing", "getComputedStyle(document.querySelector('.clouds .near')).transform")):
+        page.reload()
+        page.evaluate("scrollTo({top: 0, behavior: 'instant'})")
+        page.wait_for_timeout(100)
+        show(page, part)
+        page.wait_for_timeout(1500)
+        first = page.evaluate(moves)
+        page.wait_for_timeout(400)
+        assert page.evaluate(moves) != first, part
+
+
 def test_the_motion_can_be_paused(visit):
     page = visit()
     show(page, "#sky")
@@ -127,13 +144,17 @@ def test_the_clouds_drift_and_can_be_paused(visit):
     assert page.evaluate(at) == held and page.inner_text("#calm") == "Let the clouds drift"
 
 
-def test_everything_arrives_when_reached(visit):
+@pytest.mark.parametrize("stride", [500, 4000])
+def test_everything_arrives_when_reached(visit, stride):
     page = visit()
     assert page.locator(".wait").count() > 10
-    for y in range(0, page.evaluate("document.documentElement.scrollHeight"), 500):
+    for y in range(0, page.evaluate("document.documentElement.scrollHeight"), stride):
         page.evaluate("y => scrollTo({top: y, behavior: 'instant'})", y)
         page.wait_for_timeout(60)
-    page.wait_for_timeout(300)
+    # What a long jump, or a slow computer, went straight past is still waiting. Each one arrives when it is seen.
+    for el in page.locator(".wait").element_handles():
+        el.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})")
+        page.wait_for_function("e => !e.classList.contains('wait') && getComputedStyle(e).opacity === '1'", arg=el, timeout=5000)
     assert page.locator(".wait").count() == 0 and page.wrong == []
 
 
