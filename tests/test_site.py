@@ -2,8 +2,11 @@
 
 import gzip
 import json
+import re
+import shutil
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from propelo import site, tags
 from propelo.cli import main
@@ -115,3 +118,27 @@ def test_site_numbers_are_stamped_into_every_page_and_old_links_redirect(tmp_pat
     terms = (out / "terms.html").read_text(encoding="utf-8")
     assert 'url=https://app.example.org/terms' in terms and 'name="robots" content="noindex"' in terms
     assert "./#pricing" in (out / "pricing.html").read_text(encoding="utf-8")
+
+
+def test_a_changed_style_or_script_gets_a_new_address(tmp_path):
+    """Browsers keep these files for hours. With one address for ever, a returning visitor got a new page with old styles."""
+    write_feed(tmp_path / "feed", n=5)
+    web = Path(__file__).resolve().parents[1] / "website"
+    copy = tmp_path / "web"
+    shutil.copytree(web, copy)
+    seen = []
+    for n in range(2):
+        out = tmp_path / f"out{n}"
+        site.build(tmp_path / "feed", out, website=copy, base_url="https://propelo.org/", log=lambda *_: None)
+        found = {}
+        for page in out.glob("*.html"):
+            for ref in re.findall(r'(?:href|src)="([^"]*assets/[^"]+\.(?:css|js)[^"]*)"', page.read_text(encoding="utf-8")):
+                name, _, mark = ref.partition("?v=")
+                assert re.fullmatch(r"[0-9a-f]{10}", mark), (page.name, ref)
+                assert found.setdefault(name.split("assets/")[1], mark) == mark      # the same file, the same address
+                assert (out / "assets" / name.split("assets/")[1]).is_file()
+        seen.append(found)
+        with (copy / "assets/home.css").open("a") as f:
+            f.write("/* changed */")
+    assert {"home.css", "frame.css", "home.js", "sky.js", "site.css", "site.js"} <= set(seen[0])
+    assert {k for k in seen[0] if seen[0][k] != seen[1][k]} == {"home.css"}          # only what changed moves

@@ -19,6 +19,7 @@ The board holds only public job postings. Nothing about any job seeker is in it.
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import re
 import shutil
@@ -262,6 +263,24 @@ def stamp_stats(page: str, vals: dict[str, str]) -> str:
     return _STAT.sub(lambda m: m.group(1) + escape(vals[m.group(3)]) + m.group(4) if vals.get(m.group(3)) else m.group(0), page)
 
 
+def stamp_files(out: Path) -> None:
+    """Give every style and script an address that changes with what is in it (home.css?v=1a2b3c4d5e). Browsers keep these
+    files for hours but ask for the page again, so without this a returning visitor gets a new page with old styles."""
+    marks: dict[str, str] = {}
+
+    def mark(m: re.Match) -> str:
+        name = m.group(3)
+        if name not in marks:
+            f = out / "assets" / name
+            marks[name] = "?v=" + hashlib.sha256(f.read_bytes()).hexdigest()[:10] if f.is_file() else ""
+        return f"{m.group(1)}{m.group(2)}{name}{marks[name]}{m.group(4)}"
+    for page in out.glob("*.html"):
+        t = page.read_text(encoding="utf-8")
+        new = re.sub(r'((?:href|src)=")([^"?]*assets/)([\w./-]+\.(?:css|js))(")', mark, t)
+        if new != t:
+            page.write_text(new, encoding="utf-8")
+
+
 def redirects(app_url: str) -> dict[str, str]:
     """Old or guessed addresses on the website and where they go now (GitHub Pages serves /x as x.html).
     With no hosted app running, the addresses that belonged to it lead home instead of to a dead server."""
@@ -386,5 +405,6 @@ def build(feed_dir: str | Path, out_dir: str | Path, demo: str | Path | None = N
         shutil.copy(demo, out / "demo" / "index.html")
     if base_url:
         seo(out, base_url, tuple(growth))
+    stamp_files(out)
     log(f"Job board: {len(records)} roles, {len(companies)} companies ({len(used)} logos), {pages} API pages -> {out}")
     return meta
