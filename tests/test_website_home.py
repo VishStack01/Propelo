@@ -96,8 +96,35 @@ def test_monthly_and_once(visit):
     page.click("#seg >> text=Monthly")
     page.wait_for_function("document.querySelector('.plan.pro .cost b').textContent === '$39' && document.querySelector('.plan.ultra .cost b').textContent === '$79'")
     assert "A month" in page.inner_text(".plan.pro .cost")
+    assert not page.is_visible(".plan.pro .save")                       # the saving belongs to the 90 days
     page.click("#seg >> text=90 days")
     page.wait_for_function("document.querySelector('.plan.pro .cost b').textContent === '$99' && document.querySelector('.plan.ultra .cost b').textContent === '$189'")
+
+
+@pytest.mark.parametrize("width", [390, 820, 1280])
+def test_the_helpers_on_the_windows_cover_nothing(visit, width):
+    page = visit(width, reduced_motion="reduce")
+    assert page.evaluate("""() => { const box = (e) => e.getBoundingClientRect(), all = [...document.querySelectorAll('.perch')];
+        const near = [...document.querySelectorAll('#seg, .pane')], hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        return all.flatMap(p => near.filter(n => n !== p.nextElementSibling && hit(box(p), box(n))).map(n => n.className || n.id)); }""") == []
+    if width == 1280:      # names, prices, buttons and lists start on the same lines in all three
+        for what in (".cost", ".pane > .gel", ".gets"):
+            assert len({round(y) for y in page.evaluate("s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect().top)", what)}) == 1, what
+
+
+def test_the_clouds_drift_and_can_be_paused(visit):
+    page = visit()
+    show(page, "#pricing")
+    at = "getComputedStyle(document.querySelector('.clouds .near')).transform"
+    page.wait_for_function("document.querySelector('#pricing').classList.contains('seen')")
+    first = page.evaluate(at)
+    page.wait_for_function(f"{at} !== '{first}'")
+    page.click("#calm")
+    page.wait_for_function("document.querySelector('.clouds .near').getAnimations()[0].playState === 'paused'")
+    page.evaluate("() => document.querySelector('.clouds .near').getAnimations()[0].ready.then(() => true)")
+    held = page.evaluate(at)
+    page.wait_for_timeout(400)
+    assert page.evaluate(at) == held and page.inner_text("#calm") == "Let the clouds drift"
 
 
 def test_everything_arrives_when_reached(visit):
