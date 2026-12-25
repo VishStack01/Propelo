@@ -59,7 +59,7 @@ helper(Number(($('[data-stat="openings"]')?.textContent || "").replace(/\D/g, ""
 	};
 	seg.onclick = (e) => {
 		const b = e.target.closest("button"); if (!b) return;
-		seg.classList.toggle("month", b.dataset.pay === "month");
+		const month = b.dataset.pay === "month"; seg.classList.toggle("month", month); $(".prices").classList.toggle("month", month);
 		for (const x of seg.querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
 		for (const el of document.querySelectorAll(".cost [data-pass]")) { const to = el.dataset[b.dataset.pay]; if (el.tagName === "B") roll(el, to); else el.textContent = to; }
 	};
@@ -74,7 +74,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObse
 			setTimeout(() => { el.classList.remove("come"); el.style.removeProperty("--late"); }, 900);
 		}
 	}, { rootMargin: "0px 0px -6% 0px" });
-	for (const group of [".part.cols > *, .price-head, .prices, .sky .cols, .close-say", ".crew > li", ".line-up > img"]) {
+	for (const group of [".part.cols > *, .price-head, .sky .cols, .close-say", ".plan", ".crew > li", ".line-up > img"]) {
 		document.querySelectorAll(group).forEach((el, i) => {
 			if (el.getBoundingClientRect().top < innerHeight) return;
 			if (!group.startsWith(".part")) el.style.setProperty("--late", Math.min(group === ".crew > li" ? i % 2 : i, 6) * 0.05 + "s");
@@ -97,7 +97,8 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObse
 	if (!calm) {
 		demo.classList.add("play"); scenes[0].classList.remove("on"); stop.hidden = false;
 		let started = false, chosen = false;
-		new IntersectionObserver(([e]) => {
+		new IntersectionObserver((all) => {
+			const e = all.at(-1);
 			if (e.isIntersecting && !started) { started = true; part.classList.add("auto"); go(0); }
 			else if (started && !chosen) hold(!e.isIntersecting);
 		}, { threshold: 0.35 }).observe(demo);
@@ -105,4 +106,12 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObse
 		steps.forEach((b, i) => { b.onclick = () => { started = chosen = true; part.classList.remove("auto", "held"); scenes[i].classList.remove("on"); void demo.offsetWidth; go(i); stop.textContent = "Play"; }; });
 		stop.onclick = () => { if (!part.classList.contains("auto")) { chosen = false; part.classList.add("auto"); hold(false); go((now + 1) % scenes.length); } else { chosen = !part.classList.contains("held"); hold(chosen); } };
 	} else steps.forEach((b) => { b.disabled = true; });
+}
+
+/* The clouds behind the prices drift only while they are on screen, and stop when asked. */
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+	const dawn = $("#pricing"), calm = $("#calm");
+	new IntersectionObserver((all) => dawn.classList.toggle("seen", all.at(-1).isIntersecting)).observe(dawn);
+	calm.hidden = false;
+	calm.onclick = () => { calm.textContent = dawn.classList.toggle("held") ? "Let the clouds drift" : "Pause the clouds"; };
 }

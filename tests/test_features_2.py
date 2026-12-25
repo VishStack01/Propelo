@@ -151,6 +151,17 @@ def test_no_page_sends_people_to_the_hosted_app_that_is_not_running():
         assert "app.propelo.org" not in f.read_text(encoding="utf-8"), f.name
 
 
+# What the website says, and the start of the line in the catalog that it stands for.
+PLAINLY = {
+    "400 AI tasks a month": "400 AI actions a month", "1,500 AI tasks a month": "1,500 AI actions a month",
+    "20 practice interviews a month": "20 mock interviews a month", "60 practice interviews a month": "60 mock interviews a month",
+    "No monthly limit with your own AI account": "Or your own AI key, with no monthly limit",
+    "New jobs matched within an hour of each scan": "New roles matched within an hour of each scan",
+    "New jobs matched within 15 minutes of each scan": "New roles matched within 15 minutes of each scan",
+    "Priority when you email us": "Priority support", "A review of your LinkedIn profile": "LinkedIn profile review",
+}
+
+
 def test_website_prices_match_the_catalog_and_nothing_can_be_bought_yet():
     import html as h
     from propelo.cloud.config import Config
@@ -164,9 +175,12 @@ def test_website_prices_match_the_catalog_and_nothing_can_be_bought_yet():
         assert f'data-pass="{usd(once)}" data-month="{usd(month)}">{usd(once)}<' in card, plan
         assert f"once for {cfg.pass_days} days" in card
         known = {f["id"]: f for f in catalog(plans_mod.public_config())}[plan]["features"]
-        for line in re.findall(r"<li>(.*?)</li>", card):      # every promise is one the plan makes
-            assert h.unescape(line) in known, (plan, line)
-        assert "<a " not in card and "Opens with the app" in card  # nothing to buy, and it says so
+        lines = [h.unescape(x) for x in re.findall(r"</svg><span>(.*?)(?:<small>.*?</small>)?</span></li>", card)]
+        assert len(lines) == card.count("<li>") >= 4
+        for line in lines:                                     # every promise is one the plan makes, in plainer words
+            assert any(k.startswith(PLAINLY[line]) for k in known), (plan, line)
+        assert f"save ${(3 * month - once) // 100}<" in card   # against three monthly payments, as the small print says
+        assert re.findall(r'<a [^>]*href="([^":?]*:?)', card) == ["mailto:"]   # nothing to buy: it asks to be told
     assert "Nothing is on sale yet" in section and "aren't in it yet" in section
 
 

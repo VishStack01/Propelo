@@ -59,6 +59,23 @@ def test_the_sky_moves_without_moving_the_page(visit, width):
     assert over == [] and page.wrong == []
 
 
+def test_motion_starts_when_the_browser_reports_late(visit):
+    """A busy browser can hand over "not on screen" and "on screen" together. The last one counts."""
+    page = visit()
+    page.add_init_script("""{ const Real = window.IntersectionObserver;
+        window.IntersectionObserver = class extends Real { constructor(tell, how) { let kept = [], timer; super((all, me) => { kept.push(...all); clearTimeout(timer); timer = setTimeout(() => { const k = kept; kept = []; tell(k, me); }, 400); }, how); } }; }""")
+    page.reload()
+    for part, moves in (("#sky", "document.querySelector('#sky-air').toDataURL()"), ("#pricing", "getComputedStyle(document.querySelector('.clouds .near')).transform")):
+        page.reload()
+        page.evaluate("scrollTo({top: 0, behavior: 'instant'})")
+        page.wait_for_timeout(100)
+        show(page, part)
+        page.wait_for_timeout(1500)
+        first = page.evaluate(moves)
+        page.wait_for_timeout(400)
+        assert page.evaluate(moves) != first, part
+
+
 def test_the_motion_can_be_paused(visit):
     page = visit()
     show(page, "#sky")
@@ -96,17 +113,48 @@ def test_monthly_and_once(visit):
     page.click("#seg >> text=Monthly")
     page.wait_for_function("document.querySelector('.plan.pro .cost b').textContent === '$39' && document.querySelector('.plan.ultra .cost b').textContent === '$79'")
     assert "A month" in page.inner_text(".plan.pro .cost")
+    assert not page.is_visible(".plan.pro .save")                       # the saving belongs to the 90 days
     page.click("#seg >> text=90 days")
     page.wait_for_function("document.querySelector('.plan.pro .cost b').textContent === '$99' && document.querySelector('.plan.ultra .cost b').textContent === '$189'")
 
 
-def test_everything_arrives_when_reached(visit):
+@pytest.mark.parametrize("width", [390, 820, 1280])
+def test_the_helpers_on_the_windows_cover_nothing(visit, width):
+    page = visit(width, reduced_motion="reduce")
+    assert page.evaluate("""() => { const box = (e) => e.getBoundingClientRect(), all = [...document.querySelectorAll('.perch')];
+        const near = [...document.querySelectorAll('#seg, .pane')], hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        return all.flatMap(p => near.filter(n => n !== p.nextElementSibling && hit(box(p), box(n))).map(n => n.className || n.id)); }""") == []
+    if width == 1280:      # names, prices, buttons and lists start on the same lines in all three
+        for what in (".cost", ".pane > .gel", ".gets"):
+            assert len({round(y) for y in page.evaluate("s => [...document.querySelectorAll(s)].map(e => e.getBoundingClientRect().top)", what)}) == 1, what
+
+
+def test_the_clouds_drift_and_can_be_paused(visit):
+    page = visit()
+    show(page, "#pricing")
+    at = "getComputedStyle(document.querySelector('.clouds .near')).transform"
+    page.wait_for_function("document.querySelector('#pricing').classList.contains('seen')")
+    first = page.evaluate(at)
+    page.wait_for_function(f"{at} !== '{first}'")
+    page.click("#calm")
+    page.wait_for_function("document.querySelector('.clouds .near').getAnimations()[0].playState === 'paused'")
+    page.evaluate("() => document.querySelector('.clouds .near').getAnimations()[0].ready.then(() => true)")
+    held = page.evaluate(at)
+    page.wait_for_timeout(400)
+    assert page.evaluate(at) == held and page.inner_text("#calm") == "Let the clouds drift"
+
+
+@pytest.mark.parametrize("stride", [500, 4000])
+def test_everything_arrives_when_reached(visit, stride):
     page = visit()
     assert page.locator(".wait").count() > 10
-    for y in range(0, page.evaluate("document.documentElement.scrollHeight"), 500):
+    for y in range(0, page.evaluate("document.documentElement.scrollHeight"), stride):
         page.evaluate("y => scrollTo({top: y, behavior: 'instant'})", y)
         page.wait_for_timeout(60)
-    page.wait_for_timeout(300)
+    # What a long jump, or a slow computer, went straight past is still waiting. Each one arrives when it is seen.
+    for el in page.locator(".wait").element_handles():
+        el.evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})")
+        page.wait_for_function("e => !e.classList.contains('wait') && getComputedStyle(e).opacity === '1'", arg=el, timeout=5000)
     assert page.locator(".wait").count() == 0 and page.wrong == []
 
 
