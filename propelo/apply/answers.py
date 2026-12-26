@@ -1,14 +1,18 @@
 """Resolve application-form fields to answers, with a confidence for each.
 
-The rule that keeps auto-apply safe: an application goes out on its own only
-when every required field is answered from your profile, your brain, or a
-per-job package you (or the Reviewer) approved. Anything else is escalated to
-you with the exact question, instead of being guessed.
+An answer is given by the person, or it is a question for the person. Nothing
+here turns a missing answer into a "no".
+
+Work permission, sponsorship and visas are answered only from what the person
+checked for that country (`[work_rights.US]` in the profile), or from an answer
+to that exact question they checked (`checked` in the package). An unclear
+question, an unclear country or an unclear list of choices goes to the person.
+Diversity questions use only what they chose; consent is always theirs to give.
 
 Confidence levels
-  high      copied from the profile or package (your words)
+  high      copied from the profile or package (your words), or checked by you
   medium    derived: years of a skill from the brain, a fuzzy option match,
-            a reworded question matched to a reviewed package answer
+            a reworded question matched to a package answer. You look before it is sent
   escalate  needs you: sensitive data, essays nobody wrote yet, unclear legal questions
   skip      optional field with no good answer; left blank
 """
@@ -21,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import brain as brain_mod
+from .. import countries
 from ..textutil import norm
 
 HIGH, MEDIUM, ESCALATE, SKIP = "high", "medium", "escalate", "skip"
@@ -33,12 +38,15 @@ _NEVER_AUTOFILL = re.compile(
     r"password|credit card|national id|tax id|driver.?s licen",
     re.I,
 )
-_COUNTRIES = {
-    "india": "India", "united states": "United States", "usa": "United States", "u.s.": "United States", " us ": "United States",
-    "united kingdom": "United Kingdom", " uk ": "United Kingdom", "canada": "Canada", "germany": "Germany",
-    "european union": "European Union", " eu ": "European Union", "singapore": "Singapore", "australia": "Australia",
-    "netherlands": "Netherlands", "ireland": "Ireland", "uae": "United Arab Emirates",
-}
+# Questions only the person can answer about themselves. Never matched by similar wording.
+_RIGHTS = re.compile(r"sponsor|\bvisas?\b|immigration|work(ing)? (permit|authori[sz]ation|eligibility)|citizen|permanent residen|green card|\bh-?1b\b|\bopt\b(?![- ]?(in|out))|"
+                     r"(authori[sz]ed|eligible|entitled|permitted|allowed|right|legally).{0,40}\bwork\b", re.I)
+_DIVERSITY = re.compile(r"\bgender\b|\bsex\b|pronoun|\brac(e|ial)\b|ethnic|veteran|disabilit|sexual orientation|transgender|hispanic|latin[oax]\b|\bcaste\b|religio", re.I)
+_CONSENT = re.compile(r"consent|privacy|data (processing|protection)|acknowledg|\bi (agree|accept|confirm|understand|certify|declare|authori[sz]e)\b|terms (and|of|&)", re.I)
+
+_NEGATED = re.compile(r"\b(not|don.?t|won.?t|no longer|never)\b", re.I)
+_PERMITTED = re.compile(r"(authori[sz]ed|eligible|entitled|permitted|allowed|right|legally).{0,40}\bwork\b", re.I)
+_NEEDS = re.compile(r"\b(require|need)\b.{0,80}\bsponsor", re.I)
 
 
 @dataclass
@@ -68,7 +76,9 @@ class Resolution:
 class Context:
     profile: dict
     brain: dict = field(default_factory=dict)
-    package: dict = field(default_factory=dict)  # {"resume": path, "cover_note": str, "answers": {question: answer}}
+    # {"resume": path, "cover_note": str, "answers": {question: answer}, "checked": [{question, answer, checked_on, country}]}
+    # `answers` were written for this job. `checked` are the ones the person read and confirmed.
+    package: dict = field(default_factory=dict)
     job: dict = field(default_factory=dict)
 
     @classmethod
@@ -139,12 +149,59 @@ def match_option(value, options: list[str]) -> tuple[str | None, str]:
 
 # ------------------------------------------------------------------ the rules
 
-def _country_in(label: str) -> str | None:
-    padded = f" {label.lower()} "
-    for k, v in _COUNTRIES.items():
-        if k in padded:
-            return v
+def _country(label: str, ctx: Context) -> str:
+    """The one country a question is about: the one it names, else the one the job is in. "" when that isn't clear."""
+    found = countries.named(label) or countries.resolve(str(ctx.job.get("location") or ""))
+    return next(iter(found)) if len(found) == 1 else ""
+
+
+def _rights(f: Field, ctx: Context):
+    """Work permission and sponsorship, from what the person checked for this country. Everything unclear is theirs."""
+    L = f.label
+    code = _country(L, ctx)
+    where = countries.name_of(code) if code else ""
+    ask = lambda why: (None, ESCALATE, why)
+    if not code:
+        return ask("about work or visas, and the country isn't clear")
+    mine = (ctx.p("work_rights") or {}).get(code) or {}
+    may, needs = mine.get("authorized"), mine.get("needs_sponsorship")
+    if not mine.get("checked_on") or not isinstance(may, bool) or not isinstance(needs, bool):
+        return ask(f"you haven't checked your answers about work and visas for {where} yet")
+    without = re.search(r"\bwithout\b.{0,60}\b(sponsor|visa)", L, re.I)
+    if _NEGATED.search(L) or re.search(r"\bany employer\b|citizen|permanent residen|green card", L, re.I):
+        return ask("about work or visas, and worded so that only you can answer it")
+    if _PERMITTED.search(L) and without:
+        value = may and not needs
+    elif _NEEDS.search(L) and not _PERMITTED.search(_NEEDS.sub("", L)) and not without:
+        if needs and re.search(r"\b(currently|now|at this time|today)\b", L, re.I) and not re.search(r"future|later", L, re.I):
+            return ask("it asks about today only, and what you checked covers now and later")
+        value = needs
+    elif _PERMITTED.search(L) and not re.search(r"sponsor|\bvisas?\b", L, re.I):
+        value = may
+    else:
+        return ask("about work or visas, and worded so that only you can answer it")
+    source = f"what you checked for {where} on {mine['checked_on']}"
+    if f.type == "combobox":       # its choices can't be read before it is opened, so the person looks at what was picked
+        return ("Yes" if value else "No", MEDIUM, source)
+    if f.type not in ("select", "radio") or sum(bool(_YES.search(o.strip())) for o in f.options) != 1 or sum(bool(_NO.search(o.strip())) for o in f.options) != 1:
+        return ask("about work or visas, and not a plain yes or no")
+    return (value, HIGH, source)
+
+
+def _checked(f: Field, ctx: Context):
+    """An answer to this very question that the person confirmed, for this country if they said which."""
+    q = norm(f.label)
+    for c in ctx.package.get("checked") or []:
+        if c.get("checked_on") and q and norm(str(c.get("question") or "")) == q and c.get("answer") not in (None, ""):
+            if _RIGHTS.search(f.label) and (not c.get("country") or c["country"] != _country(f.label, ctx)):
+                continue
+            return (c["answer"], HIGH, f"you checked this on {c['checked_on']}")
     return None
+
+
+def _flag(ctx: Context, key: str, value, conf: str = HIGH):
+    """A yes or no from the profile, only when the profile has one."""
+    return (None, ESCALATE, f"profile {key} is empty") if ctx.p(key) is None else (value, conf, f"profile {key}")
 
 
 def _years_total(ctx: Context) -> float | None:
@@ -159,11 +216,19 @@ def _rule_based(f: Field, ctx: Context):
     if _NEVER_AUTOFILL.search(L):
         return (None, ESCALATE, "sensitive: you enter this yourself")
 
-    # Diversity / EEO questions: decline unless the profile says otherwise.
-    if re.search(r"gender|pronoun|race|ethnic|veteran|disabilit|sexual orientation|transgender|hispanic|latin", L):
-        key = next((k for k in ("gender", "race", "veteran", "disability") if k in L), "gender")
-        v = ctx.p(f"eeo.{key}", "decline")
+    if _RIGHTS.search(f.label):
+        return _rights(f, ctx)
+
+    if _DIVERSITY.search(f.label):
+        key = next((k for k, rx in (("race", r"\brac(e|ial)\b|ethnic|hispanic|latin"), ("veteran", "veteran"), ("disability", "disabilit"),
+                                    ("gender", r"^\W*(your |what is your )?(gender|sex)( identity)?\W*$")) if re.search(rx, L)), "other")
+        v = ctx.p(f"eeo.{key}")
+        if v in (None, "") or (key == "race" and v != "decline" and not re.search(r"\brace\b", L)):
+            return (None, ESCALATE, "a question about you that is yours to answer or leave")
         return ("__decline__" if v == "decline" else v, HIGH, f"profile eeo.{key}")
+
+    if _CONSENT.search(f.label) and f.type in ("checkbox", "select", "radio", "combobox"):
+        return (None, ESCALATE, "agreeing to something is yours to do")
 
     if f.type == "file":
         if re.search(r"resume|cv|curriculum", L):
@@ -205,7 +270,7 @@ def _rule_based(f: Field, ctx: Context):
     if re.search(r"graduat|year of passing|passing year|batch", L):
         return (ctx.p("education.graduation_year"), HIGH, "profile education.graduation_year")
     if re.search(r"backlog", L):
-        return (bool(ctx.p("education.backlogs", False)), HIGH, "profile education.backlogs")
+        return _flag(ctx, "education.backlogs", bool(ctx.p("education.backlogs")))
 
     if re.search(r"(current|present|city|where).*(locat|based|live|reside)|^\s*(current )?(location|city)\b", L):
         parts = [ctx.p("identity.city"), ctx.p("identity.state"), ctx.p("identity.country")]
@@ -223,28 +288,16 @@ def _rule_based(f: Field, ctx: Context):
             return (None, ESCALATE, "notice period not in profile")
         return (v if f.type in ("select", "radio", "number") else f"{v} days", HIGH, "profile work.notice_days")
 
-    if re.search(r"sponsor|visa", L):
-        return (bool(ctx.p("terms.needs_sponsorship", False)), HIGH, "profile terms.needs_sponsorship")
-    if re.search(r"(legally )?(authori[sz]ed|eligible|right) to work", L):
-        allowed = [c.lower() for c in ctx.p("terms.work_authorization", [])]
-        country = _country_in(L)
-        if country:
-            return (country.lower() in allowed, HIGH, "profile terms.work_authorization")
-        job_loc = (ctx.job.get("location", "") + " " + ctx.job.get("region", "")).lower()
-        if "india" in job_loc or ctx.job.get("region") in ("south-india", "remote-india"):
-            return ("india" in allowed, HIGH, "profile terms.work_authorization (role is in India)")
-        return (None, ESCALATE, "the question doesn't name a country and the role isn't in India")
     if re.search(r"relocat", L):
-        willing = bool(ctx.p("terms.relocate_within"))
-        return (willing, MEDIUM, "profile terms.relocate_within")
+        return _flag(ctx, "terms.relocate_within", bool(ctx.p("terms.relocate_within")), MEDIUM)
     if re.search(r"(us|est|pst|pacific|eastern|overlap|night|shift).*(hours|time ?zone|shift)|work in .* time ?zone", L):
-        v = ctx.p("terms.us_hours", "no")
+        v = ctx.p("terms.us_hours")
         if v == "partly":
             return (None, ESCALATE, "profile says 'partly' for US hours; you decide per role")
-        return (v == "yes", HIGH, "profile terms.us_hours")
+        return _flag(ctx, "terms.us_hours", v == "yes")
     if re.search(r"internship", L) and re.search(r"open|willing|ok|interested", L):
-        return (bool(ctx.p("terms.open_to_internships", False)), HIGH, "profile terms.open_to_internships")
-    if re.search(r"language", L):
+        return _flag(ctx, "terms.open_to_internships", bool(ctx.p("terms.open_to_internships")))
+    if re.search(r"language", L) and not re.search(r"programming|coding|script", L):
         return (", ".join(ctx.p("terms.languages", [])), HIGH, "profile terms.languages")
 
     m = re.search(r"(?:years?|how long)\b[^?]*?\b(?:with|in|using|of) ((?!experience\b)[a-z0-9+#./-]+(?: [a-z0-9+#./-]+){0,2})\s*\??\s*\*?$", L) \
@@ -257,20 +310,14 @@ def _rule_based(f: Field, ctx: Context):
             yrs = brain_mod.skill_years(ctx.brain, skill) if ctx.brain else None
             if yrs is None:
                 return (None, ESCALATE, f"no '{skill}' entry with years in your brain")
-            conf = MEDIUM if ctx.p("policy.allow_inferred_answers", True) else ESCALATE
-            return (yrs if f.type in ("number", "select", "radio") else f"{yrs:g}", conf, f"brain skill '{skill}'")
+            return (yrs if f.type in ("number", "select", "radio") else f"{yrs:g}", MEDIUM, f"brain skill '{skill}'")
         yrs = _years_total(ctx)
         if yrs is None:
             return (None, ESCALATE, "total experience not in profile")
         return (yrs if f.type in ("number", "select", "radio") else f"{yrs:g}", HIGH, "profile work.total_experience_months")
 
     if re.search(r"currently employed|are you (currently )?working", L):
-        return (ctx.p("work.status") == "working", HIGH, "profile work.status")
-
-    if f.type == "checkbox" and re.search(r"privacy|consent|data (processing|protection)|acknowledg|i (agree|confirm|understand|certify)|terms", L):
-        if ctx.p("policy.auto_acknowledge_privacy_notice", False):
-            return (True, MEDIUM, "policy auto_acknowledge_privacy_notice")
-        return (None, ESCALATE, "acknowledgement checkbox: you tick this yourself unless you allow it in policy")
+        return _flag(ctx, "work.status", ctx.p("work.status") == "working")
 
     if re.search(r"cover (letter|note)|additional information|anything else", L) and f.type in ("textarea", "text"):
         note = ctx.package.get("cover_note")
@@ -302,25 +349,30 @@ def _package_answer(f: Field, ctx: Context):
 
 
 def resolve(f: Field, ctx: Context) -> Resolution:
-    hit = _rule_based(f, ctx) or _package_answer(f, ctx)
+    sensitive = bool(_NEVER_AUTOFILL.search(f.label))
+    hit = (None if sensitive else _checked(f, ctx)) or _rule_based(f, ctx) or _package_answer(f, ctx)
     if hit is None:
         if f.required:
             kind = "an essay question nobody has answered yet" if f.type == "textarea" else "a question the profile doesn't cover"
             return Resolution(f, None, ESCALATE, "none", f"Required: {kind}.")
         return Resolution(f, None, SKIP, "none", "Optional and not covered; left blank.")
     value, conf, source = hit
-    if conf == ESCALATE:
-        return Resolution(f, None, ESCALATE if f.required or _NEVER_AUTOFILL.search(f.label) else SKIP, source, source)
+    if conf != ESCALATE and value in (None, ""):
+        conf, source = ESCALATE, f"{source} is empty"
+    if conf == ESCALATE:   # a question about work or visas is never left blank quietly, even when the form lets you
+        return Resolution(f, None, ESCALATE if f.required or sensitive or _RIGHTS.search(f.label) else SKIP, source, source)
     if f.type in ("select", "radio") and f.options:
         opt, oconf = match_option(value, f.options)
         if opt is None:
-            return Resolution(f, None, ESCALATE if f.required else SKIP, source, f"No option matches '{value}'.")
+            return Resolution(f, None, ESCALATE if f.required or _RIGHTS.search(f.label) else SKIP, source, f"No option matches '{value}'.")
         conf = MEDIUM if MEDIUM in (conf, oconf) else conf
         return Resolution(f, opt, conf, source)
     if f.type == "checkbox":
         return Resolution(f, bool(value), conf, source)
     if value == "__decline__":
         value = "Prefer not to say"
+    if isinstance(value, bool):
+        value = "Yes" if value else "No"
     return Resolution(f, value, conf, source)
 
 
@@ -328,14 +380,13 @@ def resolve_all(fields: list[Field], ctx: Context) -> list[Resolution]:
     return [resolve(f, ctx) for f in fields]
 
 
-def ready_to_submit(resolutions: list[Resolution], allow_medium: bool = True) -> tuple[bool, list[str]]:
-    """Can this go out without a human? Returns (ok, reasons it can't)."""
+def ready_to_submit(resolutions: list[Resolution]) -> tuple[bool, list[str]]:
+    """Can this go out without a person looking? Only when every answer in it was given or checked by them.
+    Returns (ok, what they need to look at)."""
     reasons = []
     for r in resolutions:
-        if r.confidence == ESCALATE and r.field.required:
+        if r.confidence == ESCALATE:
             reasons.append(f"'{r.field.label}': {r.reason or 'needs you'}")
-        elif r.confidence == ESCALATE and _NEVER_AUTOFILL.search(r.field.label):
-            reasons.append(f"'{r.field.label}': sensitive field, you fill it yourself")
-        elif r.confidence == MEDIUM and not allow_medium and r.field.required:
-            reasons.append(f"'{r.field.label}': inferred answer ({r.source}) needs a look")
+        elif r.confidence == MEDIUM:
+            reasons.append(f"'{r.field.label}': we worked out '{str(r.value)[:80]}' ({r.source}). Check it")
     return (not reasons, reasons)
