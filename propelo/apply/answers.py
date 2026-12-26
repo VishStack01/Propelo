@@ -168,6 +168,8 @@ def _rights(f: Field, ctx: Context):
     if not mine.get("checked_on") or not isinstance(may, bool) or not isinstance(needs, bool):
         return ask(f"you haven't checked your answers about work and visas for {where} yet")
     without = re.search(r"\bwithout\b.{0,60}\b(sponsor|visa)", L, re.I)
+    if re.search(r"current (location|country)|where you (live|are)|\bremain\b", L, re.I) and not countries.named(L):
+        return ask("about where you are now, which may not be where the job is")
     if _NEGATED.search(L) or re.search(r"\bany employer\b|citizen|permanent residen|green card", L, re.I):
         return ask("about work or visas, and worded so that only you can answer it")
     if _PERMITTED.search(L) and without:
@@ -245,6 +247,7 @@ def _rule_based(f: Field, ctx: Context):
         return (ctx.p("education.class10"), HIGH, "profile education.class10")
 
     simple = [] if f.type == "checkbox" else [
+        (r"^\W*(current |home )?country\W*$|country of residence|country (do )?you (currently )?(live|reside)", "identity.country"),
         (r"\bfirst name\b|\bgiven name\b", "identity.first_name"),
         (r"\blast name\b|\bsurname\b|\bfamily name\b", "identity.last_name"),
         (r"^\s*(full |legal |your )?name\s*\*?\s*$|\bfull name\b", "identity.full_name"),

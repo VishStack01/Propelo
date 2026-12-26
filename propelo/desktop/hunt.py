@@ -60,8 +60,12 @@ def open_in_browser(url: str) -> bool:
 def can_sponsor(doc: dict) -> bool:
     """There is a record that this employer can sponsor, or the posting says so."""
     v = doc.get("visa") or {}
-    return bool(v.get("status") == "offers" or v.get("opt") == "yes" or (v.get("ukRegister") or {}).get("listed")
-                or (v.get("nlRegister") or {}).get("listed") or v.get("usLca") or v.get("iePermits") or v.get("eVerify"))
+    return bool(offers(doc) or (v.get("ukRegister") or {}).get("listed") or (v.get("nlRegister") or {}).get("listed") or v.get("usLca") or v.get("iePermits"))
+
+
+def offers(doc: dict) -> bool:
+    """This posting says it sponsors. A record of sponsoring others is something else, and E-Verify isn't sponsorship at all."""
+    return (doc.get("visa") or {}).get("status") == "offers"
 
 
 def read_resume(name: str, data: bytes) -> tuple[str, int]:
@@ -132,11 +136,22 @@ class Hunt:
             raise ValueError("That file is larger than 5 MB.")
         name = Path(str(name).replace("\\", "/")).name[:120]
         text, pages = read_resume(name, data)
-        self.store.put("hunt:resume", {"name": name, "text": text, "pages": pages, "at": now()})
-        self.store.log("resume", "done", f"Read your resume, {name}. Its text stays on this computer.")
+        self._drop_file()
+        folder = self.dir.parent / "resume"            # forms ask for the file itself, so it is kept too, readable by this account only
+        folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        kept = folder / (re.sub(r"[^\w. ()-]+", "_", name).strip(" .") or "resume.pdf")
+        kept.write_bytes(data)
+        kept.chmod(0o600)
+        self.store.put("hunt:resume", {"name": name, "text": text, "pages": pages, "file": str(kept), "at": now()})
+        self.store.log("resume", "done", f"Read your resume, {name}. It stays on this computer until you apply with it.")
         return self._resume_public()
 
+    def _drop_file(self) -> None:
+        for f in (self.dir.parent / "resume").glob("*"):
+            f.unlink(missing_ok=True)
+
     def delete_resume(self) -> None:
+        self._drop_file()
         self.store.put("hunt:resume", None)
         self.store._wipe_log()
 
@@ -290,9 +305,9 @@ class Hunt:
             named = j.get("skills") or []
             hit = {s for s in named if r and re.search(keywords._rx(s), r["text"], re.I)}
             j["have"], j["lack"] = [s for s in named if s in hit], [s for s in named if s not in hit] if r else []
-            j["sponsor"] = can_sponsor(j)
+            j["sponsor"], j["offers"] = can_sponsor(j), offers(j)
         if stage == "found":   # likely scams last, then roles that may not take this person, then by sponsor and by fit
-            rows.sort(key=lambda j: (j["risk"]["level"] == "high", j.get("region") == "remote-unclear", bool(p.get("needsVisa")) and not j["sponsor"], -len(j["have"])))
+            rows.sort(key=lambda j: (j["risk"]["level"] == "high", j.get("region") == "remote-unclear", bool(p.get("needsVisa")) and (0 if j["offers"] else 1 if j["sponsor"] else 2), -len(j["have"])))
         return rows
 
     def _one(self, jid: str) -> dict:

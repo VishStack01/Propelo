@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Data Analyst at Northwind</title><style>.menu{border:1px solid #999}.file{opacity:0;position:absolute;width:1px;height:1px}</style></head><body>
+<h1>Data Analyst</h1><p>Thank you for your interest in Northwind.</p>
+<form id="f" novalidate>
+<div class="field"><label for="fn">First name *</label><input id="fn" required></div>
+<div class="field"><label for="ln">Last name *</label><input id="ln" required></div>
+<div class="field"><label for="em">Email *</label><input id="em" type="email" required></div>
+<div class="field"><label for="ph">Phone *</label><input id="ph" type="tel" required></div>
+<div class="field"><label for="cv">Resume/CV *</label><span>Attach</span><input id="cv" class="file" type="file" required></div>
+<div class="field"><label for="li">LinkedIn profile</label><input id="li"></div>
+<fieldset><legend>Will you now or in the future require sponsorship to work in the United Kingdom? *</legend><label><input type="radio" name="sp" value="1" required> Yes</label><label><input type="radio" name="sp" value="0"> No</label></fieldset>
+<div class="field"><label id="wl">Are you legally authorized to work in the United Kingdom? *</label>
+  <div class="select__container"><div class="select__control"><div class="select__single-value"></div><input id="work" role="combobox" aria-labelledby="wl" aria-required="true" aria-controls="wmenu"></div><div id="wmenu" class="menu" role="listbox"></div></div></div>
+<div class="field"><label for="nt">Notice period *</label><select id="nt" required><option value="">Select...</option><option value="a">Immediate</option><option value="b">Up to 30 days</option><option value="c">More than 30 days</option></select></div>
+<div class="field"><label for="why">Why do you want to work here? *</label><textarea id="why" required maxlength="300"></textarea></div>
+<div class="field"><label for="gd">Gender</label><select id="gd"><option value="">Select...</option><option>Woman</option><option>Man</option><option>Prefer not to say</option></select></div>
+<div class="field"><label for="dob">Date of birth *</label><input id="dob" type="date"></div>
+<label><input id="ok" type="checkbox" required> I agree to the privacy notice *</label>
+<div style="position:absolute;left:-9999px;opacity:0"><label for="hp">Leave this empty</label><input id="hp"></div>
+<button type="submit">Submit application</button></form>
+<script>
+const q = new URLSearchParams(location.search), $ = i => document.getElementById(i);
+// A list like the ones Greenhouse uses: it opens on mousedown, its options arrive late, and it keeps its own idea of the value.
+let picked = ''; const menu = $('wmenu'), ctl = document.querySelector('.select__control');
+ctl.addEventListener('mousedown', () => { if (menu.innerHTML) { menu.innerHTML = ''; return; } setTimeout(() => { menu.innerHTML = '<div role="option">Yes</div><div role="option">No</div>'; menu.querySelectorAll('[role=option]').forEach(o => o.addEventListener('click', () => { picked = o.textContent; document.querySelector('.select__single-value').textContent = picked; menu.innerHTML = ''; })); }, 250); });
+$('work').addEventListener('keydown', e => { if (e.key === 'Escape') menu.innerHTML = ''; });
+if (q.has('clears')) $('ph').addEventListener('change', () => setTimeout(() => { $('ph').value = ''; }, 60));
+window.sends = 0;
+$('f').addEventListener('submit', e => { e.preventDefault(); window.sends++;
+  const bad = [...e.target.querySelectorAll('[required]')].filter(x => x.type === 'radio' ? !document.querySelector('[name=sp]:checked') : x.type === 'checkbox' ? !x.checked : x.type === 'file' ? !x.files.length : !x.value).concat(picked ? [] : [$('work')]);
+  document.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid')); bad.forEach(x => x.setAttribute('aria-invalid', 'true')); if (bad.length) return;
+  document.body.innerHTML = q.has('quiet') ? '<h1>Northwind careers</h1><p>See our other jobs.</p>' : '<h1>Thank you for applying!</h1><p>We have received your application for Data Analyst.</p>'; });
+</script></body></html>

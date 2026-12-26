@@ -90,6 +90,14 @@ def test_unclear_work_and_visa_questions_always_ask():
     assert ask(p, NEED, "combobox", None).confidence == MEDIUM and ask(p, NEED, "combobox", None).value == "Yes"
 
 
+def test_questions_about_where_you_are_now():
+    """From a real form: the job is in the US and the person may be anywhere."""
+    q = "Will you now or in the future require sponsorship for a visa to remain in your current location?*"
+    assert ask(rights(US=US), q).confidence == ESCALATE
+    got = ask({"identity": {"country": "India"}}, "What is your current country of residence?*", "select", ["Germany +49", "India +91", "Indonesia"])
+    assert got.value == "India +91" and got.confidence == MEDIUM
+
+
 def test_only_your_own_checked_answer_settles_a_question_about_you():
     q = "Which visa do you hold?"
     p = rights(US=US)

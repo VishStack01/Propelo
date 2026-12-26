@@ -37,7 +37,7 @@ BOTS = [   # id, name, colour, part of the hunt, what it does in one line
     ("guide", "Guide", "yellow", "After the offer", "Keeps your visa dates and what each one asks of you."),
 ]
 IDS = [b[0] for b in BOTS]
-WHO = {"resume": "builder", "find": "scout", "decision": "tracker", "open": "tailor"}    # activity written by the engine itself
+WHO = {"resume": "builder", "find": "scout", "decision": "tracker", "open": "tailor", "fill": "tailor", "confirmed": "tracker", "rights": "gatekeeper"}    # activity written by the engine itself
 
 FEATURES = [
     (1, "Degree recognition check", "gatekeeper", "later", "Needs each country's official list, checked and dated."),

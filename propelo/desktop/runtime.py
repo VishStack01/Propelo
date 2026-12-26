@@ -28,6 +28,7 @@ from pathlib import Path
 from ..llm import LLMError
 from . import VERSION, hunt, net, providers
 from . import keys as keystore
+from .apply import Apply
 from .store import NewerData, Store
 from .team import Team
 
@@ -48,6 +49,7 @@ class Runtime:
     def __init__(self, store: Store, keys, token: str, ui_dir: str | None = None, the_hunt: hunt.Hunt | None = None):
         self.store, self.keys, self.token, self.ui_dir, self.hunt = store, keys, token, ui_dir, the_hunt
         self.team = Team(store, the_hunt) if the_hunt else None
+        self.apply = Apply(store, the_hunt) if the_hunt else None
         # Development and tests only (--serve-ui): the pages this runtime may hand out, listed once at start.
         # A request picks one of these by name; no path is ever built from what a request says.
         self.ui_files: dict[str, tuple[bytes, str]] = {}
@@ -247,9 +249,9 @@ def make_handler(rt: Runtime):
                 _json(self, 200, {"ok": True})
                 threading.Thread(target=rt.server.shutdown, daemon=True).start()
                 return
-            if rt.hunt and re.match(r"/v1/(hunt|team)(/|$)", path):
+            if rt.hunt and re.match(r"/v1/(hunt|team|apply)(/|$)", path):
                 try:   # a refusal here is written for the person, so it is shown as it is
-                    done = rt.team.api(method, path, self._body) if path.startswith("/v1/team") else \
+                    done = rt.team.api(method, path, self._body) if path.startswith("/v1/team") else rt.apply.api(method, path, self._body) if path.startswith("/v1/apply") else \
                         rt.hunt.api(method, path, q, lambda: self._body(MAX_FILE_BODY, "That file is larger than 5 MB."))
                 except ValueError as e:
                     return _json(self, 400, {"error": str(e)})
@@ -321,6 +323,7 @@ def make_handler(rt: Runtime):
                 for pid in providers.PROVIDERS:
                     rt.keys.delete(pid)
                 if rt.hunt:
+                    rt.apply.delete_everything()
                     rt.hunt.delete_everything()
                 s.delete_everything()
                 return _json(self, 200, {"ok": True})
@@ -553,5 +556,6 @@ def main(argv: list[str] | None = None) -> int:
         pass
     finally:
         srv.server_close()
+        rt.apply.close()
         rt.store.close()
     return 0
