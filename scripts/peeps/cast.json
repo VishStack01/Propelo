@@ -147,5 +147,195 @@
    "device": "#FCF15C"
   },
   "used_in": "dashboard/app.html (PEEPS.talk, inline)"
+ },
+ {
+  "name": "gatekeeper",
+  "kind": "bust",
+  "pose": "Tee Arms Crossed",
+  "head": "Flat Top",
+  "face": "Serious",
+  "theme": {
+   "ink": "#151515",
+   "skin": "#694d3d",
+   "hair": "#1f1512",
+   "top": "#151515",
+   "jacket": "#FCF15C",
+   "pants": "#151515",
+   "shoes": "#FFFCF7",
+   "device": "#FFFCF7",
+   "headwear": "#FCF15C"
+  },
+  "used_in": "desktop/ui/src/assets/crew/gatekeeper.svg"
+ },
+ {
+  "name": "builder",
+  "kind": "bust",
+  "pose": "Macbook",
+  "head": "Bun 2",
+  "face": "Driven",
+  "theme": {
+   "ink": "#151515",
+   "skin": "#ae5d29",
+   "hair": "#1f1512",
+   "top": "#FF85BA",
+   "jacket": "#FF85BA",
+   "pants": "#151515",
+   "shoes": "#FFFCF7",
+   "device": "#FFFCF7",
+   "headwear": "#FCF15C"
+  },
+  "used_in": "desktop/ui/src/assets/crew/builder.svg"
+ },
+ {
+  "name": "scout",
+  "kind": "bust",
+  "pose": "Hoodie",
+  "head": "hat-beanie",
+  "face": "Smile",
+  "theme": {
+   "ink": "#151515",
+   "skin": "#d08b5b",
+   "hair": "#1f1512",
+   "top": "#BDB6FC",
+   "jacket": "#BDB6FC",
+   "pants": "#151515",
+   "shoes": "#FFFCF7",
+   "device": "#FFFCF7",
+   "headwear": "#FF85BA"
+  },
+  "used_in": "desktop/ui/src/assets/crew/scout.svg"
+ },
+ {
+  "name": "researcher",
+  "kind": "bust",
+  "pose": "Paper",
+  "head": "Medium Bangs",
+  "face": "Calm",
+  "theme": {
+   "ink": "#151515",
+   "skin": "#edb98a",
+   "hair": "#1f1512",
+   "top": "#151515",
+   "jacket": "#FF7034",
+   "pants": "#151515",
+   "shoes": "#FFFCF7",
+   "device": "#FFFCF7",
+   "headwear": "#FCF15C"
+  },
+  "used_in": "desktop/ui/src/assets/crew/researcher.svg"
+ },
+ {
+  "name": "tailor",
+  "kind": "bust",
+  "pose": "Button Shirt 1",
+  "head": "Pomp",
+  "face": "Smile",
+  "theme": {
+   "ink": "#151515",
+   "skin": "#edb98a",
+   "hair": "#7a3b1c",
+   "top": "#FF85BA",
+   "jacket": "#FF85BA",
+   "pants": "#151515",
+   "shoes": "#FFFCF7",
+   "device": "#FFFCF7",
+   "headwear": "#FCF15C"
+  },
+  "used_in": "desktop/ui/src/assets/crew/tailor.svg"
+ },
+ {
+  "name": "networker",
+  "kind": "bust",
+  "pose": "Device",
+  "head": "Long Curly",
+  "face": "Smile Big",
+  "theme": {
+   "ink": "#151515",
+   "skin": "#ae5d29",
+   "hair": "#1f1512",
+   "top": "#BDB6FC",
+   "jacket": "#BDB6FC",
+   "pants": "#151515",
+   "shoes": "#FFFCF7",
+   "device": "#FFFCF7",
+   "headwear": "#FCF15C"
+  },
+  "used_in": "desktop/ui/src/assets/crew/networker.svg"
+ },
+ {
+  "name": "tracker",
+  "kind": "bust",
+  "pose": "Pointing Up",
+  "head": "Hijab",
+  "face": "Smile",
+  "theme": {
+   "ink": "#151515",
+   "skin": "#d08b5b",
+   "hair": "#1f1512",
+   "top": "#151515",
+   "jacket": "#FCF15C",
+   "pants": "#151515",
+   "shoes": "#FFFCF7",
+   "device": "#FFFCF7",
+   "headwear": "#FCF15C"
+  },
+  "used_in": "desktop/ui/src/assets/crew/tracker.svg"
+ },
+ {
+  "name": "coach",
+  "kind": "bust",
+  "pose": "Explaining",
+  "head": "Twists",
+  "face": "Explaining",
+  "theme": {
+   "ink": "#151515",
+   "skin": "#694d3d",
+   "hair": "#1f1512",
+   "top": "#FF7034",
+   "jacket": "#FF7034",
+   "pants": "#151515",
+   "shoes": "#FFFCF7",
+   "device": "#FFFCF7",
+   "headwear": "#FCF15C"
+  },
+  "used_in": "desktop/ui/src/assets/crew/coach.svg"
+ },
+ {
+  "name": "analyst",
+  "kind": "bust",
+  "pose": "Blazer Black Tee",
+  "head": "Turban",
+  "face": "Driven",
+  "theme": {
+   "ink": "#151515",
+   "skin": "#ae5d29",
+   "hair": "#1f1512",
+   "top": "#151515",
+   "jacket": "#BDB6FC",
+   "pants": "#151515",
+   "shoes": "#FFFCF7",
+   "device": "#FFFCF7",
+   "headwear": "#FCF15C"
+  },
+  "used_in": "desktop/ui/src/assets/crew/analyst.svg"
+ },
+ {
+  "name": "guide",
+  "kind": "bust",
+  "pose": "Coffee",
+  "head": "Long",
+  "face": "Cute",
+  "theme": {
+   "ink": "#151515",
+   "skin": "#d08b5b",
+   "hair": "#3a1f14",
+   "top": "#FCC63E",
+   "jacket": "#FCC63E",
+   "pants": "#151515",
+   "shoes": "#FFFCF7",
+   "device": "#FFFCF7",
+   "headwear": "#FCF15C"
+  },
+  "used_in": "desktop/ui/src/assets/crew/guide.svg"
  }
 ]

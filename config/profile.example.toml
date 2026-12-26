@@ -39,9 +39,14 @@ min_ctc_lpa = 8
 notice_days = 30
 earliest_start = "Within 30 days of offer"
 
+# One block for each country you apply in. A question about work or visas is answered only from here, only for that
+# country, and only once `checked_on` says when you read it. No block means Propelo asks you.
+[work_rights.IN]
+authorized = true                   # may you work there today?
+needs_sponsorship = false           # will you need an employer to sponsor you, now or later?
+checked_on = 2026-12-01
+
 [terms]
-work_authorization = ["India"]      # countries you can legally work in without sponsorship
-needs_sponsorship = false           # for roles that would need a visa
 open_to_internships = true
 open_to_contract = false
 relocate_within = ["South India"]
@@ -59,7 +64,6 @@ disability = "decline"
 how_heard = "Company careers page"
 
 [policy]
-# Tick a form's privacy-notice / data-processing acknowledgement automatically?
-auto_acknowledge_privacy_notice = false
-# Let answers inferred from your brain (e.g. "years of Python") go out without review?
-allow_inferred_answers = true
+# You press Submit. To let Propelo press it, name the employer sites whose owner allows it, e.g. ["jobs.example.com"].
+# It then sends only when you gave or checked every answer. LinkedIn, Naukri, Indeed and Wellfound are never allowed.
+auto_submit_sites = []

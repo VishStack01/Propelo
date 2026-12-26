@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Propelo: autofill, match score and apply queue",
   "short_name": "Propelo",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "description": "See how well a role matches your real resume, fill application forms from your Propelo profile, and press Submit yourself.",
   "action": {
     "default_title": "Propelo Autofill",

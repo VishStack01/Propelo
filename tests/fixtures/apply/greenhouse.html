@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Analyst</title><style>.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.iti{height:60px;overflow:auto}</style></head><body><h1>Analyst</h1><form>
+<!-- Built like the form on job-boards.greenhouse.io: hidden twins of required fields, a country list that is always there, file boxes behind buttons. -->
+<div class="field"><label for="a">First Name<span>*</span></label><input id="a" aria-required="true"></div>
+<div class="field"><label for="b">Email<span>*</span></label><input id="b" aria-required="true"></div>
+<div class="field"><label for="c">Phone<span>*</span></label><input id="c" type="tel" aria-required="true"><ul class="iti" role="listbox" id="iti"></ul><input type="text" class="vh" tabindex="-1" aria-label="Search" role="combobox" aria-hidden="true"></div>
+<div role="group" aria-labelledby="rl" class="file-upload"><div id="rl" class="label">Resume/CV<span>*</span></div><div class="button-container"><button type="button">Attach</button><label class="vh" for="r">Attach</label><input id="r" class="vh" type="file" accept=".pdf,.txt"></div></div>
+<div role="group" aria-labelledby="cl" class="file-upload"><div id="cl" class="label">Cover Letter</div><div><button type="button">Attach</button><label class="vh" for="s">Attach</label><input id="s" class="vh" type="file"></div></div>
+<div class="field"><label id="q-l" for="q">Have you worked here before?<span>*</span></label><div class="select__container"><div class="select__control"><div class="v"></div><input id="q" role="combobox" aria-labelledby="q-l" aria-required="true" aria-autocomplete="list" aria-haspopup="true"></div><div id="hole"></div></div><input class="vh" tabindex="-1" aria-hidden="true" required></div>
+<button type="submit">Submit application</button></form>
+<script>
+iti.innerHTML = ['Germany +49','India +91','United Kingdom +44'].map(x => '<li role="option">' + x + '</li>').join('');
+const ctl = document.querySelector('.select__control'); let open = false, val = '';
+const draw = () => { hole.innerHTML = open ? '<div role="listbox" id="react-select-q-listbox"><div role="option">Yes</div><div role="option">No</div></div>' : ''; document.querySelector('.v').className = val ? 'select__single-value' : 'v'; ctl.firstElementChild.textContent = val; hole.querySelectorAll('[role=option]').forEach(o => o.onclick = () => { val = o.textContent; open = false; draw(); }); };
+ctl.addEventListener('mousedown', () => { open = !open; draw(); }); q.addEventListener('keydown', e => { if (e.key === 'Escape') { open = false; draw(); } }); q.addEventListener('blur', () => { open = false; setTimeout(draw, 0); });
+</script></body></html>

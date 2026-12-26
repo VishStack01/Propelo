@@ -1,0 +1,40 @@
+/* Kevin Sans, from Looseleaf (MIT). Titles and stamps only. */
+@font-face {
+  font-family: "Kevin Sans";
+  src: url("./fonts/KevinSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Kevin Sans";
+  src: url("./fonts/KevinSans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Kevin Sans Script";
+  src: url("./fonts/KevinSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+  size-adjust: 75%;
+  ascent-override: 128.00%;
+  descent-override: 40.00%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Kevin Sans Script";
+  src: url("./fonts/KevinSans-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+  size-adjust: 75%;
+  ascent-override: 128.00%;
+  descent-override: 40.00%;
+  line-gap-override: 0%;
+}

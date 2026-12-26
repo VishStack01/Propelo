@@ -39,7 +39,8 @@ sentence that decided it. It can't promise you a job. Nobody can.
 | Command line, local dashboard and agent skills | **Works** from this repository | [Run it yourself](#run-it-yourself) |
 | Mac and Windows app, with ten helpers and the wake key | **Built and tested, not released** | pull requests [46](https://github.com/VishStack01/Propelo/pull/46), [54](https://github.com/VishStack01/Propelo/pull/54), [55](https://github.com/VishStack01/Propelo/pull/55), [56](https://github.com/VishStack01/Propelo/pull/56), [57](https://github.com/VishStack01/Propelo/pull/57) |
 | Account service on Cloudflare | **Built and tested, not open** | pull request [57](https://github.com/VishStack01/Propelo/pull/57) |
-| Filling in application forms from the app, voice, sending email for you | **Not built** | [roadmap](docs/roadmap.md) |
+| Filling in application forms from the Mac app; you press Submit | **Built, tried on practice forms only, not released** | [what it does and doesn't do](docs/desktop/README.md), [how it will be tried](docs/desktop/pilot.md) |
+| A resume written for each job, voice, sending email for you | **Not built** | [roadmap](docs/roadmap.md) |
 | The earlier hosted web version | **Not running**, nothing is on sale | code in `propelo/cloud/`, [docs](docs/cloud.md) |
 
 ## Architecture
@@ -145,7 +146,7 @@ Every AI output passes a code check before you see it: quotes must appear in the
 | Score | 1–5 against your brain with evidence per requirement, gaps, confidence and a verdict; 4.0 is the apply line | `evaluate` skill, `propelo eval-check` |
 | Tailor | Resume where every bullet cites the brain, an ATS-safe PDF checked line by line, cover note, screening answers, keyword coverage, cliché check | `tailor` skill, `propelo claims-check`, `render`, `keywords`, `writing-check` |
 | Review | Independent model checks claims, defensibility, 6-second scan, objections | `reviewer` skill |
-| Apply | Fills the company's form, submits only when every required answer is covered | `propelo apply`, `apply` skill |
+| Apply | Fills the company's form and stops for you to press Submit. Never guesses an answer about work or visas | `propelo apply`, `apply` skill |
 | Outreach | Referral asks to people you already know, hiring-manager, recruiter and LinkedIn notes, follow-ups on day 7 and 14 | `outreach` skill, `propelo warm-intros`, `followups` |
 | Track & learn | Inbox sync, funnel, score calibration, skills gap, weekly experiment | `tracker`, `weekly-review` skills, `propelo stats`, `calibrate`, `gaps` |
 | Interview & offer | Prep plan, practice, debriefs, red flags, offer-letter walk-through, negotiation brief | `coach` skill, `propelo salary-gap` |

@@ -6,8 +6,9 @@ Flow
   3. Read every field: label, type, required, options.
   4. Resolve each field with `answers.resolve` (profile, brain, approved package).
   5. Fill everything that resolved; screenshot the filled form.
-  6. Submit only if: `submit=True`, every required field resolved, the kill
-     switch is off, and the state machine says this role was never submitted.
+  6. Stop there: you press Submit. It presses Submit itself only if `submit=True`,
+     your profile names this site in `policy.auto_submit_sites`, you gave or
+     checked every answer, the pause switch is off, and this role was never sent.
   7. Confirm success from the page, screenshot it, and store a receipt.
 
 Propelo never solves captchas, never creates accounts and never enters
@@ -23,9 +24,23 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from ..store import AlreadySubmitted, NeedsHumanCheck, Paused, Store
 from .answers import ESCALATE, SKIP, Context, Field, Resolution, ready_to_submit, resolve
+
+# These sites forbid it, so no setting can allow it.
+NEVER_SUBMIT = ("linkedin.com", "naukri.com", "indeed.com", "indeed.co.uk", "wellfound.com", "angel.co")
+
+
+def may_submit(url: str, profile: dict) -> str:
+    """Why Propelo may not press Submit on this page. Empty when the person allowed this exact site."""
+    host = (urlsplit(url).hostname or "").lower().removeprefix("www.")
+    if any(host == n or host.endswith("." + n) for n in NEVER_SUBMIT):
+        return f"{host} doesn't allow applications sent by software. You press Submit."
+    if not host or host not in ((profile.get("policy") or {}).get("auto_submit_sites") or []):
+        return "The form is filled in. You press Submit."
+    return ""
 
 EXTRACT_JS = r"""
 () => {
@@ -147,7 +162,6 @@ def run(
     job_id: str = "",
     receipts_dir: str | Path = "receipts",
     headed: bool = False,
-    allow_medium: bool = True,
     timeout_ms: int = 30000,
 ) -> RunResult:
     from playwright.sync_api import sync_playwright  # optional dependency
@@ -174,8 +188,11 @@ def run(
             result.fields = raw
             resolutions = [resolve(f, ctx) for f in fields]
             result.resolutions = [r.to_dict() for r in resolutions]
-            ok, reasons = ready_to_submit(resolutions, allow_medium=allow_medium)
+            ok, reasons = ready_to_submit(resolutions)
             result.needs_you = reasons
+            if submit and (yours := may_submit(page.url, ctx.profile)):   # where the page ended up, not where the link pointed
+                result.needs_you.append(yours)
+                ok = False
             for r in resolutions:
                 try:
                     _fill(page, r)

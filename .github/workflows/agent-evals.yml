@@ -1,0 +1,35 @@
+name: agent-evals
+
+# Sixty fixed instructions given to a real AI model, scored by what was really done. Started by hand only, because it
+# uses the owner's AI account. Needs one secret, PROPELO_EVAL_KEY, set in the repository's settings.
+on:
+  workflow_dispatch:
+    inputs:
+      provider: { description: "anthropic, openai, gemini or openrouter", required: true, default: "anthropic" }
+      model: { description: "The model's exact name", required: true }
+      runs: { description: "How many times each. A pass needs 5", required: true, default: "1" }
+      max_tokens: { description: "Stop after this many tokens", required: true, default: "1500000" }
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install pypdf keyring
+      - name: Sixty instructions
+        env:
+          PROPELO_EVAL_KEY: ${{ secrets.PROPELO_EVAL_KEY }}
+          PROPELO_EVAL_PROVIDER: ${{ inputs.provider }}
+          PROPELO_EVAL_MODEL: ${{ inputs.model }}
+          RUNS: ${{ inputs.runs }}
+          MAX: ${{ inputs.max_tokens }}
+        run: python desktop/evals/run.py --runs "$RUNS" --max-tokens "$MAX"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: agent-evals, path: agent-evals.json, if-no-files-found: ignore }
