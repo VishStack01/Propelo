@@ -53,6 +53,7 @@ jobs:
       # The real Google Chrome that comes with the Mac fills in a practice form served from this machine. A skip here is a failure.
       - name: Fill in a form in Google Chrome
         if: runner.os == 'macOS'
+        shell: bash
         run: python -m pytest -q -rs tests/test_desktop_apply.py | tee apply.txt && ! grep -q "SKIPPED" apply.txt
       - name: Package the runtime
         run: python desktop/build_runtime.py
