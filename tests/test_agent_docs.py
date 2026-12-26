@@ -28,7 +28,7 @@ def test_a_status_is_earned():
             assert re.search(r"real (person|employer|computer)", r["Evidence"]) and not r["Limits"], f"{r['Id']}: production-ready needs real-world evidence and no open limits"
         if r["Status"] == "NOT BUILT":
             assert not r["Evidence"] and not r["Where"], r["Id"]
-        assert all((ROOT / w).exists() for w in re.findall(r"(?:propelo|desktop|service)/[\w./]*", r["Where"])), r["Id"]
+        assert all((ROOT / w).exists() for w in re.findall(r"(?:propelo|desktop|service)/[\w./-]*", r["Where"])), r["Id"]
 
 
 def test_no_stage_is_ahead_of_the_one_before_it():
