@@ -10,6 +10,16 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 - **Secure connections on a Mac without Python.** The packaged app now uses macOS's own certificate list. Before, it carried none, so on a Mac without Python every secure address could have been refused.
 - The plan, with all 56 requested features: [docs/desktop/job-hunt-plan.md](docs/desktop/job-hunt-plan.md).
 
+### Website and front page
+- **A new home page** for the app, with a moving night sky that shows where the jobs come from (real logos and flags), a three-step story from found to applied, prices, and the same top and bottom on every page.
+- **Three diagrams** in the README, made by `design/diagrams/render.py`: how the parts fit together, one job step by step, and what stays on your computer.
+- **Fixed: every sign-up, sign-in, price, terms, privacy and refund link on the website led to a server that is no longer running.** They are gone from the home page, docs, free checks, job board, visa pages and demo. The website has its own privacy page now. `terms`, `refunds`, `pricing`, `business` and `contact` lead home.
+- **Fixed: a returning visitor could get a new page with old styles.** Browsers keep style and script files for up to four hours. Each build now gives them an address that changes with their contents.
+- **Fixed: the night sky on the home page could stay still.** When a busy browser reported "not on screen" and "on screen" together, only the first was read. The last one counts now, with a test.
+- **The prices, and the words on the home page, are rewritten.** Each plan is a window in a drifting morning sky and says who it is for. Lines that needed explaining ("AI actions", "AI key") are plain now, and the card says what one AI task is. The saving on 90 days is worked out against three monthly payments. The headline says what Propelo does, a short letter says why it exists, and two new questions cover what happens after 90 days and what counts as a task. `design/sky/clouds.py` draws the clouds.
+- **Prices are shown, and nothing is on sale yet.** Pro and Ultra have a button that opens an email asking to be told when they open. The Interview Guarantee is off the website until its terms have a page; it is still in the code and in [docs/prd.md](docs/prd.md).
+- The README says what is live, what is built and what is not.
+
 ### Launch
 - **`render.launch.yaml`**: the launch hosting, one always-on service with the worker inside and a paid database (about $14.50 a month), instead of the free setup whose database is deleted after 30 days.
 - The pricing page says paid plans are not on sale while no payment provider is connected.

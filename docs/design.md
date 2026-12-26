@@ -1,5 +1,8 @@
 # Design system
 
+The home and privacy pages of the website follow the app's newer look (`website/assets/home.css`). Every page shares one top, bottom and headline style (`website/assets/frame.css`). Distances are multiples of 4, headings and text start on the same two lines, and one curve moves everything. The pass on 24 December 2026 followed [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0); the glossy buttons and the moving sky are the owner's choice. The prices are the page's second bright moment: windows in the app's colours, a helper looking over each one, and clouds from `design/sky/clouds.py`. Everything below
+describes the other pages.
+
 One system for the website, the job board, the app, the sign-in, pricing and legal pages, and the extension
 popup. The values below were read from the rendered pages on 2 December 2026 (light and dark, 1280 px and
 390 px), not copied from the stylesheets, and `tests/test_foundation_docs.py` re-reads them on every test run:

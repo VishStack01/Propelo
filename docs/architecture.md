@@ -4,6 +4,16 @@ How Propelo is put together, where each part lives, how data moves through it, a
 it grows. Written from the code on `main` on 2 December 2026. The lists of every route and every database table
 are generated from the code in [docs/product/generated/](product/generated/); this page does not repeat them.
 
+## Where it is going
+
+The product is now an app that runs on the person's own computer, with a small optional service on Cloudflare. It is built and
+in review (pull requests 46, 54, 55, 56 and 57), so it is not on `main` yet. This picture shows the whole of it and says which parts are live.
+
+![How Propelo fits together: the scan and the job list on the web, the app and your data on your computer, and the optional parts.](assets/diagram-architecture.png)
+
+The rest of this page describes `main` as it is: the engine, the scan, the website, and the earlier hosted version, whose
+server is no longer running.
+
 ## System overview
 
 Propelo splits the work between **code** and **AI** on purpose. Code does everything that has a right answer:

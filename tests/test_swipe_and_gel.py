@@ -14,7 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "dashboard" / "index.html"
-PRIMARY = {"website/index.html": ".hero .btn:not(.light)", "dashboard/index.html": ".btn.solid",
+PRIMARY = {"website/check.html": "form .btn", "dashboard/index.html": ".btn.solid",
            "propelo/cloud/static/auth.html": "form .btn:not(.ghost):not(.prov)", "propelo/cloud/static/notfound.html": ".btn:not(.ghost)"}
 
 
@@ -74,9 +74,9 @@ def test_the_main_button_is_glossy_on_every_page_family(browser, path):
 
 
 def test_the_glossy_button_goes_flat_when_more_contrast_is_asked_for(browser):
-    page = _page(browser, "website/index.html", forced_colors="none", reduced_motion="reduce")
+    page = _page(browser, "website/check.html", forced_colors="none", reduced_motion="reduce")
     page.emulate_media(contrast="more") if hasattr(page, "emulate_media") else None
-    img = page.eval_on_selector(PRIMARY["website/index.html"], "e => getComputedStyle(e).backgroundImage")
+    img = page.eval_on_selector(PRIMARY["website/check.html"], "e => getComputedStyle(e).backgroundImage")
     if "radial-gradient" in img:
         pytest.skip("this browser build does not emulate prefers-contrast")
     assert img == "none"

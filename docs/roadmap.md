@@ -1,5 +1,17 @@
 # Roadmap
 
+## Now: the app on your own computer
+
+| Part | State |
+|---|---|
+| App for Mac and Windows: seven screens, ten helpers, the wake key | Built and tested on Apple Silicon, Intel and Windows machines. In review |
+| Service on Cloudflare: website, sign-in by email code, connecting the app | Built and tested. Not open |
+| Filling in application forms in your own browser, with you pressing Submit | Next |
+| Voice, looking at the screen when asked, reading replies, sending email you approved | Later |
+| Signed installers people can download | Needs an Apple Developer ID and a Windows certificate |
+
+## The engine and the earlier plan
+
 Status of the build order from the Propelo blueprint.
 
 | Phase | Scope | Status |

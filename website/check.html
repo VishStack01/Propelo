@@ -9,7 +9,6 @@
 <meta property="og:description" content="Paste any job post or message. See the warning signs in seconds. Free, no sign-up, nothing leaves your browser.">
 <meta property="og:image" content="assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="propelo-app" content="https://app.propelo.org">
 <meta name="theme-color" content="#FAF3E6">
 <link rel="icon" href="assets/favicon.png" type="image/png">
 <script>document.documentElement.className = document.documentElement.className.replace('no-js', 'js');</script>
@@ -17,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/frame.css">
 <style>
 .chk{padding-block:56px 96px}
 .chk h1{font:500 clamp(40px,5.6vw,76px)/1.04 var(--font);letter-spacing:-.045em;color:var(--ink);max-width:14ch}
@@ -61,28 +61,16 @@
 @media (max-width:600px){.chk{padding-block:28px 64px}.chk-box,.tips,.chk-cta,.res{padding:18px}}
 </style>
 </head>
-<body data-page="check">
+<body class="inner" data-page="check">
 <a class="skip" href="#main">Skip to content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></symbol>
 </svg>
-<nav class="top" aria-label="Main">
-  <div class="wrap">
-    <a class="brand" href="./" aria-label="Propelo home">propelo<i></i></a>
-    <div class="links" id="links">
-      <a href="./#product">Product</a>
-      <a href="jobs.html">Job board</a>
-      <a href="./#guarantees">Guarantee</a>
-      <a href="./#pricing">Pricing</a>
-      <a data-app="/business" href="https://app.propelo.org/business">For consultancies</a>
-      <a href="docs.html">Docs</a>
-      <a class="signin" data-app="/login" href="https://app.propelo.org/login">Sign in</a>
-      <a class="btn sm" data-app="/signup" href="https://app.propelo.org/signup">Start free</a>
-    </div>
-    <button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links"><svg><use href="#i-menu"/></svg></button>
-  </div>
-</nav>
+<header class="mast"><div class="mast-in">
+<a class="mast-name" href="./" aria-label="Propelo home"><img src="assets/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a>
+<nav aria-label="Main"><a class="mast-wide" href="./#how">How it works</a><a href="./#pricing">Pricing</a><a href="jobs.html">Jobs</a><a class="mast-wide" href="visa-jobs.html">Visa jobs</a><a class="mast-wide" href="sponsor-check.html">Sponsor check</a><a class="mast-wide" href="docs.html">Docs</a></nav>
+</div></header>
 
 <main id="main" class="chk">
   <div class="wrap">
@@ -120,8 +108,8 @@
         </div>
         <div class="chk-cta">
           <h2>Check every job automatically</h2>
-          <p>Propelo checks every role it finds and every job you add, scores your fit, and writes your resume and cover letter from only what's true.</p>
-          <a class="btn sm" data-app="/signup" href="https://app.propelo.org/signup">Start free<svg><use href="#i-right"/></svg></a>
+          <p>The Propelo app looks for the same signs in every job it finds and shows you the words. It's being tested and isn't out yet.</p>
+          <a class="btn sm" href="./">See the app<svg><use href="#i-right"/></svg></a>
         </div>
       </aside>
     </div>
@@ -129,14 +117,16 @@
 </main>
 
 <footer>
-  <div class="wrap fgrid">
-    <div><a class="brand" href="./">propelo<i></i></a><p>Jobs abroad from company career pages, checked with quotes, and applications built only from your real experience. MIT licensed.</p></div>
-    <div><h4>Product</h4><ul><li><a href="jobs.html">Job board</a></li><li><a href="./#product">Dashboard</a></li><li><a href="./#app">App</a></li><li><a href="./#guarantees">Guarantee</a></li><li><a href="./#pricing">Pricing</a></li></ul></div>
-    <div><h4>Free tools</h4><ul><li><a href="visa-jobs.html">Visa sponsor jobs</a></li><li><a href="sponsor-check.html">Sponsor check</a></li><li><a href="check.html">Scam check</a></li></ul></div>
-    <div><h4>Developers</h4><ul><li><a href="docs.html">Docs</a></li><li><a href="https://github.com/VishStack01/Propelo">GitHub</a></li><li><a href="demo/">Demo</a></li><li><a href="feed.xml">RSS feed</a></li></ul></div>
-    <div><h4>Legal</h4><ul><li><a data-app="/terms" href="https://app.propelo.org/terms">Terms</a></li><li><a data-app="/privacy" href="https://app.propelo.org/privacy">Privacy</a></li><li><a data-app="/refunds" href="https://app.propelo.org/refunds">Refunds</a></li></ul></div>
-  </div>
-  <div class="wrap fbase"><span>© 2026 Propelo · built by <a href="https://github.com/VishStack01">Venkata Vishnu Vardhan Raju Chakravarthula</a></span><span>MIT licence</span></div>
+<div class="ground"><div class="ground-in">
+<div class="ground-top"><div class="ground-say"><a class="ground-name" href="./" aria-label="Propelo home"><img src="assets/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a><p>Your whole job hunt, on your own computer</p></div>
+<nav class="ground-links" aria-label="Footer">
+<div><h2>Propelo</h2><ul><li><a href="./#how">How it works</a></li><li><a href="./#team">The team</a></li><li><a href="./#pricing">Pricing</a></li><li><a href="./#questions">Questions</a></li></ul></div>
+<div><h2>Find work</h2><ul><li><a href="jobs.html">All open jobs</a></li><li><a href="visa-jobs-uk.html">Visa jobs, UK</a></li><li><a href="visa-jobs-usa.html">Visa jobs, US</a></li><li><a href="visa-jobs-ireland.html">Visa jobs, Ireland</a></li><li><a href="visa-jobs-netherlands.html">Visa jobs, Netherlands</a></li></ul></div>
+<div><h2>Free tools</h2><ul><li><a href="sponsor-check.html">Can they sponsor?</a></li><li><a href="check.html">Is this job real?</a></li><li><a href="demo/">Dashboard demo</a></li></ul></div>
+<div><h2>Open source</h2><ul><li><a href="https://github.com/VishStack01/Propelo">Code on GitHub</a></li><li><a href="docs.html">Docs</a></li><li><a href="api/jobs.json">Jobs as JSON</a></li><li><a href="feed.xml">Jobs as RSS</a></li></ul></div>
+</nav></div>
+<div class="ground-end"><span>© 2026 Propelo. MIT licence.</span><a href="privacy.html">Privacy</a><a href="mailto:trypropelo@gmail.com">trypropelo@gmail.com</a><a class="ground-up" href="#">Back to top</a></div>
+</div></div>
 </footer>
 
 <!-- The same rules the app uses, written by scripts/sync_scam_rules.py (a test keeps them identical). -->

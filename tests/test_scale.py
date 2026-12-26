@@ -218,7 +218,7 @@ def test_sponsor_check_data_and_visa_pages(tmp_path):
     assert "Engineer 1" in uk and all(f"Engineer {i}<" not in uk for i in (2, 3, 4, 5))  # says no, senior, old, and from a job board are left out
     us = (out / "lists" / "usa.md").read_text(encoding="utf-8")
     assert "Engineer 6" in us and "Takes OPT / CPT" in us and "Engineer 7" not in us
-    assert "src=visa-uk" in uk and "not that this role is sponsored" in uk
+    assert "app.propelo.org" not in uk and "not that this role is sponsored" in uk
 
 
 def test_visa_pages_say_how_many_matched_when_the_list_is_cut(tmp_path):

@@ -19,6 +19,7 @@ The board holds only public job postings. Nothing about any job seeker is in it.
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import re
 import shutil
@@ -178,7 +179,7 @@ def _rss(jobs: list[dict], base_url: str, now: datetime) -> str:
             f"<lastBuildDate>{format_datetime(now)}</lastBuildDate>" + "".join(items) + "</channel></rss>\n")
 
 
-PAGES = ("index.html", "jobs.html", "docs.html", "check.html", "sponsor-check.html")
+PAGES = ("index.html", "jobs.html", "docs.html", "privacy.html", "check.html", "sponsor-check.html")
 NOT_FOUND = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Page not found · Propelo</title><meta name="robots" content="noindex"><link rel="icon" href="{base}assets/favicon.png" type="image/png">
@@ -262,9 +263,30 @@ def stamp_stats(page: str, vals: dict[str, str]) -> str:
     return _STAT.sub(lambda m: m.group(1) + escape(vals[m.group(3)]) + m.group(4) if vals.get(m.group(3)) else m.group(0), page)
 
 
+def stamp_files(out: Path) -> None:
+    """Give every style and script an address that changes with what is in it (home.css?v=1a2b3c4d5e). Browsers keep these
+    files for hours but ask for the page again, so without this a returning visitor gets a new page with old styles."""
+    marks: dict[str, str] = {}
+
+    def mark(m: re.Match) -> str:
+        name = m.group(3)
+        if name not in marks:
+            f = out / "assets" / name
+            marks[name] = "?v=" + hashlib.sha256(f.read_bytes()).hexdigest()[:10] if f.is_file() else ""
+        return f"{m.group(1)}{m.group(2)}{name}{marks[name]}{m.group(4)}"
+    for page in out.glob("*.html"):
+        t = page.read_text(encoding="utf-8")
+        new = re.sub(r'((?:href|src)=")([^"?]*assets/)([\w./-]+\.(?:css|js))(")', mark, t)
+        if new != t:
+            page.write_text(new, encoding="utf-8")
+
+
 def redirects(app_url: str) -> dict[str, str]:
-    """Old or guessed addresses on the website and where they go now (GitHub Pages serves /x as x.html)."""
+    """Old or guessed addresses on the website and where they go now (GitHub Pages serves /x as x.html).
+    With no hosted app running, the addresses that belonged to it lead home instead of to a dead server."""
     app = app_url.rstrip("/")
+    if not app:
+        return {"scam.html": "check.html", "pricing.html": "./#pricing", **{f"{p}.html": "./" for p in ("terms", "privacy", "refunds", "contact", "business")}}
     return {"scam.html": "check.html", "pricing.html": "./#pricing", "terms.html": f"{app}/terms", "privacy.html": f"{app}/privacy",
             "refunds.html": f"{app}/refunds", "contact.html": f"{app}/contact", "business.html": f"{app}/business"}
 
@@ -371,7 +393,7 @@ def build(feed_dir: str | Path, out_dir: str | Path, demo: str | Path | None = N
             if t1 != t0:
                 f.write_text(t1, encoding="utf-8")
         app = re.search(r'<meta name="propelo-app" content="(https://[^"]+)"', idx.read_text(encoding="utf-8"))
-        for name, to in redirects(app.group(1) if app else "https://app.propelo.org").items():
+        for name, to in redirects(app.group(1) if app else "").items():
             if not (out / name).exists():
                 (out / name).write_text(growth_pages.redirect_page(to), encoding="utf-8")
     else:
@@ -383,5 +405,6 @@ def build(feed_dir: str | Path, out_dir: str | Path, demo: str | Path | None = N
         shutil.copy(demo, out / "demo" / "index.html")
     if base_url:
         seo(out, base_url, tuple(growth))
+    stamp_files(out)
     log(f"Job board: {len(records)} roles, {len(companies)} companies ({len(used)} logos), {pages} API pages -> {out}")
     return meta
