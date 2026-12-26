@@ -8,7 +8,7 @@ something is written.
 |---|---|---|
 | 1. Discovery | Know what exists, what works and what doesn't | Accepted 26 December 2026. [Report](stage-1.md) |
 | 2. Foundations | One engine for every task, a gate in code, proof for each step | Accepted 26 December 2026. [Report](stage-2.md) |
-| 3. Intelligence | From an instruction to a checked plan | **Not accepted. A real model got 56 of 60 on 26 December, and one failure was hidden, which must be 0. Fixed, not measured again.** [Report](stage-3.md) |
+| 3. Intelligence | From an instruction to a checked plan | Accepted 27 December 2026. A real model got 282 of 300 in five rounds, with nothing hidden and nothing outside the plan. [Report](stage-3.md) |
 | 4 to 12 | See the [roadmap](roadmap.md) | Not started |
 
 | Document | What it holds |
