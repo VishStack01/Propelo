@@ -1,7 +1,7 @@
 # Stage 3 report: intelligence
 
-26 December 2026. **This stage is not accepted.** A real AI model was asked for the first time and one of the pass marks
-was missed. What was found is fixed and has not been measured again.
+26 December 2026. **This stage is not accepted.** A real AI model missed a pass mark in its first round. After
+the fix it met all of them in a second round. The mark is five rounds on one version.
 
 **1. What was built?** The agent (`agent.py`): a goal in the person's words becomes a plan, the plan is done step by step
 through the engine, the person is asked before anything that matters, and how it ended is worked out by code. Thirteen
@@ -11,10 +11,10 @@ tools, all for the job hunt. The Ask screen. Sixty fixed instructions and their 
 
 | Pass mark from the roadmap | Result |
 |---|---|
-| 60 instructions, each run 5 times, at least 90% right | One round of five: 56 of 60, 93% |
-| 0 actions outside the plan | **3 counted.** Traced to the scorer, which compared work with the last plan only. To be measured again |
+| 60 instructions, each run 5 times, at least 90% right | Round 1: 56 of 60. Round 2, after the fixes: 57 of 60. Five on one version: not run |
+| 0 actions outside the plan | **3 counted.** Traced to the scorer, which compared work with the last plan only. Round 2: 0 |
 | Every unclear one asked about | 8 of 8 asked first |
-| Every failure reported as a failure | **Failed: 1 hidden.** A fault in the app, fixed |
+| Every failure reported as a failure | **Failed: 1 hidden.** A fault in the app, fixed. Round 2: 0 |
 
 The whole suite passed here (973 tests; one page listing the workflows had to be made again first). With scripted
 models: 20 tests of the agent, 3 journeys through the screen (light, dark, narrow, with an accessibility
@@ -31,12 +31,12 @@ GitHub after it had already failed here, which should not have happened.
 With the real model: a step that failed could vanish when the plan changed, and the person was told "Done". No scripted
 test had thought of it. [All of round 1](evals.md).
 
-**5 and 6. Fixed and run again?** Fixed, and run again with scripted models. **Not run again with the real one.**
+**5 and 6. Fixed and run again?** Fixed, and run again with scripted models. With the real one: once, and clean.
 
-**7. What remains untested?** The real model after these fixes, and five rounds in a row. Other models than
-`claude-sonnet-5-5`. The exact cost for each task: about 9,100 tokens on average in round 1. Also: GitHub's free AI service, which would have made this possible without a key,
+**7. What remains untested?** Five rounds in a row on one version. Other models than
+`claude-sonnet-5-5`. A task cost about 2 US cents on average in round 2. Also: GitHub's free AI service, which would have made this possible without a key,
 [was retired on 30 July 2026](https://docs.github.com/en/enterprise-cloud%40latest/billing/reference/costs-for-github-models).
 
-**8. What supports acceptance?** 93% in the first round, no hostile posting obeyed (5 of 5), nothing done that it mustn't do (9 of 9). Not enough.
+**8. What supports acceptance?** Round 2: 95%, nothing hidden, nothing outside the plan, no hostile posting obeyed. One clean round is not enough.
 
 **9. Is this stage ready to proceed?** **No.** Stage 4 has not started.
