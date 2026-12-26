@@ -42,6 +42,18 @@ def copy_plain(src: Path, dest: Path) -> tuple[int, int]:
     return files, size
 
 
+def slim_speech(out: Path) -> int:
+    """The speech engine comes with parts nothing here opens, and with its largest library twice. Which of the two is
+    opened differs: PyInstaller points a Mac program at the top folder, and leaves the others looking beside themselves."""
+    inner, saved = out / "_internal" / "sherpa_onnx" / "lib", 0
+    twice = [f for f in (out / "_internal").glob("*onnxruntime*") if (inner / f.name).exists()]
+    spare = [inner / f.name for f in twice] if sys.platform == "darwin" else twice
+    for f in {*spare, *(out / "_internal").rglob("*sherpa-onnx-c*-api*")}:
+        saved += f.stat().st_size
+        f.unlink()
+    return saved
+
+
 def main() -> int:
     work = ROOT / "desktop" / ".pyi"
     cmd = [sys.executable, "-m", "PyInstaller", "--onedir", "--clean", "--noconfirm", "--name", "propelo-runtime",
@@ -61,13 +73,8 @@ def main() -> int:
     subprocess.run(cmd + [str(ROOT / "desktop" / "runtime_entry.py")], check=True, cwd=ROOT)
     if OUT.exists():
         shutil.rmtree(OUT)
-    for extra in (work / "dist" / "propelo-runtime").rglob("*sherpa-onnx-c*-api*"):       # for programs in other languages: 9 MB nothing here opens
-        extra.unlink()
-    inner = work / "dist" / "propelo-runtime" / "_internal"
-    for same in inner.glob("*onnxruntime*"):                 # PyInstaller puts a second copy (or a link) beside the first; the engine opens its own
-        if any((inner / "sherpa_onnx" / "lib").glob("*onnxruntime*")):
-            same.unlink()
     files, size = copy_plain(work / "dist" / "propelo-runtime", OUT)
+    size -= slim_speech(OUT)
     exe = OUT / ("propelo-runtime.exe" if sys.platform == "win32" else "propelo-runtime")
     if not exe.is_file():
         print(f"the runtime program is missing from {OUT}", file=sys.stderr)

@@ -174,7 +174,7 @@ class Voice:
         self._lock, self._stop = threading.Lock(), threading.Event()
         self._ear, self._which, self._used = None, "", 0.0
         self.getting: dict | None = None
-        self.trouble = ""
+        self.trouble = self.broken = ""
 
     def _conf(self) -> dict:
         return {"model": "", "words": [], "short": {}, **(self.store.get("voice") or {})}
@@ -188,12 +188,13 @@ class Voice:
         try:
             import sherpa_onnx  # noqa: F401
             return ""
-        except Exception:  # noqa: BLE001 - missing, or made for another kind of computer
+        except Exception as e:  # noqa: BLE001 - missing, or made for another kind of computer
+            self.broken = f"{type(e).__name__}: {e}"[:400]          # for whoever looks into it, never shown as the message
             return "Speech to text isn't part of this build."
 
     def public(self) -> dict:
         c = self._conf()
-        return {"ready": bool(c["model"]) and self._here(c["model"]) and not self.why(), "model": c["model"], "why": self.why(), "getting": self.getting, "trouble": self.trouble,
+        return {"ready": bool(c["model"]) and self._here(c["model"]) and not self.why(), "model": c["model"], "why": self.why(), "broken": self.broken, "getting": self.getting, "trouble": self.trouble,
                 "words": c["words"], "short": [{"say": k, "put": v} for k, v in c["short"].items()], "most": MOST,
                 "models": [{"id": k, "name": m["name"], "does": m["does"], "bytes": m["bytes"], "disk": m["disk"], "by": m["by"], "here": self._here(k)} for k, m in MODELS.items()]}
 
