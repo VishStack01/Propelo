@@ -8,7 +8,7 @@
   if (window.__propeloFill) return;
 
   var BLOCKED = /(^|\.)(linkedin\.com|naukri\.com|indeed\.[a-z.]+|wellfound\.com|angel\.co)$/i;
-  var SENSITIVE = /pass(word|code)|one[- ]?time|\botp\b|verification code|aadhaa?r|\bpan\b|pan (card|number)|permanent account|bank|ifsc|account (number|no)|routing|passport|date of birth|\bdob\b|birth ?date|\bssn\b|social security|national id|credit card|card number|\bcvv\b|security question|mother'?s maiden/i;
+  var SENSITIVE = /aadha?a?r|\bpan\b|permanent account|passport|social security|\bssn\b|national insurance|\bni (number|no)\b|\bpps(n| number)?\b|\bbsn\b|national id|tax id|bank|account (number|no)\b|\biban\b|ifsc|sort code|routing|credit card|debit card|card number|\bcvv\b|date of birth|\bdob\b|birth ?da(y|te)|pass(word|code|phrase)|one[- ]?time (pass|code|pin)|\botp\b|(verification|security|authentication|access) (code|question|pin)|mother'?s maiden|driver'?s licen|(visa|permit|brp|sevis|alien|uscis) (registration )?(number|no)\b|share code/i;
 
   // [key, label pattern]. First match wins, so specific labels come before general ones.
   var RULES = [

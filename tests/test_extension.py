@@ -233,3 +233,22 @@ def test_shadow_dom_forms_and_slow_pickers(browser):
     assert {f["label"].split(" *")[0] for f in r["filled"]} >= {"First name", "Last name", "Email"}
     assert not page.evaluate("window.submitted")
     page.close()
+
+
+def test_the_extension_and_the_app_agree_on_what_is_private():
+    """The app and the extension each hold a list. This keeps one from falling behind the other, as it had by 26 December."""
+    import json
+    import re
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    from propelo.apply.answers import _NEVER_AUTOFILL
+    asks = ["One-time code", "Verification code", "Birthday", "Date of birth", "Mother's maiden name", "Security question", "Visa number", "National Insurance number", "IBAN", "Sort code", "Passport number",
+            "Social Security Number", "Aadhaar", "PAN card number", "Credit card number", "Share code", "Driver's license number", "BSN", "Password"]
+    fine = ["Do you need visa sponsorship?", "Phone number", "Are you available for one-time travel?", "Account management experience"]
+    src = (Path(__file__).resolve().parent.parent / "extension" / "fill.js").read_text(encoding="utf-8")
+    rx = re.search(r"var SENSITIVE = (/.+/i);", src).group(1)
+    out = json.loads(subprocess.run([shutil.which("node"), "-e", f"const r={rx};console.log(JSON.stringify({json.dumps(asks + fine)}.map(x=>r.test(x))))"], capture_output=True, text=True, check=True).stdout)
+    assert out == [True] * len(asks) + [False] * len(fine)
+    assert [bool(_NEVER_AUTOFILL.search(x)) for x in asks + fine] == out

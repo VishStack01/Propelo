@@ -57,7 +57,7 @@ READ = "async () => {" + LIB + r"""
     if (done.has(e) || e.disabled || e.readOnly && e.getAttribute('role') !== 'combobox') continue;
     let type = e.tagName === 'SELECT' ? 'select' : e.tagName === 'TEXTAREA' ? 'textarea' : e.tagName === 'INPUT' ? (e.type || 'text').toLowerCase() : 'combobox';
     if (e.getAttribute('role') === 'combobox' || e.getAttribute('aria-autocomplete') === 'list') type = 'combobox';
-    if (/^(hidden|submit|button|image|reset|password|search|range|color)$/.test(type)) continue;
+    if (/^(hidden|submit|button|image|reset|search|range|color)$/.test(type)) continue;
     const near = e.closest('label') || (e.id && e.getRootNode().querySelector('label[for="' + CSS.escape(e.id) + '"]')) || e.parentElement;
     // A file box is nearly always hidden behind a button of the form's own.
     const about = type === 'file' && near && (seen(near) ? near : near.parentElement);
@@ -74,9 +74,9 @@ READ = "async () => {" + LIB + r"""
       }
     }
     done.add(e); e.setAttribute('data-propelo-k', k);
-    let label = labelOf(e).slice(0, 400);
+    let label = labelOf(e).slice(0, 400) || (type === 'password' ? 'Password' : '');
     let title = titled(e);
-    if (about && !/resume|\bcv\b|curriculum|cover|transcript|portfolio/i.test(label)) { const [t, l] = over(e, /^(attach|upload|choose|browse|enter manually|drop|or )/i); label = t.slice(0, 200); title = l; }
+    if (about && !/resume|\bcv\b|curriculum|cover|transcript|portfolio/i.test(label)) { const [t, l] = over(e, /^(attach|upload|choose|browse|enter manually|drop|or )/i); if (t) { label = t.slice(0, 200); title = l; } }
     const f = {k, label, type, required: e.required || e.getAttribute('aria-required') === 'true' || star.test(label) || starred(title), options: [], accept: e.accept || '', max: e.maxLength > 0 ? e.maxLength : 0};
     if (type === 'select') f.options = [...e.options].filter(o => !o.disabled && o.value !== '').map(o => T(o) || o.text.trim());
     if (type === 'combobox') { const had = scrollY; f.options = (await openList(e)).map(T).filter(Boolean); if (f.options.length > 400) f.options = []; await shut(e); scrollTo(0, had); }
@@ -84,6 +84,8 @@ READ = "async () => {" + LIB + r"""
   }
   const words = document.body ? document.body.innerText : '';
   const vis = s => deep(s).some(seen);
+  // A required box nobody can name is still shown, so it isn't a surprise when the form refuses to send.
+  out.forEach(f => { if (!f.label && f.required) f.label = 'A required question without a title'; });
   return {fields: out.filter(f => f.label), text: words.slice(0, 200000), url: location.href, title: document.title,
     captcha: vis('.g-recaptcha:not([data-size=invisible]), .h-captcha, .cf-turnstile, iframe[src*="hcaptcha"], iframe[src*="recaptcha/api2/anchor"], iframe[src*="challenges.cloudflare"]') || /verify (that )?you are human|checking your browser/i.test(words.slice(0, 3000)),
     password: vis('input[type=password]')};
@@ -106,6 +108,7 @@ FILE = "(k) => {" + LIB + " return at(k)[0]; }"
 LOOK = "(rows) => {" + LIB + r"""
   const now = {}; let here = 0; const bad = [];
   for (const {k, type} of rows) {
+    if (type === 'secret') { const e = at(k)[0] || at(k + '-0')[0]; if (e) { here++; if (e.getAttribute('aria-invalid') === 'true') bad.push(k); } continue; }
     if (type === 'radio' || type === 'many') { const all = deep('[data-propelo-k^="' + k + '-"]'); if (!all.length) continue; here++; now[k] = all.map((x, i) => x.checked ? i : -1).filter(i => i >= 0); if (all.some(x => x.getAttribute('aria-invalid') === 'true')) bad.push(k); continue; }
     if (type === 'buttons') { const all = deep('[data-propelo-k^="' + k + '-"]'); if (!all.length) continue; here++; now[k] = all.map((b, i) => isOn(b) ? i : -1).filter(i => i >= 0); continue; }
     const e = at(k)[0]; if (!e) continue; here++;

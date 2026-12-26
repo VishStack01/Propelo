@@ -260,7 +260,12 @@ class Apply:
         if self._stop.is_set():
             return
         place, got = best or (None, {"fields": [], "text": "", "captcha": False, "password": False, "url": ""})
-        if len(got["fields"]) < 3:
+        where = host_of(got["url"]) or self.run["host"]              # where the form really is, which the job's link doesn't always say
+        if any(where == h or where.endswith("." + h) for h in BY_HAND):
+            return self._say("stuck", f"This led to {where}, which doesn't allow software to fill in its forms. Apply there yourself.", why="refused")
+        self.run = {**self.run, "host": where}
+        signup = got["password"] and not any(f["type"] in ("file", "textarea") for f in got["fields"])      # name, email and password: an account, not an application
+        if len(got["fields"]) < 3 or signup:
             if got["password"] or re.search(r"/(login|signin|sign-in|register)", got["url"], re.I):
                 return self._say("stuck", f"{j['company']} wants an account before it shows the form. Sign in or make one yourself in the Chrome window. When you can see the form, press Look again.", why="account")
             if CLOSED.search(got["text"][:4000]):
@@ -281,11 +286,13 @@ class Apply:
             r = {**r, "value": None, "state": "blank", "source": "", "topic": "", "country": ""}
             kind = "select" if r["type"] == "combobox" and r["options"] else "radio" if r["type"] == "buttons" else r["type"]
             f = A.Field(r["k"], r["raw"], "text" if kind == "date" else kind, r["required"], r["options"])
-            if r["hand"] or r["type"] in ("many", "checkbox") or kind == "combobox" or (r["type"] == "file" and not re.search(r"resume|\bcv\b|curriculum", r["raw"], re.I)):
+            if r["type"] == "password" or PRIVATE.search(r["raw"]):      # first of all, whatever kind of box it is
+                r["state"], r["topic"] = "hand", "private"
+            elif r["hand"] or r["type"] in ("many", "checkbox") or kind == "combobox" or (r["type"] == "file" and not re.search(r"resume|\bcv\b|curriculum", r["raw"], re.I)):
                 r["state"] = "hand" if r["required"] or r["hand"] else "blank"
                 r["topic"] = "consent" if r["type"] == "checkbox" else ""
-            elif PRIVATE.search(r["raw"]):
-                r["state"], r["topic"] = "hand", "private"
+            elif A._SIGN.search(r["raw"]):
+                r["state"], r["topic"] = "hand", "consent"
             elif norm(r["raw"]) in mine:              # said a moment ago, for this very form
                 r["value"], r["state"], r["source"] = mine[norm(r["raw"])], "ok", "you"
             else:
@@ -378,6 +385,8 @@ class Apply:
             if self._stop.is_set():
                 return
             if r["state"] == "ok":
+                if host_of(c.run(place, "() => location.href")) != self.run["host"]:
+                    return self._say("stuck", "The page moved to another address after I read it, so I stopped typing. Press Look again and check the answers once more.", why="moved")
                 if r["type"] == "file":
                     c.attach_file(place, FILE, r["k"], str(r["value"]))
                     fine = True
@@ -405,7 +414,7 @@ class Apply:
     def _watch(self) -> None:
         from .browser import BrowserGone
         c, place = self.chrome(), self.run["place"]
-        rows = [{"k": r["k"], "type": r["type"]} for r in self.run["rows"]]
+        rows = [{"k": r["k"], "type": "secret" if r["topic"] == "private" else r["type"]} for r in self.run["rows"]]      # what is in a private box is never even read
         known = {x.strip() for x in self.run["before"].splitlines()}
         kept, since = None, None
         while not self._stop.wait(.6):
@@ -445,7 +454,7 @@ class Apply:
                 v = "Ticked" if v else "Not ticked"
             if r["type"] == "file" and not v:
                 v = r.get("file", "")
-            private = PRIVATE.search(r["raw"])
+            private = r["topic"] == "private"
             out.append({"label": r["label"], "value": "Not kept" if private else str(v or "")[:4000], "by": "you" if r["state"] == "hand" or not r["value"] else r["source"]})
         return out
 

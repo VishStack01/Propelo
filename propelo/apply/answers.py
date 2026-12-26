@@ -34,10 +34,15 @@ _DECLINE = re.compile(r"decline|prefer not|don.?t wish|do not wish|not to (say|d
 _YES = re.compile(r"^(yes|y|true|i do|i am|i will|i have|i can|agree|i agree)\b", re.I)
 _NO = re.compile(r"^(no|n|false|i don.?t|i do not|i am not|i will not|i won.?t|i cannot|i can.?t)\b", re.I)
 _NEVER_AUTOFILL = re.compile(
-    r"aadha?a?r|\bpan\b|passport|social security|\bssn\b|bank account|ifsc|date of birth|\bdob\b|"
-    r"password|credit card|national id|tax id|driver.?s licen",
+    r"aadha?a?r|\bpan\b|passport|social security|\bssn\b|national insurance|\bnin\b|\bni (number|no)\b|\bpps(n| number)?\b|\bbsn\b|national id|tax id|tax(payer)? (identification|file) number|"
+    r"bank (account|details)|account (number|no)\b|\biban\b|\bifsc\b|sort code|routing number|credit card|debit card|card number|\bcvv\b|"
+    r"date of birth|\bdob\b|birth ?da(y|te)|place of birth|when were you born|"
+    r"pass(word|code|phrase)|\botp\b|one[- ]?time (pass|code|pin)|(verification|security|authentication|access|confirmation) (code|question|pin)|code (we|you were) (just )?sent|mother.?s maiden|"
+    r"driv(er|ing).{0,3} licen[cs]e (number|no)|driver.?s licen|(visa|permit|brp|sevis|alien|uscis|receipt) (registration )?(number|no)\b|share code|\ba-number\b",
     re.I,
 )
+# Typing a name can be a signature. Like a tick box, that is the person's to give.
+_SIGN = re.compile(r"\b(by|when) (typing|entering|providing|signing)\b.{0,80}\b(agree|certify|acknowledge|consent|confirm|bound|accept)|e-?signature|electronic(ally)? sign|\bsignature\b|arbitration", re.I)
 # Questions only the person can answer about themselves. Never matched by similar wording.
 _RIGHTS = re.compile(r"sponsor|\bvisas?\b|immigration|work(ing)? (permit|authori[sz]ation|eligibility)|citizen|permanent residen|green card|\bh-?1b\b|\bopt\b(?![- ]?(in|out))|"
                      r"(authori[sz]ed|eligible|entitled|permitted|allowed|right|legally).{0,40}\bwork\b", re.I)
@@ -217,6 +222,8 @@ def _rule_based(f: Field, ctx: Context):
 
     if _NEVER_AUTOFILL.search(L):
         return (None, ESCALATE, "sensitive: you enter this yourself")
+    if _SIGN.search(f.label):
+        return (None, ESCALATE, "a signature or an agreement: yours to give")
 
     if _RIGHTS.search(f.label):
         return _rights(f, ctx)
@@ -352,7 +359,7 @@ def _package_answer(f: Field, ctx: Context):
 
 
 def resolve(f: Field, ctx: Context) -> Resolution:
-    sensitive = bool(_NEVER_AUTOFILL.search(f.label))
+    sensitive = bool(_NEVER_AUTOFILL.search(f.label) or _SIGN.search(f.label))
     hit = (None if sensitive else _checked(f, ctx)) or _rule_based(f, ctx) or _package_answer(f, ctx)
     if hit is None:
         if f.required:

@@ -175,3 +175,14 @@ def test_an_uncertain_answer_stops_automatic_sending():
         assert got.confidence == MEDIUM and not ok and "RAG" in reasons[0]
     seen = ctx(package={"checked": [{"question": rag, "answer": 1, "checked_on": "2026-12-26"}]})
     assert ready_to_submit([resolve(Field("a", rag, "number", True), seen)]) == (True, [])
+
+
+def test_private_things_are_recognised_and_ordinary_questions_are_not_mistaken_for_them():
+    from propelo.apply.answers import _NEVER_AUTOFILL, _SIGN
+    for q in ("National Insurance Number", "PPS number", "BSN", "Tax File Number", "Sort code", "IBAN", "One-time passcode", "Verification code", "Security question", "Mother's maiden name", "Birthday", "Birth date",
+              "Visa number", "BRP number", "Right to work share code", "Driving licence number", "Alien registration number"):
+        assert _NEVER_AUTOFILL.search(q), q
+    for q in ("Are you available for one-time travel?", "Do you need visa sponsorship?", "Security clearance level", "Experience with authentication systems", "Phone number", "How many people have you managed?",
+              "Do you have a driving licence?", "What does your birthplace mean to you?", "Which codebases have you worked on?", "Account management experience", "Describe your access control work"):
+        assert not _NEVER_AUTOFILL.search(q), q
+    assert _SIGN.search("By typing your name you agree to be bound by the terms") and _SIGN.search("Electronic signature") and not _SIGN.search("By when can you start?")

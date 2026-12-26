@@ -12,6 +12,7 @@ to send a real application, and nobody has filled in a form with the installed a
 | Document | What it answers |
 |---|---|
 | [job-hunt-plan.md](job-hunt-plan.md) | What the app is for now, the ten bots, all 56 requested features and the steps |
+| [../agent/README.md](../agent/README.md) | The twelve-stage plan for the agent, and where it stands |
 | [pilot.md](pilot.md) | How form filling will be tried with ten people first, what is counted and when to stop |
 | [research.md](research.md) | What agentes.chat, heyclicky, Hermes Agent and Wispr Flow do, and what their users complain about |
 | [adr-0001-desktop-framework.md](adr-0001-desktop-framework.md) | Why Tauri and a Python runtime, and what was measured |

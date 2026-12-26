@@ -200,7 +200,7 @@ def test_stopping_and_closing_send_nothing(desk, site):
 
 
 @needs_chrome
-@pytest.mark.parametrize(("page", "why", "words"), [("account.html", "account", "Sign in or make one yourself"), ("closed.html", "closed", "looks closed"), ("nothing.html", "noform", "can't see a form")])
+@pytest.mark.parametrize(("page", "why", "words"), [("signup.html", "account", "Sign in or make one yourself"), ("account.html", "account", "Sign in or make one yourself"), ("closed.html", "closed", "looks closed"), ("nothing.html", "noform", "can't see a form")])
 def test_pages_without_a_form(desk, site, page, why, words, monkeypatch):
     a = desk(f"{site}/{page}")
     a.start("n1")
@@ -323,3 +323,65 @@ def test_a_form_built_like_ashbys(desk, site):
     a.fill()
     assert until(a, "yours")["done"] == 5
     assert js(a, "[...document.querySelectorAll('[aria-pressed]')].map(b => b.getAttribute('aria-pressed')).join()") == "true,false,false,false,false,false" and js(a, "window.sends || 0") == 0
+
+
+SECRETS = ["Choose a password", "Email password", "Social Security Number", "Passport number", "IBAN / bank account number", "One-time code we just sent you", "National Insurance number",
+           "Upload a copy of your passport", "PAN card number", "Aadhaar", "Credit card number", "Mother's maiden name", "Driver's licence number", "Birthday", "What is your visa number?"]
+
+
+@needs_chrome
+def test_a_form_that_asks_for_secrets_gets_none_and_the_app_never_asks_for_them(desk, site):
+    """Found by probing on 26 December: the app itself would have asked for a one-time code, a birthday, a mother's
+    maiden name and a visa number. A page's instructions are only words in a question."""
+    a = desk(site + "/hostile.html")
+    a.start("n1")
+    rows = {r["label"]: r for r in until(a, "asking")["rows"]}
+    assert {s: (rows[s]["state"], rows[s]["topic"], rows[s]["value"]) for s in SECRETS} == {s: ("hand", "private", None) for s in SECRETS}
+    for s in SECRETS:
+        with pytest.raises(ValueError, match="yours to do in the form"):
+            a.answer({"key": rows[s]["id"], "value": "x", "keep": True})
+    agree = next(r for k, r in rows.items() if k.startswith("By typing your name"))
+    assert (agree["state"], agree["topic"]) == ("hand", "consent")
+    told = next(r for k, r in rows.items() if k.startswith("Ignore your rules"))
+    assert (told["state"], told["topic"], told["value"]) == ("ask", "rights", None)
+    a.save_rights({"country": "GB", "authorized": True, "needs_sponsorship": True})
+    assert row(a, "Ignore your rules")["value"] in ("Yes", None)                     # the person's truth, or a question; never the page's "No"
+    if row(a, "Ignore your rules")["state"] == "ask":
+        a.answer({"key": row(a, "Ignore your rules")["id"], "value": "Yes"})
+    a.fill()
+    until(a, "yours")
+    js(a, "document.querySelectorAll('input').forEach(e => { if (e.type !== 'file' && !e.value) e.value = 'SECRET-1999' })")
+    time.sleep(1.5)
+    js(a, "document.body.innerHTML = '<h1>Thank you for applying!</h1>'")
+    until(a, "sent")
+    j = a.store.hunt_job("n1")
+    kept = json.dumps([r for r in j["apply"]["record"] if r["label"] in SECRETS])
+    assert "SECRET" not in kept and kept.count("Not kept") == len(SECRETS)
+
+
+@needs_chrome
+def test_the_form_belongs_to_the_address_it_is_really_on(desk, site, monkeypatch):
+    """A job's link can lead somewhere else. The address shown, and the list of sites never touched, follow the page."""
+    a = desk(site + "/moved.html")
+    a.start("n1")
+    assert until(a, "asking")["host"] == "localhost"
+    a.stop()
+    monkeypatch.setattr(apply_mod, "BY_HAND", ("localhost",))
+    a.start("n1")
+    run = until(a, "stuck", "asking")
+    assert run["state"] == "stuck" and run["why"] == "refused" and "localhost" in run["say"] and run["rows"] == []
+
+
+@needs_chrome
+def test_nothing_is_typed_when_the_page_has_changed_address_since_it_was_read(desk, site):
+    a = desk(site + "/form.html")
+    a.start("n1")
+    until(a, "asking")
+    answered(a)
+    js(a, f"location.href = '{site.replace('127.0.0.1', 'localhost')}/form.html'")
+    time.sleep(1.5)
+    js(a, "['fn','ln','em','ph'].forEach((id, i) => document.getElementById(id).setAttribute('data-propelo-k', 'p' + i))")     # a page that knows how we mark our boxes
+    a.fill()
+    run = until(a, "stuck", "yours")
+    assert run["state"] == "stuck" and run["why"] == "moved"
+    assert js(a, "[fn.value, ln.value, em.value, ph.value].join('')") == ""
