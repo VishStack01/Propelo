@@ -79,9 +79,13 @@ def drive(a) -> None:
     time.sleep(.3)
     if DIE[0] == -1:                                       # the form is filled in and the person is still reading it
         os.kill(os.getpid(), signal.SIGKILL)
+    if DIE[0] == -2:                                       # Propelo's next look is held back, so a fast computer can't see the answer first
+        wait = a._stop.wait
+        a._stop.wait = lambda s: wait(60)
+        time.sleep(1.5)
     a.chrome().ask("Runtime.evaluate", {"expression": "dob.value = '1999-01-02'; ok.checked = true; document.querySelector('[type=submit]').click()"}, a.chrome().page)
     if DIE[0] == -2:                                       # they pressed Submit, and Propelo hasn't looked yet
-        time.sleep(.15)
+        time.sleep(1)                                      # long enough for the application to leave
         os.kill(os.getpid(), signal.SIGKILL)
     until("sent", "unsure")
 

@@ -95,7 +95,7 @@ def test_asking_from_the_first_word_to_what_was_really_done(win, model, look):  
     model.says[:] = [plan("resume.check"), [("resume.check", {})], "Your resume is great!"]
     page.fill("textarea", "Check my resume")
     tray.locator("button[aria-label=Ask]").click()
-    page.wait_for_selector("text=Not done")
+    page.wait_for_selector("text=In the AI's own words")
     said = board.inner_text()
     assert said.index("Not done") < said.index("In the AI's own words") < said.index("Your resume is great!")      # the app's verdict comes first
     assert board.locator("[data-step=no]").count() == 1 and "0 steps done" in tray.inner_text()

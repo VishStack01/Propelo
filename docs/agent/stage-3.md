@@ -23,9 +23,11 @@ app closing in the middle.
 
 **4. What failed on the way?** A finished search was reported as failed, because two parts of the code used different
 words for it; the scripted tests had not covered it. On the screen, a model's "Your resume is great!" stood above the
-app's own "Not done".
+app's own "Not done". And two tests depended on timing: a fast Mac saw the employer's confirmation before the
+planned kill, and one screen test stopped waiting too early. The app was right both times. One of those was pushed to
+GitHub after it had already failed here, which should not have happened.
 
-**5 and 6. Fixed and run again?** Yes, both, each with a test.
+**5 and 6. Fixed and run again?** Yes, all of them.
 
 **7. What remains untested?** Whether a real model understands people, plans well and stays honest: the point of the
 stage. Cost and speed for each task. Also: GitHub's free AI service, which would have made this possible without a key,
