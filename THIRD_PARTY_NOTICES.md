@@ -46,3 +46,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
 FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Speech to text in Propelo Desktop
+
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 2.0.4, Apache License 2.0, and [ONNX Runtime](https://github.com/microsoft/onnxruntime), MIT, are packed into the desktop app.
+- [cpal](https://github.com/RustAudio/cpal), Apache License 2.0, opens the microphone.
+- Downloaded by the person, not packed: Moonshine tiny by Useful Sensors, MIT; [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA, CC BY 4.0, converted for sherpa-onnx; [Silero VAD](https://github.com/snakers4/silero-vad), MIT.

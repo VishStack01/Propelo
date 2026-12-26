@@ -1,6 +1,6 @@
 """Build the runtime into a ready-to-run folder and put it where the desktop shell's bundler looks for it.
 
-    python desktop/build_runtime.py        (needs: pip install pyinstaller keyring pypdf)
+    python desktop/build_runtime.py        (needs: pip install pyinstaller keyring pypdf sherpa-onnx)
 
 Writes desktop/src-tauri/runtime/: the program propelo-runtime[.exe] and, beside it, the folder of files it needs.
 
@@ -46,8 +46,8 @@ def main() -> int:
     work = ROOT / "desktop" / ".pyi"
     cmd = [sys.executable, "-m", "PyInstaller", "--onedir", "--clean", "--noconfirm", "--name", "propelo-runtime",
            "--collect-submodules", "keyring", "--copy-metadata", "keyring",
-           # The runtime is the standard library, keyring, pypdf (to read a resume) and Propelo's own rules with
-           # their data files. Keep the server and everything it needs out of it.
+           # The runtime is the standard library, keyring, pypdf (to read a resume), sherpa-onnx (speech to text on this
+           # computer; its models are downloaded later, when the person asks) and Propelo's own rules with their data files. Keep the server and everything it needs out of it.
            "--add-data", f"{ROOT / 'propelo' / 'data'}{os.pathsep}propelo/data",
            "--exclude-module", "propelo.cloud", "--exclude-module", "fastapi", "--exclude-module", "uvicorn", "--exclude-module", "playwright",
            "--exclude-module", "tkinter", "--exclude-module", "pytest",
@@ -61,6 +61,12 @@ def main() -> int:
     subprocess.run(cmd + [str(ROOT / "desktop" / "runtime_entry.py")], check=True, cwd=ROOT)
     if OUT.exists():
         shutil.rmtree(OUT)
+    for extra in (work / "dist" / "propelo-runtime").rglob("*sherpa-onnx-c*-api*"):       # for programs in other languages: 9 MB nothing here opens
+        extra.unlink()
+    inner = work / "dist" / "propelo-runtime" / "_internal"
+    for same in inner.glob("*onnxruntime*"):                 # PyInstaller puts a second copy (or a link) beside the first; the engine opens its own
+        if any((inner / "sherpa_onnx" / "lib").glob("*onnxruntime*")):
+            same.unlink()
     files, size = copy_plain(work / "dist" / "propelo-runtime", OUT)
     exe = OUT / ("propelo-runtime.exe" if sys.platform == "win32" else "propelo-runtime")
     if not exe.is_file():

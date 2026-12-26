@@ -20,6 +20,8 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, RunEvent, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
+mod mic;
+mod notch;
 mod wake;
 
 const SHORTCUT: &str = "CmdOrCtrl+Shift+Space";
@@ -36,6 +38,9 @@ struct Rt {
     restarts: Mutex<Vec<Instant>>,
     runtime_error: Mutex<Option<String>>,
 }
+
+/// The microphone, while it is open.
+struct Ears(Mutex<Option<mic::Recording>>);
 
 impl Rt {
     fn base(&self) -> Result<String, String> {
@@ -309,6 +314,132 @@ fn set_wake(on: bool) {
     wake::ON.store(on, Ordering::Relaxed);
 }
 
+/// Opens the microphone. How loud it is goes to the windows as it happens, so the person can see that they are heard.
+fn listen(app: &AppHandle) -> Result<(), String> {
+    let ears: State<Ears> = app.state();
+    let mut open = ears.0.lock().unwrap();
+    if open.is_some() {
+        return Err("I'm already listening.".into());
+    }
+    let to = app.clone();
+    *open = Some(mic::Recording::start(move |level, seconds| {
+        let _ = to.emit("mic-level", json!({ "level": level, "seconds": seconds }));
+    })?);
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        // The speech model is loaded while the person talks, so the words come sooner.
+        let state: State<Rt> = app.state();
+        if let Ok(base) = state.base() {
+            let _ = state.client.post(format!("{base}/v1/voice/warm")).bearer_auth(&state.token).json(&json!({})).send().await;
+        }
+    });
+    Ok(())
+}
+
+/// Closes the microphone and asks the local runtime for the words. The recording goes to 127.0.0.1 and nowhere else.
+async fn words(app: AppHandle) -> Result<Value, String> {
+    let taken = app.state::<Ears>().0.lock().unwrap().take();
+    let open = taken.ok_or("I wasn't listening.")?;
+    let sound = match tauri::async_runtime::spawn_blocking(move || open.finish()).await.map_err(|e| e.to_string())? {
+        mic::Heard::Sound(s) => s,
+        mic::Heard::Nothing if cfg!(target_os = "macos") => {
+            return Err("Your Mac isn't letting Propelo hear you. Allow it in System Settings, Privacy & Security, Microphone.".into())
+        }
+        mic::Heard::Nothing => return Err("Your microphone is silent. Check that it isn't muted, and that Windows lets apps use it.".into()),
+    };
+    let state: State<Rt> = app.state();
+    let resp = state.client.post(format!("{}/v1/voice/hear", state.base()?)).bearer_auth(&state.token).header("Content-Type", "audio/wav")
+        .body(sound).send().await.map_err(|e| e.to_string())?;
+    let good = resp.status().is_success();
+    let body: Value = resp.json().await.unwrap_or_else(|_| json!({}));
+    if good { Ok(body) } else { Err(body.get("error").and_then(Value::as_str).unwrap_or("That didn't work.").to_string()) }
+}
+
+#[tauri::command(async)]
+fn mic_start(app: AppHandle) -> Result<(), String> {
+    listen(&app)
+}
+
+#[tauri::command]
+async fn mic_stop(app: AppHandle, keep: bool) -> Result<Value, String> {
+    if keep {
+        return words(app).await;
+    }
+    if let Some(open) = app.state::<Ears>().0.lock().unwrap().take() {
+        open.forget();
+    }
+    Ok(Value::Null)
+}
+
+/// Whether holding the wake key talks to Propelo. The page says so once the speech model is ready.
+#[tauri::command]
+fn set_talk(app: AppHandle, on: bool) {
+    wake::TALK.store(on && wake::supported(), Ordering::Relaxed);
+    if on {
+        let _ = notch::window(&app); // ready before it is needed, so the first words aren't waited for
+    }
+}
+
+/// Whether the notch is there at all. Turned off, its window is gone, unless talking needs it.
+#[tauri::command]
+fn set_notch(app: AppHandle, on: bool) {
+    if on {
+        let _ = notch::window(&app);
+    } else if !wake::TALK.load(Ordering::Relaxed) {
+        notch::close(&app);
+    }
+    let _ = app.emit_to(notch::NAME, "notch-on", on);
+}
+
+#[tauri::command]
+fn notch_shape() -> Value {
+    notch::camera().doc()
+}
+
+#[tauri::command]
+fn fit_notch(app: AppHandle, width: f64, height: f64) {
+    notch::fit(&app, width, height);
+}
+
+/// Holding the key: each press is dealt with in order, on a thread of its own, so a slow microphone never blocks the watch.
+fn talking(app: AppHandle) -> std::sync::mpsc::Sender<wake::Press> {
+    let (send, get) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let tell = |v: Value| {
+            let _ = app.emit_to(notch::NAME, "talk", v);
+        };
+        let mut open = false;
+        for p in get {
+            match p {
+                wake::Press::Hold => {
+                    tell(json!({ "state": "listening" }));
+                    match listen(&app) {
+                        Ok(()) => open = true,
+                        Err(e) => tell(json!({ "state": "sorry", "text": e })),
+                    }
+                }
+                wake::Press::Release if open => {
+                    open = false;
+                    tell(json!({ "state": "writing" }));
+                    match tauri::async_runtime::block_on(words(app.clone())) {
+                        Ok(v) => tell(json!({ "state": "heard", "heard": v })),
+                        Err(e) => tell(json!({ "state": "sorry", "text": e })),
+                    }
+                }
+                wake::Press::Never => {
+                    open = false;
+                    if let Some(r) = app.state::<Ears>().0.lock().unwrap().take() {
+                        r.forget();
+                    }
+                    tell(json!({ "state": "never" }));
+                }
+                _ => {}
+            }
+        }
+    });
+    send
+}
+
 /// Exports go to the Downloads folder, under a name that can't leave it and never overwrites a file.
 #[tauri::command]
 fn save_text(app: AppHandle, name: String, text: String) -> Result<String, String> {
@@ -333,7 +464,13 @@ fn save_text(app: AppHandle, name: String, text: String) -> Result<String, Strin
 /// The page calls this once it has reached the runtime and drawn itself. The build check uses it as proof that
 /// the installed app really starts: it writes a small report when PROPELO_SMOKE_FILE names a file.
 #[tauri::command]
-fn ui_ready(state: State<'_, Rt>, quick: bool, report: Option<Value>, ready_ms: Option<u64>) {
+fn ui_ready(state: State<'_, Rt>, quick: bool, report: Option<Value>, ready_ms: Option<u64>, notch: Option<Value>) {
+    if let Some(shape) = notch {
+        if let Ok(path) = std::env::var("PROPELO_SMOKE_FILE") {
+            let _ = std::fs::write(format!("{path}.notch"), shape.to_string());
+        }
+        return;
+    }
     if quick {
         if let Ok(path) = std::env::var("PROPELO_SMOKE_FILE") {
             let _ = std::fs::write(format!("{path}.helper"), "1");
@@ -452,7 +589,8 @@ pub fn run() {
                 .build(),
         )
         .manage(state)
-        .invoke_handler(tauri::generate_handler![rt, rt_stream, app_info, open_main, hide_quick, fit_quick, set_wake, save_text, ui_ready])
+        .manage(Ears(Mutex::new(None)))
+        .invoke_handler(tauri::generate_handler![rt, rt_stream, app_info, open_main, hide_quick, fit_quick, set_wake, set_talk, set_notch, notch_shape, fit_notch, mic_start, mic_stop, save_text, ui_ready])
         .setup(|app| {
             let handle = app.handle().clone();
             if let Err(e) = start_runtime(&handle) {
@@ -463,7 +601,12 @@ pub fn run() {
             *app.state::<Rt>().shortcut_ok.lock().unwrap() = ok;
 
             let woken = handle.clone();
-            wake::start(move || {
+            let talk = talking(handle.clone());
+            wake::start(move |press| {
+                if press != wake::Press::Tap {
+                    let _ = talk.send(press);
+                    return;
+                }
                 if let Ok(path) = std::env::var("PROPELO_SMOKE_FILE") {
                     let _ = std::fs::write(format!("{path}.woke"), "1"); // the build check tapped the key for real
                 }

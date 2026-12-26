@@ -8,6 +8,8 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Stamp } from "@/components/ui/stamp"
 import { Textarea } from "@/components/ui/textarea"
 import { LinkButton, Said } from "@/app/bits"
+import { Mic } from "@/app/mic"
+import { join } from "@/lib/mic"
 import { Board, Note, Paper, Says, You } from "@/app/talk"
 import { DetailsForm, ResumePicker } from "@/views/me"
 import { applyDo, go, move, openJob, useApp, type ApplyRun, type Job, type Row } from "@/lib/store"
@@ -167,6 +169,7 @@ function Reply({ q, stop }: { q: Row; stop: React.ReactNode }) {
       <div ref={box} className="flex min-w-0 flex-1 basis-[280px] items-end gap-3">
         {q.options.length ? <NativeSelect aria-label={q.label} value={v} onChange={e => setV(e.target.value)} className="w-full"><NativeSelectOption value="">Choose an answer</NativeSelectOption>{q.options.map(o => <NativeSelectOption key={o} value={o}>{o}</NativeSelectOption>)}</NativeSelect>
           : long ? <Textarea aria-label={q.label} value={v} onChange={e => setV(e.target.value)} maxLength={q.max || undefined} rows={3} className="max-h-[220px] w-full" /> : <Input aria-label={q.label} type={q.type === "date" || q.type === "number" ? q.type : "text"} value={v} onChange={e => setV(e.target.value)} maxLength={q.max || undefined} />}
+        {long ? <Mic onText={t => { setV(x => join(x, t).slice(0, q.max || undefined)); box.current?.querySelector("textarea")?.focus() }} /> : null}
         <Button type="submit" disabled={!v.trim()} aria-label="Send this answer" className="gel-round size-11 shrink-0 p-0"><Icon name="arrow-up" size={20} /></Button>
       </div>
       <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2">{long ? <span className="text-[13.5px] text-quiet">In your own words. I don't write these for you.{q.max ? ` ${v.length} of ${q.max} characters.` : ""}</span> : again}<span className="ml-auto flex items-center">{later}{stop}</span></div>

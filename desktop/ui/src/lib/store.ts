@@ -1,5 +1,6 @@
 /* One small store for the whole window: what the local service last said, which screen is open, and the messages at the
    corner. Screens read it with useApp and change it only through the functions below. */
+import type { Voice } from "@/lib/mic"
 import { useSyncExternalStore } from "react"
 import { api, must, shell, sure } from "@/lib/api"
 
@@ -30,9 +31,9 @@ export interface Note { id: number; text: string; bad?: boolean; undo?: () => vo
 
 export interface State {
   view: View; bot: string | null; task: string | null; editing: boolean; hunt: Hunt | null; jobs: Job[]; team: TeamInfo | null; today: Today | null
-  settings: any; providers: any[]; note: Note | null; picked: string | null; command: boolean; run: ApplyRun | null; me: Me | null; app: string | null; asking: Asking | null
+  settings: any; providers: any[]; note: Note | null; picked: string | null; command: boolean; run: ApplyRun | null; me: Me | null; app: string | null; asking: Asking | null; voice: Voice | null
 }
-let state: State = { view: "today", bot: null, task: null, editing: false, hunt: null, jobs: [], team: null, today: null, settings: {}, providers: [], note: null, picked: null, command: false, run: null, me: null, app: null, asking: null }
+let state: State = { view: "today", bot: null, task: null, editing: false, hunt: null, jobs: [], team: null, today: null, settings: {}, providers: [], note: null, picked: null, command: false, run: null, me: null, app: null, asking: null, voice: null }
 const subs = new Set<() => void>()
 export const get = () => state
 export function set(patch: Partial<State>) { state = { ...state, ...patch }; subs.forEach(f => f()) }

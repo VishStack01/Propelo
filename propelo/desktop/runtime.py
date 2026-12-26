@@ -32,6 +32,7 @@ from .agent import Agent
 from .apply import Apply
 from .store import NewerData, Store
 from .team import Team
+from .voice import MAX_SOUND, Voice
 
 MAX_BODY = 2_000_000          # bytes in one request
 MAX_FILE_BODY = 7_200_000     # a 5 MB resume, as text inside a request
@@ -43,17 +44,18 @@ RELEASES = "https://api.github.com/repos/VishStack01/Propelo/releases"
 SYSTEM = ("You are Propelo, an AI assistant running in a desktop app on the user's computer. Today is {today}. "
           "In this version you can only chat: you cannot see the screen, open files, browse or take actions, so never say you did. "
           "Be direct and accurate, and say when you don't know.")
-SETTINGS = {"defaultProvider": "", "theme": "system", "wake": True, "monthlyTokenLimit": 0, "maxOutputTokens": 4096}
+SETTINGS = {"defaultProvider": "", "theme": "system", "wake": True, "talk": True, "notch": True, "monthlyTokenLimit": 0, "maxOutputTokens": 4096}
 
 
 class Runtime:
-    def __init__(self, store: Store, keys, token: str, ui_dir: str | None = None, the_hunt: hunt.Hunt | None = None):
+    def __init__(self, store: Store, keys, token: str, ui_dir: str | None = None, the_hunt: hunt.Hunt | None = None, voice_dir: str | Path | None = None):
         self.store, self.keys, self.token, self.ui_dir, self.hunt = store, keys, token, ui_dir, the_hunt
         self.team = Team(store, the_hunt) if the_hunt else None
         self.apply = Apply(store, the_hunt) if the_hunt else None
         if the_hunt:
             self.team.applying = self.apply.public
         self.agent = Agent(store, self.apply.engine, the_hunt, self.team, self.apply, self.ai) if the_hunt else None
+        self.voice = Voice(store, voice_dir, self.names) if voice_dir else None
         # Development and tests only (--serve-ui): the pages this runtime may hand out, listed once at start.
         # A request picks one of these by name; no path is ever built from what a request says.
         self.ui_files: dict[str, tuple[bytes, str]] = {}
@@ -67,6 +69,46 @@ class Runtime:
         self.lock = threading.Lock()
         self.turns: dict[str, threading.Lock] = {}   # conversation id -> one question and answer at a time
         self.server: ThreadingHTTPServer | None = None
+
+    def now(self) -> dict | None:
+        """The one thing worth showing at the top of the screen: what is being done, or what waits for the person. Work first,
+        then the application, then the search. It names a job and a step, never an answer or anything private."""
+        def card(kind, key, bot, title, text="", **more):
+            return {"kind": kind, "id": key, "bot": bot, "title": title, "text": text, **more}
+        a = self.agent.public()
+        if a and a["state"] in ("thinking", "doing"):
+            plan = [p for p in a["plan"] if p["state"] != "out"]
+            step = next((p for p in plan if p["state"] == "now"), None) or next((p for p in plan if p["state"] == "todo"), None)
+            return card("busy", "ask:" + a["startedAt"], "guide", (step or {}).get("why") or "Thinking it through", a["goal"], done=sum(p["state"] == "done" for p in plan), total=len(plan), stop="ask")
+        if a and a["state"] in ("yes", "question"):
+            return card(a["state"], f"ask:{a['startedAt']}:{a['wants'].get('seal', '')}", "guide", a["wants"]["text"], a["goal"], seal=a["wants"].get("seal", ""), choices=a["wants"].get("choices") or [], place={"view": "ask"})
+        r = self.apply.public()
+        if r:
+            who, key, there = f"{r['title']} at {r['company']}", f"apply:{r['startedAt']}:", {"view": "apps"}
+            if r["state"] in ("opening", "filling") or r.get("sending"):
+                return card("busy", key + "busy", "tailor", {"opening": f"Reading {r['company']}'s form", "filling": f"Filling in {r['company']}'s form"}.get(r["state"], f"Sending it to {r['company']}"), who, done=r["done"], total=r.get("total") or 0, stop="apply")
+            need = {"asking": (f"{r['left']} question{'' if r['left'] == 1 else 's'} for you" if r["left"] else "Check your answers", "Answer" if r["left"] else "Check them"),
+                    "yours": ("Yours to finish" if r["hold"] else "Shall I send it?", "Show me"), "stuck": ("I need a hand", "Have a look"), "unsure": ("Did it go through?", "Tell me")}.get(r["state"])
+            if need:
+                return card("needs", f"{key}{r['state']}:{r['left']}:{bool(r['hold'])}", "tailor", need[0], who, press=need[1], place=there)
+            if r["state"] == "sent":
+                return card("news", key + "sent", "tracker", f"{r['company']} has your application", f"Their page said: {r['say']}", place=there)
+        h = self.hunt._run or {}
+        if h.get("state") == "running":
+            return card("busy", "find:" + h.get("startedAt", ""), "scout", "Looking for jobs", h.get("text", ""), done=0, total=0, stop="hunt")
+        if h.get("state") == "completed" and h.get("added"):
+            return card("news", "found:" + h.get("startedAt", ""), "scout", f"{h['added']} new job{'' if h['added'] == 1 else 's'} fit", h.get("text", ""), place={"view": "jobs"})
+        if a:
+            return card("news", f"ask:{a['startedAt']}:{a['state']}", "guide", {"done": "Done", "answered": "Here's what I found", "stopped": "Stopped"}.get(a["state"], "Not all of it worked"), (a["say"] or a["why"])[:600], place={"view": "ask"})
+        return None
+
+    def names(self) -> list[str]:
+        """Names likely to be said aloud: the person's own, and the employers on their list. They stay on this computer."""
+        if not self.hunt:
+            return []
+        d = self.store.get("hunt:details") or {}
+        jobs = [j for j in self.store.hunt_jobs() if j["stage"] not in ("skipped", "rejected")]
+        return [x for x in dict.fromkeys([d.get("first_name", ""), d.get("last_name", ""), *(j["company"] for j in jobs[:300])]) if x]
 
     # ---- providers and settings
     def ai(self) -> dict:
@@ -279,6 +321,20 @@ def make_handler(rt: Runtime):
                 except ValueError as e:
                     return _json(self, 400, {"error": str(e)})
                 return _json(self, 200, done) if done is not None else _json(self, 404, {"error": "not found"})
+            if (method, path) == ("GET", "/v1/now"):
+                return _json(self, 200, {"card": rt.now() if rt.hunt else None})
+            if rt.voice and path.startswith("/v1/voice"):
+                try:
+                    if (method, path) == ("POST", "/v1/voice/hear"):       # sound, not JSON: it comes from the shell and is never written down
+                        n = self._unread
+                        if n > MAX_SOUND:
+                            raise ValueError("That's longer than 5 minutes. Say it in parts.")
+                        data, self._unread = self.rfile.read(n), 0
+                        return _json(self, 200, rt.voice.hear(data))
+                    done = rt.voice.api(method, path, self._body)
+                except ValueError as e:
+                    return _json(self, 400, {"error": str(e)})
+                return _json(self, 200, done) if done is not None else _json(self, 404, {"error": "not found"})
             if (method, path) == ("GET", "/v1/providers"):
                 return _json(self, 200, {"providers": [rt.provider_public(p) for p in providers.PROVIDERS]})
             m = re.fullmatch(r"/v1/providers/([a-z]+)(/key|/check)?", path)
@@ -328,8 +384,9 @@ def make_handler(rt: Runtime):
                     s.put("defaultProvider", b["defaultProvider"])
                 if b.get("theme") in ("system", "light", "dark"):
                     s.put("theme", b["theme"])
-                if isinstance(b.get("wake"), bool):
-                    s.put("wake", b["wake"])
+                for k in ("wake", "talk", "notch"):
+                    if isinstance(b.get(k), bool):
+                        s.put(k, b[k])
                 for k, top in (("monthlyTokenLimit", 10_000_000_000), ("maxOutputTokens", 64_000)):
                     if k in b:
                         s.put(k, max(0, min(top, int(b[k] or 0))))
@@ -349,6 +406,8 @@ def make_handler(rt: Runtime):
                     rt.agent.stop()
                     rt.apply.delete_everything()
                     rt.hunt.delete_everything()
+                if rt.voice:
+                    rt.voice.delete_everything()
                 s.delete_everything()
                 return _json(self, 200, {"ok": True})
             if (method, path) == ("GET", "/v1/conversations"):
@@ -527,7 +586,7 @@ def check_update(fetch=None) -> dict:
 def serve(data_dir: str, token: str, port: int = 0, ui_dir: str | None = None, keys=None, announce=True, watch_stdin=False,
           feed_base: str = hunt.FEED_BASE, opener=hunt.open_in_browser) -> tuple[ThreadingHTTPServer, Runtime]:
     store = Store(Path(data_dir) / "propelo-desktop.db")
-    rt = Runtime(store, keys if keys is not None else keystore.default_keys(), token, ui_dir, hunt.Hunt(store, data_dir, feed_base, opener))
+    rt = Runtime(store, keys if keys is not None else keystore.default_keys(), token, ui_dir, hunt.Hunt(store, data_dir, feed_base, opener), Path(data_dir) / "voice")
     srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(rt))
     srv.daemon_threads = True
     rt.server = srv

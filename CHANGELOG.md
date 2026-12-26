@@ -4,6 +4,13 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo Desktop: talk to it, and the notch
+- **Talk instead of typing.** A microphone in Chat, Ask, the helper and the long questions of an application. Speech is turned into words on your computer, without the internet, by a model you download once (108 MB, or 488 MB for a more exact one with 25 languages). The sound is never kept or sent.
+- **Hold Command (Ctrl on Windows) and say what you need.** Let go, and Propelo does it. With any other key it is an ordinary shortcut, and what was heard is forgotten.
+- **The notch.** Around the camera on a Mac that has one there, or as a small tab: who is working and how far, what needs you, and what came of it. It never takes the keyboard, and Settings turns it off.
+- **What you say is tidied, by rules that never lose a word they aren't sure of.** "Um" goes, "in London, no wait, in Leeds" becomes "in Leeds", names are spelled your way, and your own shortcuts are filled in.
+- **A yes is pressed, never said**, because speech can be misheard.
+
 ### Propelo Desktop: one yes sends it
 - **Propelo presses Submit after your yes, once.** You see every answer, press *Send it* (or *Fill it in and send*), and it presses the form's own button one time. The form is read again just before; if anything differs from what you agreed to, it stops and says so. This was the owner's decision on 27 December; before it, no code in the app could press Submit.
 - **It doesn't press** when there is a check that you're a person, when the employer asks for applications without AI (their sentence is shown), when a required question turned up that it hasn't read, when the browser would hold the form back, when it can't tell which button sends it, on sites that forbid software, or for a posting the scam check marks high risk.

@@ -15,6 +15,7 @@ folder. "Size" includes everything it pulls in. No code from any of these is in 
 | Playwright | 1.66.1 | Apache 2.0 | 2, 167 MB | Reliable | Size; we already speak to Chrome directly | Tests only, as now |
 | [Cua Driver](https://github.com/trycua/cua) | not installed | MIT | not measured | Works in Mac and Windows apps in the background | Young; its maker tells people to uninstall a sister package over security problems | Look again in Stage 6 |
 | [Agent Skills format](https://agentskills.io/specification.md) | open format | | | The same SKILL.md our repository already uses | `allowed-tools` is marked experimental, and [OWASP lists](https://owasp.org/www-project-agentic-skills-top-10/) attacks through skills | **Use the format in Stage 4**; never trust a skill's own list of permissions |
+| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | 2.0.4 | Apache 2.0 | 2, 13 to 21 MB to download | Speech to text without the internet, on both systems, without numpy | One more native library to sign | **Chosen, 27 December**: [voice-and-notch.md](../desktop/voice-and-notch.md) |
 | Hermes Agent | not installed | MIT | not measured | Skills and memory to learn from | A whole product, not a library | Ideas only |
 | agentes.chat, Skyvern | not installed | AGPL 3.0 (recorded 24 December) | | | Copying code would put Propelo under the same licence | Ideas only |
 

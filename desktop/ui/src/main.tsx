@@ -3,10 +3,12 @@ import { createRoot } from "react-dom/client"
 import "@/styles/app.css"
 import { AskHost } from "@/app/ask"
 import { CommandMenu } from "@/app/command"
+import { Notch } from "@/app/notch"
 import { Quick } from "@/app/quick"
 import { Note, Shell } from "@/app/shell"
 import { InkProvider } from "@/lib/ink/react"
-import { api, quick, shell, stream } from "@/lib/api"
+import { api, notch, quick, shell, stream } from "@/lib/api"
+import { loadVoice } from "@/lib/mic"
 import { chat, loadChats, newChat, openChat, stop } from "@/lib/chat"
 import { get, go, load, loadCore, resumeWatch, running, say, set, stopFind, useApp } from "@/lib/store"
 import { ActivityView } from "@/views/activity"
@@ -63,8 +65,9 @@ async function boot() {
   // Reading the saved keys can make the computer ask for its password. Until that is answered nothing can load, so say so.
   const locked = setTimeout(() => show(<Starting text="Waiting for this computer's password store, where your API keys are kept. If it is asking for your password, enter it to continue." />), 2500)
   await loadCore()
-  await Promise.all(quick ? [load()] : [load(), loadChats()])
+  await Promise.all([load(), ...(quick || notch ? [] : [loadChats()]), loadVoice().catch(() => {})])
   clearTimeout(locked)
+  if (notch) { document.documentElement.classList.add("quick"); return show(<Notch />) }
   if (quick) { document.documentElement.classList.add("quick"); show(<Quick />) }
   else {
     if (!get().hunt?.profile) set({ view: "jobs" })                                 // the first thing Propelo asks

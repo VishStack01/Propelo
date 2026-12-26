@@ -19,6 +19,7 @@ to send a real application, and nobody has filled in a form with the installed a
 | [requirements.md](requirements.md) | Every requirement with a stable id, where it lives, how it is tested, and whether it is done |
 | [compatibility.md](compatibility.md) | What has been verified on which system, with the evidence |
 | [install.md](install.md) | Installing and removing the app, for people who don't use a terminal |
+| [voice-and-notch.md](voice-and-notch.md) | Talking to Propelo and the notch: what was taken from HeyClicky and Wispr Flow, what wasn't, and whose code is used |
 | [privacy-security.md](privacy-security.md) | What stays on the computer, what leaves it, and how the parts are kept apart |
 | [troubleshooting.md](troubleshooting.md) | What to do when something goes wrong |
 | [release-checklist.md](release-checklist.md) | What must be true before a version is given to users |
