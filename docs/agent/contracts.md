@@ -26,8 +26,11 @@ Every step passes the gate first, whoever asked for it. Its answers, also the re
 | **Ask** | The scope touches the outside world and there is no unused grant for exactly this |
 | **Allow** | The scope only touches Propelo's own list, or there is a grant |
 
-**Never, whoever asks:** pressing Submit, making accounts, solving captchas, reading secrets, sending as the person on
+**Never, whoever asks:** making accounts, solving captchas, reading secrets, sending as the person on
 LinkedIn, and sites that forbid software. There is no setting for these, and a test tries to grant each one.
+
+**Pressing Submit** was on that list until 27 December 2026. The owner then chose: ask, for one job, once. A yes is sealed
+to every answer in the form. The form is read again just before the press, and anything different voids the yes.
 
 ## After a crash
 
@@ -44,7 +47,8 @@ LinkedIn, and sites that forbid software. There is no setting for these, and a t
 | `page.open` | web:open | Yes: Start the application | Harmless | The page is open |
 | `form.read` | web:read | No | Harmless | The questions read |
 | `form.type` | form:type | Yes: Fill in the form, for exactly the answers on the screen | No | Read back from the form |
-| `application.submitted` | web:read | No. **The person** presses Submit; this only looks | Once ever for each job | The employer's own words |
+| `application.send` | form:submit | Yes: Send it, or Fill it in and send, for exactly what the form holds | Once ever for each job. If the form says no, nothing was sent and a new yes is needed | The form closed after one press; the employer's words settle it |
+| `application.submitted` | web:read | No. It watches the form, whoever presses Submit | Once ever for each job | The employer's own words |
 | `job.record` | jobs:write | No | Harmless | Moved to Applied |
 
 What is typed is not copied into a step, only counted and sealed. The record of what was in the form is kept with

@@ -3,13 +3,18 @@
     opening   Chrome opens the employer's form and Propelo reads its questions. Nothing is typed yet.
     asking    What Propelo knows is listed with where it came from. What it doesn't know, it asks.
     filling   The person said go. Every answer is typed in and read back.
-    yours     The person looks it over in Chrome and presses Submit. Propelo has no way to press it.
+    yours     It is filled in and not sent. The person says "Send it" and Propelo presses Submit once, or they press it.
     sent      The employer's page said so. What was in the form a moment before is kept as the record.
     unsure    The form went away without a clear yes. Propelo asks, and never fills the same one in again by itself.
     stuck     No form, a sign-in page, a closed job, no Chrome. Says which, and what to do.
 
 Answers are resolved by `propelo.apply.answers`, so the rules are the same as everywhere: work and visa questions only
-from what the person checked for that country, consent never, private numbers never, a guess never.
+from what the person checked for that country, private numbers never, a guess never. Agreeing to something is asked in the form's own words, every time, and never kept.
+
+Sending: one yes covers one job and exactly what the form holds. Before pressing, the form is read once more. If anything
+in it differs from what the person agreed to, if there is a check that they are a person, if the employer asks for
+applications without AI, or if it isn't plain which button sends it, Propelo doesn't press and says why. It presses
+once. If the form says no, nothing was sent and a new yes is needed. If nobody can tell, it asks and never tries again.
 """
 
 from __future__ import annotations
@@ -27,7 +32,7 @@ from ..apply import answers as A
 from ..apply.runner import CONFIRM, NEVER_SUBMIT
 from ..textutil import norm
 from .engine import Engine, NotDone, Proof, Tool, seal
-from .form import FILE, LOOK, MARK, READ, TYPE
+from .form import FILE, LOOK, MARK, PRESS, READ, TYPE
 from .store import Store, now
 
 BY_HAND = (*NEVER_SUBMIT, "glassdoor.com", "ziprecruiter.com", "internshala.com", "foundit.in", "shine.com", "instahyre.com", "unstop.com")
@@ -35,6 +40,18 @@ CLOSED = re.compile(r"no longer (accepting|available|open|active)|position (has 
                     r"(job|page|posting) (was )?not found|this job (posting )?(is|has) (expired|closed)", re.I)
 ONCE = re.compile(r"\b(here|us|our|this (company|role|job|position|team)|previously|before|today|currently)\b", re.I)   # true for one employer, or for one day
 PRIVATE = A._NEVER_AUTOFILL
+EMPTY = re.compile(r"^\W*((please )?(select|choose|pick)\b.*|start typing.*|search.*)?\W*$", re.I)       # what a list shows when nothing is chosen
+# An employer who asks for applications without AI. All three have to be in one sentence, and it is shown to the person.
+_AI, _ABOUT = re.compile(r"\b(AI|A\.I\.|artificial intelligence|chat ?gpt|LLMs?|language models?|automated tools?|bots?)\b", re.I), re.compile(r"\b(appl(y|ying|ications?)|answers?|responses?|cover letters?|submissions?|questions?|written|writing)\b", re.I)
+_NOT = re.compile(r"\b(do not|don't|never|avoid|refrain from|without)\b(?=.{0,40}\b(us(e|ing)|rely|relying|help|assistance|generat|AI\b))|\b(not|won't|cannot|can't) (be )?(accept|consider|permit|allow)|\breject|\bdisqualif", re.I)
+_OURS = re.compile(r"\bwe (do not|don't|never|won't|will not) use\b", re.I)
+
+
+def own_words(text: str) -> str:
+    """The employer's sentence that asks for an application without AI, or nothing."""
+    return next((s.strip()[:300] for s in re.split(r"(?<=[.!?])\s+|\n", text) if _AI.search(s) and _NOT.search(s) and _ABOUT.search(s) and not _OURS.search(s)), "")
+
+
 DETAILS = {  # what the person can save, and where the answer rules look for it
     "first_name": "identity.first_name", "last_name": "identity.last_name", "email": "identity.email", "phone": "identity.phone", "city": "identity.city",
     "linkedin": "identity.linkedin", "github": "identity.github", "website": "identity.portfolio", "company": "work.current_company", "job_title": "work.current_title",
@@ -63,6 +80,7 @@ class Apply:
         self._lock, self._thread, self._stop = threading.Lock(), None, threading.Event()
         self.run: dict | None = None
         self.patience = 10.0         # seconds without a confirmation before asking
+        self._yes: dict | None = None       # what the person agreed to send, until it is tried
         self.engine = Engine(store)
         self.engine.add(*self._tools())
         self._recover()
@@ -84,7 +102,10 @@ class Apply:
             Tool("form.read", "Read the questions on the form", "web:read", lambda t, a: self._read(self.hunt._one(t["about"])), {"host": str}, lambda a: a["host"], repeat=True, check=went),
             Tool("form.type", "Type the answers you checked into the form", "form:type", lambda t, a: self._fill(), {"host": str, "answers": int, "seal": str}, lambda a: a["host"], check=went,
                  settle=lambda t, a: Proof(False, "Chrome", "The window closed with the app, so nothing typed was sent.")),
-            Tool("application.submitted", "Wait while you press Submit, and look for the employer's confirmation", "web:read", lambda t, a: self._watch(), {"job": str, "host": str}, lambda a: a["host"],
+            Tool("application.send", "Press the form's own Submit button, once, for exactly the answers you agreed to", "form:submit", self._press, {"job": str, "host": str, "seal": str}, lambda a: a["host"],
+                 check=lambda t, a, r: Proof(True, "the form", "It closed after one press.") if r["left"] else Proof(None, "", r["say"]),
+                 settle=lambda t, a: Proof(None, "", "Propelo closed while it was pressing Submit."), key=lambda a: "send:" + a["job"]),
+            Tool("application.submitted", "Watch the form, and look for the employer's confirmation", "web:read", lambda t, a: self._watch(), {"job": str, "host": str}, lambda a: a["host"],
                  check=lambda t, a, r: Proof(True, "the employer's page", r["line"]) if r.get("line") else Proof(None, "", r.get("say", "")),
                  settle=lambda t, a: Proof(None, "", "Propelo closed while this form was open."), key=lambda a: "apply:" + a["job"]),
             Tool("job.record", "Keep the employer's confirmation and what was in the form", "jobs:write", self._record_sent, {"step": str}, repeat=True, check=lambda t, a, r: Proof(True, "your own list", "Moved to Applied.")),
@@ -218,18 +239,28 @@ class Apply:
             return f"Your answer for {countries.name_of(s[21:-14])}, {day(s)}"
         if s.startswith("you checked this on "):
             return f"Your answer from {day(s)}"
+        if s == "in the form":
+            return "You, in the form"
         return "Your resume" if "resume" in s else "You chose not to say" if "eeo" in s else "Your details"
 
     def public(self) -> dict | None:
         r = self.run
-        return r and {k: v for k, v in r.items() if k not in ("place", "mine", "before", "task")} | {
+        return r and {k: v for k, v in r.items() if k not in ("place", "mine", "before", "task", "base", "keys")} | {
             "seal": self._seal(),
             "rows": [{k: v for k, v in x.items() if k not in ("k", "raw")} | {"id": x["k"], "from": self._from(x) if x.get("value") is not None else "", "once": x["type"] == "textarea" or bool(ONCE.search(x["raw"]))}
-                     for x in r["rows"]], "left": sum(x["state"] in ("ask", "look") for x in r["rows"])}
+                     for x in r["rows"]], "can": self._can(), "left": sum(x["state"] in ("ask", "look") for x in r["rows"])}
 
     def _seal(self) -> str:
         """What the person has in front of them. Fill in the form only counts for exactly this."""
-        return seal([[r["raw"], r["value"], r["state"]] for r in (self.run or {}).get("rows", [])])
+        return seal([[r["raw"], r["value"], r["state"], bool(r.get("filled"))] for r in (self.run or {}).get("rows", [])])
+
+    def _todo(self) -> list[str]:
+        """Required questions with nothing in them yet."""
+        return [r["label"] for r in (self.run or {}).get("rows", []) if r["required"] and r["value"] in (None, "", [], False) and not r.get("filled")]
+
+    def _can(self) -> bool:
+        """Could one yes cover filling it in and sending it? Not while something is left that only the person can put in."""
+        return bool(self.run) and not self.run.get("captcha") and not self.run.get("own") and not any(r["state"] == "hand" and r["required"] for r in self.run["rows"])
 
     def busy(self) -> bool:
         return bool(self.run and self.run["state"] in ("opening", "asking", "filling", "yours"))
@@ -249,7 +280,7 @@ class Apply:
             if before := self.engine.taken("apply:" + jid):
                 if before["proof"].get("by") != "you":
                     raise ValueError(f"{j['company']} already confirmed this application, so Propelo won't send it twice.")
-                self.engine.settle(before["id"], Proof(False, "you", "You moved it back: you haven't applied."))
+                self._settle(jid, Proof(False, "you", "You moved it back: you haven't applied."))
             if j["risk"]["level"] == "high":
                 raise ValueError("This looks like a scam, so Propelo won't fill it in.")
             if not self.store.get("hunt:details"):
@@ -263,8 +294,9 @@ class Apply:
             if why := self.unavailable():
                 raise ValueError(why)
             self._stop.clear()
+            self._yes = None
             self.run = {"id": jid, "title": j["title"], "company": j["company"], "location": j.get("location", ""), "host": host, "url": url, "state": "opening", "say": "",
-                        "rows": [], "done": 0, "place": None, "mine": [], "captcha": False, "startedAt": now(),
+                        "rows": [], "done": 0, "place": None, "mine": [], "captcha": False, "own": "", "hold": "", "button": "", "pressed": "", "base": {}, "startedAt": now(),
                         "task": self.engine.begin("apply", f"Apply to {j['title']} at {j['company']}", jid, {"host": host})["id"]}
             self.engine.grant(self.run["task"], "page.open", {"url": url}, "you, by pressing Start the application")
 
@@ -327,7 +359,9 @@ class Apply:
             return self._say("stuck", "I can't see a form on this page yet. Open it in the Chrome window, then press Look again.", why="noform")
         rows = [{"k": f["k"], "label": re.sub(r"\s*(\*|✱|\(required\))\s*$", "", f["label"], flags=re.I).strip(), "raw": f["label"], "type": f["type"], "required": f["required"],
                  "options": f["options"], "max": f.get("max") or 0, "hand": False} for f in got["fields"]]
-        self.run = {**self.run, "place": place, "rows": rows, "captcha": got["captcha"], "before": got["text"]}
+        self.run = {**self.run, "place": place, "rows": rows, "captcha": got["captcha"], "before": got["text"], "own": own_words(got["text"])}
+        base = self._look()["now"]                   # what the form came with, such as a country already chosen
+        self.run["base"] = {r["k"]: v for r in rows if (v := self._shown(r, base.get(r["k"]))) and not (isinstance(v, str) and EMPTY.match(v))}
         self._resolve(j)
         n = len(rows)
         self._say("asking", f"I've read the form. {n} questions, and nothing is typed yet.")
@@ -340,6 +374,10 @@ class Apply:
             f = A.Field(r["k"], r["raw"], "text" if kind == "date" else kind, r["required"], r["options"])
             if r["type"] == "password" or PRIVATE.search(r["raw"]):      # first of all, whatever kind of box it is
                 r["state"], r["topic"] = "hand", "private"
+            elif r["type"] == "checkbox" and not r["hand"]:         # their words, the person's answer, for this form only
+                r["topic"], r["state"] = "consent", "ask" if r["required"] else "blank"
+                if norm(r["raw"]) in mine:
+                    r["value"], r["state"], r["source"] = mine[norm(r["raw"])], "ok", "you"
             elif r["hand"] or r["type"] in ("many", "checkbox") or kind == "combobox" or (r["type"] == "file" and not re.search(r"resume|\bcv\b|curriculum", r["raw"], re.I)):
                 r["state"] = "hand" if r["required"] or r["hand"] else "blank"
                 r["topic"] = "consent" if r["type"] == "checkbox" else ""
@@ -363,6 +401,8 @@ class Apply:
                 r["file"] = Path(str(r["value"])).name if r["value"] else ""
                 if r["state"] == "ask":
                     r["topic"] = "resume"
+            if r["state"] == "blank" and not r["value"]:
+                r["value"] = self.run["base"].get(r["k"])
             rows.append(r)
         self.run = {**self.run, "rows": rows}
 
@@ -384,8 +424,11 @@ class Apply:
             v = b.get("value")
             if isinstance(v, str):
                 v = v.strip()
-            if r["topic"] in ("private", "consent") or r["type"] in ("file", "many"):
+            tick = r["type"] == "checkbox" and r["topic"] == "consent"
+            if (r["topic"] in ("private", "consent") or r["type"] in ("file", "many")) and not tick:
                 raise ValueError("That one is yours to do in the form.")
+            if tick and (not isinstance(v, bool) or r["required"] and not v):
+                raise ValueError("The form can't be sent without this. Agree to it, or stop here." if v is False else "Say yes or no.")
             if v in (None, ""):
                 raise ValueError("Write or choose an answer first.")
             if r["options"] and v not in r["options"]:
@@ -395,7 +438,7 @@ class Apply:
             c = A._country(r["raw"], self._context(self.hunt._one(self.run["id"])))
             a = {"question": norm(r["raw"]), "label": r["raw"], "answer": v, "country": c if A._RIGHTS.search(r["raw"]) else "", "at": date.today().isoformat(), "for": self.run["company"]}
             self.run["mine"] = [x for x in self.run["mine"] if x["question"] != a["question"]] + [a]
-            if b.get("keep") and not ONCE.search(r["raw"]):
+            if b.get("keep") and not tick and not ONCE.search(r["raw"]):
                 old = [x for x in self.store.get("hunt:answers") or [] if (x["question"], x.get("country", "")) != (a["question"], a["country"])]
                 self.store.put("hunt:answers", (old + [a])[-300:])
         self._again()
@@ -411,13 +454,17 @@ class Apply:
         return self.public()
 
     # ---- typing it in
-    def fill(self) -> dict:
+    def fill(self, send: bool = False) -> dict:
+        """Type it in. With `send`, the same yes also covers pressing Submit, if the form then holds exactly this."""
         from .browser import BrowserGone
         with self._lock:
             if not self.run or self.run["state"] != "asking":
                 raise ValueError("There is no form waiting to be filled in.")
             if left := [r["label"] for r in self.run["rows"] if r["state"] in ("ask", "look")]:
                 raise ValueError(f"{len(left)} question{'' if len(left) == 1 else 's'} still {'needs' if len(left) == 1 else 'need'} you.")
+            if send and not self._can():
+                raise ValueError("Something in this form is yours to do first, so it can't be sent in one go.")
+            self._yes = self._agree("you, by pressing Fill it in and send") if send else None
             args = {"host": self.run["host"], "answers": sum(r["state"] == "ok" for r in self.run["rows"]), "seal": self._seal()}
             self.engine.grant(self.run["task"], "form.type", args, "you, by pressing Fill in the form")
             self._say("filling", "", done=0, total=args["answers"])
@@ -442,6 +489,8 @@ class Apply:
             return
         if step["state"] == "done":
             line = step["result"]["line"]
+            if (p := self.engine.taken("send:" + self.run["id"])) and p["state"] == "unsure":
+                self.engine.settle(p["id"], Proof(True, "the employer's page", line))
             self.engine.do(tid, "job.record", {"step": step["id"]})
             self.engine.mark(tid, "done")
             self.run = {**self.run, "state": "sent", "say": line}
@@ -468,7 +517,7 @@ class Apply:
                 self.run = {**self.run, "done": self.run["done"] + 1}
             rows.append(r)
         self.run = {**self.run, "rows": rows}
-        look = c.run(place, LOOK, [{"k": r["k"], "type": r["type"]} for r in rows])
+        look = self._look()
         # A form can clear a field after it was filled in. Look once more at every plain one.
         gone = {r["k"] for r in rows if r["state"] == "ok" and r["type"] in ("text", "email", "tel", "url", "number", "textarea", "date", "select") and not look["now"].get(r["k"])}
         rows = [{**r, "state": "hand", "topic": "refused"} if r["k"] in gone else r for r in rows]
@@ -477,45 +526,184 @@ class Apply:
         j = self.store.hunt_job(self.run["id"])
         left = sum(r["state"] == "hand" for r in rows)
         self.store.log("fill", "done", f"Filled in {self.run['done']} answers for {j['title']} at {j['company']}. {f'{left} left for you. ' if left else ''}It isn't sent.", j["id"])
-        self._say("yours", "")
+        self._say("yours", "", sending=bool(self._yes))
         return {"typed": self.run["done"], "left": left, "words": f"{self.run['done'] - len(gone)} answers read back from the form."}
 
-    # ---- the person presses Submit; Propelo only looks
+    # ---- what the form holds, and sending it
+    def _look(self) -> dict:
+        """The form as it is now. What is in a private box is never read, only whether something is."""
+        rows = [{"k": r["k"], "type": "secret" if r.get("topic") == "private" or PRIVATE.search(r["raw"]) else r["type"]} for r in self.run["rows"]]
+        return self.chrome().run(self.run["place"], LOOK, rows)
+
+    @staticmethod
+    def _shown(r: dict, v):
+        """What a question holds, in the form's own words."""
+        if r["type"] in ("radio", "many", "buttons"):
+            picked = [r["options"][i] for i in v or [] if i < len(r["options"])]
+            return picked if r["type"] == "many" else picked[0] if picked else ""
+        return bool(v) if r["type"] == "checkbox" else re.sub(r"\s+", " ", str(v or "")).strip()
+
+    def _sync(self, look: dict) -> None:
+        """Keep the answers on the screen the same as the ones in the form, whoever changed them."""
+        rows = []
+        for r in self.run["rows"]:
+            if r["topic"] == "private":
+                rows.append({**r, "filled": r["k"] in look["filled"]})
+                continue
+            now, mine = self._shown(r, look["now"].get(r["k"])), r["value"]
+            if isinstance(now, str) and EMPTY.match(now):
+                now = ""
+            if r["type"] == "file":
+                same = now == (Path(str(mine)).name if mine else "")
+            elif r["type"] == "tel":
+                same = re.sub(r"\D", "", now)[-7:] == re.sub(r"\D", "", str(mine or ""))[-7:]
+            elif r["type"] == "combobox":                       # some show more than was chosen: a flag, a country code
+                same = bool(now) == bool(mine) and str(mine or "") in now
+            else:
+                same = now == (bool(mine) if r["type"] == "checkbox" else mine or [] if r["type"] == "many" else re.sub(r"\s+", " ", str(mine or "")).strip())
+            if not same:
+                r = {**r, "value": now or None, "source": "in the form" if now else "", "state": "ok" if now else "hand" if r["required"] else "blank", "topic": "" if now and r["topic"] == "refused" else r["topic"]}
+                if r["type"] == "file":
+                    r["file"] = now
+            rows.append(r)
+        self.run = {**self.run, "rows": rows}
+
+    def _hold(self, look: dict) -> str:
+        """Why Propelo can't press Submit here, in words for the person. Empty when it can."""
+        if self.run["pressed"]:
+            return self.run["pressed"]
+        if look["robot"]:
+            return "There's a check that you're a person. That one is yours: do it in the Chrome window and press Submit there."
+        if self.run["own"]:
+            return f"{self.run['company']} asks for applications without AI, so pressing Submit is yours. Their words: \"{self.run['own']}\""
+        if look["more"]:
+            return "The form shows a required question I haven't read. Answer it in the Chrome window and press Submit there."
+        if todo := self._todo():
+            return "Still to do in the form: " + ", ".join(todo) + "."
+        if look["bad"]:
+            return "The form marks something as not right yet. Fix it in the Chrome window."
+        if look["stuck"]:
+            names = [r["label"] for r in self.run["rows"] if any(k and k.split("-")[0] == r["k"] for k in look["stuck"])]
+            return f"The browser won't let this form go yet. {'It stops at: ' + ', '.join(names) + '.' if names else 'It wants something I cannot see.'} Have a look in the Chrome window."
+        if len(look["send"]) != 1:
+            return "I can't tell which button sends this form, so press it yourself in the Chrome window."
+        return ""
+
+    def _agree(self, by: str) -> dict:
+        """The person's yes to sending exactly what is on their screen."""
+        args = {"job": self.run["id"], "host": self.run["host"], "seal": self._seal()}
+        self.engine.grant(self.run["task"], "application.send", args, by)
+        return args
+
+    def send(self, shown: str) -> dict:
+        """"Send it", pressed by the person with the filled-in form's answers in front of them."""
+        with self._lock:
+            if not self.run or self.run["state"] != "yours" or self._yes:
+                raise ValueError("There is no form waiting to be sent.")
+            if shown != self._seal():
+                raise ValueError("An answer changed since you looked. Check them once more.")
+            if self.run["hold"]:
+                raise ValueError(self.run["hold"])
+            self._yes = self._agree("you, by pressing Send it")
+            self.run = {**self.run, "sending": True, "no": ""}
+        return self.public()
+
+    def _press(self, task: dict, a: dict) -> dict:
+        """The only place that presses Submit. It runs inside the step the gate let through, on the thread that watches the form."""
+        c, place = self.chrome(), self.run["place"]
+        look = self._look()
+        self._sync(look)
+        if a["seal"] != self._seal():
+            raise NotDone("What's in the form isn't exactly what you agreed to, so I haven't sent it. Check it once more.")
+        host = host_of(look["url"])
+        if host != a["host"] or any(host == h or host.endswith("." + h) for h in BY_HAND):
+            raise NotDone("The page moved to another address, so I haven't sent it.")
+        if self.hunt._one(a["job"])["risk"]["level"] == "high":
+            raise NotDone("This looks like a scam, so I won't send it.")
+        if why := self._hold(look):
+            raise NotDone(why)
+        if self._stop.is_set():
+            raise NotDone("You stopped it before it was sent.")
+        known = {x.strip() for x in look["text"].splitlines()}
+        if c.run(place, PRESS, [r["k"] for r in self.run["rows"]], once=True) is not True:
+            raise NotDone("The Submit button changed as I was about to press it, so I haven't sent it.")
+        end = time.monotonic() + self.patience
+        while time.monotonic() < end and not self._stop.wait(.3):
+            try:
+                look = self._look()
+            except LookupError:
+                return {"left": True}
+            if look["here"] < max(1, len(self.run["rows"]) // 2) or any(CONFIRM.search(x) and x.strip() not in known for x in look["text"].splitlines()):
+                return {"left": True}
+            if look["bad"]:
+                names = ", ".join(r["label"] for r in self.run["rows"] if r["k"] in look["bad"])
+                raise NotDone(f"The form didn't take it, so nothing was sent. It marks: {names}.")
+            if look["robot"]:
+                return {"left": False, "say": "I pressed Submit, and the page wants to check that you're a person. Do that in the Chrome window. I won't press it again."}
+        return {"left": False, "say": "I pressed Submit once and the form is still there. Look at it in the Chrome window. I won't press it again."}
+
+    def _try(self) -> None:
+        """Use the yes, once, whatever comes of it."""
+        args, self._yes = self._yes, None
+        try:
+            step = self.engine.do(self.run["task"], "application.send", args)
+            say, no = "" if step["result"]["left"] else step["result"]["say"], ""
+            self.store.log("send", "done", f"Pressed Submit for {self.run['title']} at {self.run['company']}, because you said yes. Waiting for their confirmation.", self.run["id"])
+            self.run = {**self.run, "pressed": say or "I pressed Submit once. I won't press it again.", "pressedAt": now()}
+        except NotDone as e:
+            no = str(e)
+        except LookupError:                 # it broke in the middle of pressing: nobody knows
+            no = ""
+            self.run = {**self.run, "pressed": "The page changed while I was pressing Submit. Look at it in the Chrome window. I won't press it again.", "pressedAt": now()}
+        self.run = {**self.run, "sending": False, "no": no}
+
     def _watch(self) -> dict:
         from .browser import BrowserGone
-        c, place = self.chrome(), self.run["place"]
-        rows = [{"k": r["k"], "type": "secret" if r["topic"] == "private" else r["type"]} for r in self.run["rows"]]      # what is in a private box is never even read
+        c = self.chrome()
         known = {x.strip() for x in self.run["before"].splitlines()}
         kept, since = None, None
+
         def lost(say):
             return {"say": say, "record": self._record(kept)}
+
+        def first():
+            return "I had pressed Submit once." if self.run["pressed"] else "Did you press Submit first?"
         while True:
             stopped = self._stop.wait(.6)
             try:
-                look = c.run(place, LOOK, rows)
+                look = self._look()
             except LookupError:                     # the page, or the part of it with the form, was replaced
                 look = {"here": 0, "text": "", "now": {}, "bad": []}
             except BrowserGone:
-                return lost("The Chrome window was closed. Did you press Submit first?")
-            if look["here"] >= max(1, len(rows) // 2):
+                return lost("The Chrome window was closed. " + first())
+            thanks = self.run["pressed"] and any(CONFIRM.search(x) and x.strip() not in known for x in look["text"].splitlines())     # some keep the form there and thank you above it
+            if look["here"] >= max(1, len(self.run["rows"]) // 2) and not thanks:
+                if stopped and self.run["pressed"]:
+                    return lost("You stopped it, and the form was still there. " + first())
                 if stopped:
                     raise NotDone("You stopped it. The form was still there, so nothing was sent.")
                 kept, since = look["now"], None
+                self._sync(look)
                 bad = [r["label"] for r in self.run["rows"] if r["k"] in look["bad"]]
-                if bad != self.run.get("bad", []):
-                    self.run = {**self.run, "bad": bad}
+                self.run = {**self.run, "bad": bad, "hold": self._hold(look), "button": look["send"][0] if len(look["send"]) == 1 else "", "captcha": look["robot"]}
+                if self._yes:
+                    try:
+                        self._try()
+                    except BrowserGone:
+                        self.run = {**self.run, "pressed": "yes", "sending": False}
+                        return lost("The Chrome window was closed. " + first())
                 continue
             try:
                 texts = [look["text"]] + [c.run(p, "() => document.body ? document.body.innerText.slice(0, 200000) : ''") or "" for p in c.places()]
             except LookupError:
                 texts = [look["text"]]
             except BrowserGone:
-                return lost("The Chrome window was closed. Did you press Submit first?")
+                return lost("The Chrome window was closed. " + first())
             line = next((x.strip() for t in texts for x in t.splitlines() if CONFIRM.search(x) and x.strip() not in known), "")
             if line:
-                return {"line": line[:300], "record": self._record(kept), "picture": self._picture()}
+                return {"line": line[:300], "record": self._record(kept), "picture": self._picture(), "pressed": self.run.get("pressedAt", "")}
             if stopped:
-                return lost("The form is gone. Did you press Submit first?")
+                return lost("The form is gone. " + first())
             since = since or time.monotonic()
             if time.monotonic() - since > self.patience:
                 return lost("The form is gone, but the page didn't say your application arrived.")
@@ -555,11 +743,16 @@ class Apply:
         if not j or j["stage"] != "approved":           # gone from the list, or already moved
             return {}
         with self.store.together():
-            j["apply"] = {"state": "sent", "how": "filled", "at": sub["at"], "host": sub["args"]["host"], "line": r["line"], "record": r["record"], "picture": r["picture"]}
+            j["apply"] = {"state": "sent", "how": "filled", "at": sub["at"], "host": sub["args"]["host"], "line": r["line"], "record": r["record"], "picture": r["picture"], "pressed": r.get("pressed", "")}
             self.store.hunt_save(j, "approved")
             self.hunt.move(j["id"], "applied")
             self.store.log("confirmed", "done", f"{j['company']}'s page said: \"{r['line']}\"", j["id"])
         return {}
+
+    def _settle(self, jid: str, proof: Proof) -> None:
+        for what in ("apply:", "send:"):
+            if step := self.engine.taken(what + jid):
+                self.engine.settle(step["id"], proof)
 
     def said(self, jid: str, sent: bool) -> dict:
         """The person settles one that Propelo couldn't confirm."""
@@ -571,7 +764,7 @@ class Apply:
         step = self.engine.taken("apply:" + jid)
         with self.store.together():
             if step:
-                self.engine.settle(step["id"], Proof(sent, "you", "You said it went through." if sent else "You said it wasn't sent."))
+                self._settle(jid, Proof(sent, "you", "You said it went through." if sent else "You said it wasn't sent."))
                 self.engine.mark(step["task"], "done" if sent else "stopped", "You settled this one.")
             if sent:
                 j["apply"] = {**a, "state": "told", "at": now(), "line": "", "record": (step or {}).get("result", {}).get("record") or []}
@@ -666,9 +859,12 @@ class Apply:
         if route == ("POST", "/change"):
             return {"run": self.change(str(body().get("key") or ""))}
         if route == ("POST", "/fill"):
-            if self.run and self.run["state"] == "asking" and body().get("seal") != self._seal():
+            b = body()
+            if self.run and self.run["state"] == "asking" and b.get("seal") != self._seal():
                 raise ValueError("An answer changed since you looked. Check them once more.")
-            return {"run": self.fill()}
+            return {"run": self.fill(b.get("send") is True)}
+        if route == ("POST", "/send"):
+            return {"run": self.send(str(body().get("seal") or ""))}
         if route == ("POST", "/show"):
             return self.show()
         if route == ("POST", "/again"):

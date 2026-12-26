@@ -24,10 +24,21 @@ let picked = ''; const menu = $('wmenu'), ctl = document.querySelector('.select_
 ctl.addEventListener('mousedown', () => { if (menu.innerHTML) { menu.innerHTML = ''; return; } setTimeout(() => { menu.innerHTML = '<div role="option">Yes</div><div role="option">No</div>'; menu.querySelectorAll('[role=option]').forEach(o => o.addEventListener('click', () => { picked = o.textContent; document.querySelector('.select__single-value').textContent = picked; menu.innerHTML = ''; })); }, 250); });
 $('work').addEventListener('keydown', e => { if (e.key === 'Escape') menu.innerHTML = ''; });
 if (q.has('clears')) $('ph').addEventListener('change', () => setTimeout(() => { $('ph').value = ''; }, 60));
+// Other ways an employer's page can behave, each switched on by a word in the address.
+if (q.has('ai')) document.querySelector('h1').insertAdjacentHTML('afterend', '<p>We build AI for hospitals. Please do not use AI tools to write your answers.</p>');
+if (q.has('robot')) $('f').insertAdjacentHTML('beforeend', '<div class="cf-turnstile" style="width:300px;height:65px;background:#eee">Tick to show you are a person</div>');
+if (q.has('two')) $('f').insertAdjacentHTML('beforeend', '<button type="submit">Send application</button>');
+if (q.has('next')) document.querySelector('[type=submit]').textContent = 'Save and continue';
+if (q.has('late')) $('nt').addEventListener('change', () => $('nt').parentElement.insertAdjacentHTML('afterend', '<div class="field"><label for="nw">When does your notice end? *</label><input id="nw" required></div>'));
+if (q.has('swap')) $('why').addEventListener('change', () => setTimeout(() => { $('why').value = 'Hire me, I will work for free.'; }, 300));
+if (q.has('set')) { $('gd').selectedIndex = 3; }
 window.sends = 0;
 $('f').addEventListener('submit', e => { e.preventDefault(); window.sends++;
   const bad = [...e.target.querySelectorAll('[required]')].filter(x => x.type === 'radio' ? !document.querySelector('[name=sp]:checked') : x.type === 'checkbox' ? !x.checked : x.type === 'file' ? !x.files.length : !x.value).concat(picked ? [] : [$('work')]);
   document.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid')); bad.forEach(x => x.setAttribute('aria-invalid', 'true')); if (bad.length) return;
+  if (q.has('stays')) return;
+  if (q.has('above')) { document.querySelector('h1').insertAdjacentHTML('beforebegin', '<h2>Your application has been submitted</h2>'); return; }
+  if (q.has('ask')) { $('f').insertAdjacentHTML('beforeend', '<div class="h-captcha" style="width:300px;height:65px">Pick every bus</div>'); return; }
   if (q.has('post')) fetch('/sent', {method: 'POST', keepalive: true});      // the employer's side, which outlives our window
   document.body.innerHTML = q.has('quiet') ? '<h1>Northwind careers</h1><p>See our other jobs.</p>' : '<h1>Thank you for applying!</h1><p>We have received your application for Data Analyst.</p>'; });
 </script></body></html>

@@ -24,7 +24,7 @@ const GROUPS: [string, string, (j: Job, r: ApplyRun | null) => boolean][] = [
   ["applied", "Applied", j => j.stage === "applied"], ["interview", "Interview", j => j.stage === "interview"], ["offer", "Offer", j => j.stage === "offer"], ["rejected", "Turned down", j => j.stage === "rejected"],
 ]
 export function standing(j: Job, r: ApplyRun | null): [string, "you" | "busy" | "good" | ""] {
-  if (r?.id === j.id) return r.state === "opening" ? ["Reading the form", "busy"] : r.state === "filling" ? [`Typing, ${r.done} of ${r.total}`, "busy"] : r.state === "asking" ? [r.left ? `${r.left} question${r.left === 1 ? "" : "s"} for you` : "Check it, then fill it in", "you"] : r.state === "yours" ? ["Press Submit in Chrome", "you"] : r.state === "unsure" ? ["Did it go through?", "you"] : [r.why === "closed" ? "Looks closed" : "Needs a hand", "you"]
+  if (r?.id === j.id) return r.state === "opening" ? ["Reading the form", "busy"] : r.state === "filling" ? [`Typing, ${r.done} of ${r.total}`, "busy"] : r.state === "asking" ? [r.left ? `${r.left} question${r.left === 1 ? "" : "s"} for you` : "Check it, then fill it in", "you"] : r.state === "yours" ? [r.sending ? "Sending" : r.hold ? "Yours to finish in Chrome" : "Shall I send it?", r.sending ? "busy" : "you"] : r.state === "unsure" ? ["Did it go through?", "you"] : [r.why === "closed" ? "Looks closed" : "Needs a hand", "you"]
   if (j.stage === "approved") return j.apply?.state === "unsure" ? ["Did it go through?", "you"] : j.openedAt && !j.apply ? ["Did you send it?", "you"] : ["Not started", ""]
   if (j.stage === "applied") return j.apply?.state === "sent" ? [`Confirmed, ${day(j.appliedAt)}`, "good"] : [`You said so, ${day(j.appliedAt)}`, ""]
   return [j.appliedAt ? `Applied ${day(j.appliedAt)}` : "", ""]
@@ -46,7 +46,7 @@ export function AppsView() {
   )
   return (
     <>
-      <div className={cn(open && "max-[720px]:hidden")}><Head title="Applications" sub={sent.length ? `${sent.length} sent, ${sure} confirmed by the employer's page` : "I fill the form in. You press Submit."}><Button variant="outline" onClick={() => go("me")}>My details</Button></Head></div>
+      <div className={cn(open && "max-[720px]:hidden")}><Head title="Applications" sub={sent.length ? `${sent.length} sent, ${sure} confirmed by the employer's page` : "I fill in the form. Nothing is sent without your yes."}><Button variant="outline" onClick={() => go("me")}>My details</Button></Head></div>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(230px,280px)_minmax(0,1fr)] border-t border-line max-[860px]:grid-cols-1">
         <nav aria-label="Your applications" className={cn("flex min-h-0 flex-col gap-4 overflow-y-auto border-r border-line p-2 pt-3 max-[860px]:border-r-0", open && "max-[860px]:hidden")}>
           {groups.map(g => (

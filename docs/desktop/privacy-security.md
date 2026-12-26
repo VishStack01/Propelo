@@ -30,8 +30,8 @@ Settings says so.
 | Your API key | That provider, as the sign-in for each request | With each request |
 | A request for the public list of jobs. It says nothing about you | GitHub | When you press Find, at most every 6 hours |
 | A request for one job's posting | The hiring system that published it | When you ask for your resume to be compared with it |
-| The answers you checked, and your resume | The employer's form, in the Chrome window you can see. The employer's page may save what is typed before you press Submit | When you press Fill in the form |
-| Your application | The employer | Only when you press Submit yourself |
+| The answers you checked, and your resume | The employer's form, in the Chrome window you can see. The employer's page may save what is typed before it is sent | When you press Fill in the form |
+| Your application | The employer | Only when you press Send it, Fill it in and send, or Submit on the page |
 | A request for the list of releases | GitHub | Only when you press Check for updates |
 
 Nothing is sent to Propelo. There is no account, no analytics and no crash reporting in this version. With
@@ -49,7 +49,7 @@ in your browser only when you press a button. Copy puts a draft on your clipboar
 | Injected content in a model's reply running as code | Replies are shown as text; only code blocks, inline code, bold and lists get markup, built from escaped text. The content security policy allows scripts only from the app itself | test_first_run_to_first_answer_then_stop_and_restart (no script errors), the policy in `tauri.conf.json` |
 | The page doing more than it should | The shell exposes seven commands and no file, shell, network or clipboard plugin (`capabilities/default.json`) | Review of that file |
 | The runtime outliving the app | It exits when the shell's end of its input closes | test_the_runtime_announces_itself_and_stops_with_its_parent, and the build check on each system |
-| Propelo sending an application by itself | There is no code that presses Submit | test_nothing_in_the_app_can_press_submit |
+| Propelo sending an application you didn't agree to | One step presses Submit. The gate lets it through only with your yes to exactly what the form holds, once ever for each job, and the form is read again just before. A model has no tool for it. It never presses past a check that you're a person, or when the employer asks for applications without AI | test_one_place_can_press_submit_and_only_the_gate_leads_there, test_an_answer_the_page_swaps_is_never_sent, test_when_it_will_not_press, test_killed_at_any_write_it_tells_the_truth_and_nothing_is_sent_twice |
 | Another program taking over the Chrome window Propelo opened | It is controlled over a private pipe, not a network port, and it is not your own Chrome | test_stopping_and_closing_send_nothing |
 | A posting causing actions or running code | Its text is data: shown escaped, never followed. Pages are opened by saved job or by number, never by an address the window supplies | test_a_posting_can_never_run_code_in_the_window, test_links_are_opened_by_number_only_and_only_from_the_last_answer |
 | A model's instructions causing actions | The chat has no tools. On the Ask screen a model may only propose: a tool outside its plan is refused, and anything that matters needs your yes to exactly that | test_a_posting_that_gives_orders_gets_nothing_and_private_details_stay_here |

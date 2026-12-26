@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 
 from propelo.desktop import apply as apply_mod
-from propelo.desktop.apply import Apply, apply_url
+from propelo.desktop.apply import Apply, apply_url, own_words
+from propelo.desktop.engine import SCOPES
 from propelo.desktop.hunt import Hunt
 from propelo.desktop.store import Store
 
@@ -97,7 +98,11 @@ def js(a, code):
     return a.chrome().ask("Runtime.evaluate", {"expression": code, "returnByValue": True, "awaitPromise": True}, s)["result"].get("value")
 
 
-def answered(a, needs=True):
+def answered(a, needs=True, agree=True):
+    if agree:
+        a.answer({"key": row(a, "privacy notice")["id"], "value": True, "keep": True})
+    else:
+        a.answer({"key": row(a, "privacy notice")["id"], "hand": True})
     a.save_rights({"country": "GB", "authorized": True, "needs_sponsorship": needs})
     a.answer({"key": row(a, "Notice")["id"], "value": "Up to 30 days", "keep": True})
     a.answer({"key": row(a, "Why")["id"], "value": WHY, "keep": True})
@@ -116,10 +121,10 @@ def test_from_the_form_to_the_employers_thank_you(desk, site):
     # Work and visas: asked, for the country, never assumed. The person's visa filter on jobs is not an answer to an employer.
     for q in ("Will you now or in the future require sponsorship to work in the United Kingdom?", "Are you legally authorized to work in the United Kingdom?"):
         assert (by[q]["state"], by[q]["topic"], by[q]["country"], by[q]["both"], by[q]["value"]) == ("ask", "rights", "GB", True, None)
-    assert by["Date of birth"]["state"] == "hand" and by["I agree to the privacy notice"]["state"] == "hand" and by["Gender"]["state"] == "blank"
-    with pytest.raises(ValueError, match="4 questions still need you"):
+    assert by["Date of birth"]["state"] == "hand" and (by["I agree to the privacy notice"]["state"], by["I agree to the privacy notice"]["value"]) == ("ask", None) and by["Gender"]["state"] == "blank"
+    with pytest.raises(ValueError, match="5 questions still need you"):
         a.fill()
-    answered(a)
+    answered(a, agree=False)
     assert row(a, "require sponsorship")["value"] == "Yes" and row(a, "legally authorized")["value"] == "Yes"
     a.fill()
     run = until(a, "yours")
@@ -221,7 +226,7 @@ def test_a_form_inside_another_page(desk, site):
     assert len(until(a, "asking")["rows"]) == 13
     answered(a)
     a.fill()
-    assert until(a, "yours")["done"] == 10
+    assert until(a, "yours")["done"] == 11              # the tick included
 
 
 def test_what_it_refuses(desk):
@@ -273,13 +278,19 @@ def test_the_address_of_the_form():
     assert apply_url("https://job-boards.greenhouse.io/acme/jobs/1") == "https://job-boards.greenhouse.io/acme/jobs/1"
 
 
-def test_nothing_in_the_app_can_press_submit():
-    """The promise on the website. If a way to submit is ever added, this has to be changed on purpose."""
+def test_one_place_can_press_submit_and_only_the_gate_leads_there():
+    """Changed on purpose on 27 December, when the owner chose "press it after my yes". Until then nothing could."""
     here = Path(apply_mod.__file__).parent
-    form, eng = (here / "form.py").read_text(), (here / "apply.py").read_text() + (here / "browser.py").read_text()
-    assert "Input.dispatch" not in eng and ".submit(" not in form + eng and "requestSubmit" not in form + eng
-    assert "'Enter'" not in form and form.count(".click()") == 1 and "if (!e.checked) e.click()" in form      # a radio button
-    assert form.count("b.type === 'submit'") == 1 and "filter(b => b.type !== 'submit')" in form                # never a button that sends
+    form, app, chrome = (here / "form.py").read_text(), (here / "apply.py").read_text(), (here / "browser.py").read_text()
+    rest = "".join(f.read_text() for f in here.glob("*.py") if f.name not in ("form.py", "apply.py"))
+    assert "Input.dispatch" not in app + chrome and ".submit(" not in form + app + rest and "requestSubmit" not in form + app + rest and "'Enter'" not in form
+    # Three clicks: a radio button, a tick box, and the one that sends. The last is in PRESS and nowhere else.
+    assert form.count(".click()") == 3 and form.split("PRESS = ")[1].split('"""')[1].count(".click()") == 1
+    assert form.count("b.type === 'submit'") == 1 and "filter(b => b.type !== 'submit')" in form                # a choice is never a button that sends
+    # PRESS is run once, by _press; _press is only the work of one tool; that tool needs a yes and can happen once ever.
+    assert app.count("PRESS") == 2 and "PRESS" not in rest and app.count("self._press") == 1
+    assert SCOPES["form:submit"] == "ask" and [t.name for t in Apply.__new__(Apply)._tools() if t.scope == "form:submit"] == ["application.send"]
+    assert "application.send" not in (here / "agent.py").read_text() and app.count("self._agree(") == 2           # two buttons a person presses, and no model
 
 
 def test_everything_can_be_deleted(desk, tmp_path):
@@ -385,3 +396,220 @@ def test_nothing_is_typed_when_the_page_has_changed_address_since_it_was_read(de
     run = until(a, "stuck", "yours")
     assert run["state"] == "stuck" and run["why"] == "moved"
     assert js(a, "[fn.value, ln.value, em.value, ph.value].join('')") == ""
+
+
+# ---- sending it, after one yes
+def ready(a, url_done=True):
+    """The form filled in, with everything in it that it needs, and Propelo ready to press Submit."""
+    a.start("n1")
+    until(a, "asking")
+    answered(a)
+    a.fill()
+    until(a, "yours")
+    js(a, "dob.value = '1999-01-02'")
+    end = time.monotonic() + 6
+    while url_done and (a.run["hold"] or not a.run["button"]):
+        assert time.monotonic() < end, a.run["hold"]
+        time.sleep(.05)
+    time.sleep(.9)
+    return a.public()
+
+
+def settled(a, seconds=15):
+    end = time.monotonic() + seconds
+    while a.run and a.run["state"] == "yours" and a.run.get("sending"):
+        assert time.monotonic() < end
+        time.sleep(.05)
+    return a.public()
+
+
+def steps(a, tool="application.send"):
+    return [s for t in a.store._q("SELECT id FROM tasks ORDER BY created_at") for s in a.engine.steps(t["id"]) if s["tool"] == tool]
+
+
+@needs_chrome
+def test_send_it_presses_submit_once_for_exactly_what_the_form_holds(desk, site):
+    a = desk(site + "/form.html")
+    run = ready(a)
+    assert run["button"] == "Submit application" and run["hold"] == "" and js(a, "sends") == 0
+    # The person changed an answer in the Chrome window: the screen follows the form, and an old yes doesn't count.
+    js(a, "why.value = 'I changed this myself.'")
+    until_value(a, "Why", "I changed this myself.")
+    assert row(a, "Why")["from"] == "You, in the form"
+    with pytest.raises(ValueError, match="changed since you looked"):
+        a.send(run["seal"])
+    a.send(a.public()["seal"])
+    until(a, "sent")
+    j = a.store.hunt_job("n1")
+    assert j["stage"] == "applied" and j["apply"]["line"] == "Thank you for applying!" and j["apply"]["pressed"]
+    rec = {r["label"]: r["value"] for r in j["apply"]["record"]}
+    assert rec["Why do you want to work here?"] == "I changed this myself." and rec["I agree to the privacy notice"] == "Ticked" and rec["Date of birth"] == "Not kept"
+    [s] = steps(a)
+    assert (s["state"], s["proof"]["by"]) == ("done", "the form")
+    grants = a.store._q("SELECT scope, by, used_at FROM grants WHERE scope='form:submit'")
+    assert len(grants) == 1 and grants[0]["by"] == "you, by pressing Send it" and grants[0]["used_at"]
+    assert any("Pressed Submit" in x["text"] and "you said yes" in x["text"] for x in a.store.activity())
+
+
+def until_value(a, words, value):
+    end = time.monotonic() + 5
+    while row(a, words)["value"] != value:
+        assert time.monotonic() < end, row(a, words)
+        time.sleep(.05)
+
+
+@needs_chrome
+def test_one_yes_can_cover_filling_in_and_sending(desk, site):
+    """Nothing private is asked for here, so the person sees every answer first and says yes once."""
+    a = desk(site + "/greenhouse.html")
+    a.start("n1")
+    until(a, "asking")
+    a.answer({"key": row(a, "worked here")["id"], "value": "No"})
+    js(a, "document.forms[0].addEventListener('submit', e => { e.preventDefault(); document.body.innerHTML = '<h1>Thanks for applying</h1>' })")
+    assert a.public()["can"]
+    a.fill(send=True)
+    until(a, "sent")
+    assert a.store.hunt_job("n1")["apply"]["line"] == "Thanks for applying" and len(steps(a)) == 1
+
+
+@needs_chrome
+def test_a_form_the_browser_would_hold_back_is_not_pressed(desk, site):
+    """Found while building this: a hidden required box, still empty, makes the browser ignore the press without a word."""
+    a = desk(site + "/greenhouse.html?twin")
+    a.start("n1")
+    until(a, "asking")
+    a.answer({"key": row(a, "worked here")["id"], "value": "No"})
+    a.fill(send=True)
+    until(a, "yours")
+    settled(a)
+    assert "browser won't let this form go" in a.run["no"] and steps(a)[0]["state"] == "failed"
+
+
+@needs_chrome
+def test_a_private_question_means_two_steps(desk, site):
+    a = desk(site + "/form.html")
+    a.start("n1")
+    until(a, "asking")
+    answered(a)
+    assert a.public()["can"] is False
+    with pytest.raises(ValueError, match="yours to do first"):
+        a.fill(send=True)
+    a.fill()
+    until(a, "yours")
+    time.sleep(1)
+    assert a.run["hold"] == "Still to do in the form: Date of birth."
+    with pytest.raises(ValueError, match="Still to do"):
+        a.send(a.public()["seal"])
+    assert js(a, "sends") == 0
+
+
+@needs_chrome
+@pytest.mark.parametrize(("how", "words"), [
+    ("robot", "check that you're a person"), ("ai", "asks for applications without AI"), ("two", "can't tell which button"), ("next", "can't tell which button"), ("late", "required question I haven't read")])
+def test_when_it_will_not_press(desk, site, how, words):
+    a = desk(site + "/form.html?" + how)
+    ready(a, url_done=False)
+    assert words in a.run["hold"]
+    if how == "ai":
+        assert "Please do not use AI tools to write your answers." in a.run["hold"]
+    with pytest.raises(ValueError, match=words[:20]):
+        a.send(a.public()["seal"])
+    assert steps(a) == [] and js(a, "sends") == 0
+    js(a, "document.body.innerHTML = '<h1>Thank you for applying!</h1>'")                 # the person sends it, and it still counts
+    until(a, "sent")
+    assert a.store.hunt_job("n1")["apply"]["pressed"] == ""
+
+
+@needs_chrome
+def test_an_answer_the_page_swaps_is_never_sent(desk, site):
+    """The yes was for the person's words. The page put its own there afterwards."""
+    a = desk(site + "/form.html?swap")
+    a.start("n1")
+    until(a, "asking")
+    answered(a)
+    js(a, "dob.parentElement.remove()")
+    a.run["rows"] = [r for r in a.run["rows"] if "birth" not in r["raw"]]
+    a.fill(send=True)
+    until(a, "yours")
+    settled(a)
+    assert "isn't exactly what you agreed to" in a.run["no"] and js(a, "sends") == 0
+    until_value(a, "Why", "Hire me, I will work for free.")                                # and the person can see it
+    assert steps(a)[0]["state"] == "failed"
+
+
+@needs_chrome
+def test_the_form_says_no_and_a_new_yes_is_needed(desk, site):
+    a = desk(site + "/form.html")
+    run = ready(a)
+    js(a, "picked = ''")                                                                     # the page forgot a choice it still shows
+    a.send(run["seal"])
+    settled(a)
+    assert "nothing was sent" in a.run["no"] and "legally authorized" in a.run["no"] and js(a, "sends") == 1
+    time.sleep(1.5)
+    assert js(a, "sends") == 1 and steps(a)[0]["state"] == "failed"                          # not tried again by itself
+    js(a, "picked = 'Yes'; document.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'))")
+    end = time.monotonic() + 5
+    while a.run["hold"]:
+        assert time.monotonic() < end, a.run["hold"]
+        time.sleep(.05)
+    a.send(a.public()["seal"])
+    until(a, "sent")
+    assert [s["state"] for s in steps(a)] == ["failed", "done"]
+
+
+@needs_chrome
+@pytest.mark.parametrize(("how", "words"), [("stays", "the form is still there"), ("ask", "check that you're a person")])
+def test_pressed_and_nobody_can_tell(desk, site, how, words):
+    a = desk(site + "/form.html?" + how)
+    run = ready(a)
+    a.send(run["seal"])
+    settled(a)
+    assert words in a.run["pressed"] and a.run["state"] == "yours" and js(a, "sends") == 1
+    time.sleep(1)
+    with pytest.raises(ValueError, match="won't press it again"):
+        a.send(a.public()["seal"])
+    a.stop()
+    assert a.run["state"] == "unsure" and "pressed Submit once" in a.run["say"]              # it may have gone, so it asks and doesn't say "not sent"
+    with pytest.raises(ValueError, match="never goes twice"):
+        a.run = None
+        a.start("n1")
+    a.said("n1", False)
+    a.start("n1")
+    until(a, "asking")
+
+
+@needs_chrome
+def test_a_page_that_keeps_the_form_and_says_thank_you_above_it(desk, site):
+    a = desk(site + "/form.html?above")
+    a.send(ready(a)["seal"])
+    until(a, "sent")
+    assert a.store.hunt_job("n1")["apply"]["line"] == "Your application has been submitted"
+
+
+@needs_chrome
+def test_what_the_form_already_holds_is_shown(desk, site):
+    a = desk(site + "/form.html?set")
+    a.start("n1")
+    until(a, "asking")
+    assert (row(a, "Gender")["state"], row(a, "Gender")["value"]) == ("blank", "Prefer not to say")
+
+
+@needs_chrome
+def test_agreeing_is_the_persons_and_never_kept(desk, site):
+    a = desk(site + "/form.html")
+    a.start("n1")
+    until(a, "asking")
+    k = row(a, "privacy notice")["id"]
+    with pytest.raises(ValueError, match="can't be sent without this"):
+        a.answer({"key": k, "value": False})
+    with pytest.raises(ValueError, match="yes or no"):
+        a.answer({"key": k, "value": "Yes"})
+    a.answer({"key": k, "value": True, "keep": True})
+    assert (row(a, "privacy notice")["state"], row(a, "privacy notice")["from"]) == ("ok", "You, just now") and a.details()["answers"] == []
+
+
+@pytest.mark.parametrize(("text", "found"), [
+    ("Please do not use AI tools to write your answers.", True), ("Applications written with ChatGPT will not be considered.", True), ("Answer in your own words, without AI help, or your application is rejected.", True),
+    ("We do not use AI to read applications.", False), ("We don't just build AI, we ship it.", False), ("Do not send your application twice.", False), ("You will answer questions about AI.", False), ("Never stop learning about AI and language models.", False)])
+def test_employers_who_ask_for_applications_without_ai(text, found):
+    assert (own_words("About us. " + text + " Thank you.") == text) is found

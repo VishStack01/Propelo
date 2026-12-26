@@ -192,9 +192,12 @@ def _run(folder, url, program, die_at, truth="no"):
     return r.returncode, json.loads(r.stdout) if r.stdout.strip() else r.stderr[-1500:]
 
 
-def test_killed_at_any_write_it_tells_the_truth_and_nothing_is_sent_twice(tmp_path):
+@pytest.mark.parametrize("who", ["person", "propelo"])
+def test_killed_at_any_write_it_tells_the_truth_and_nothing_is_sent_twice(tmp_path, who, monkeypatch):
     """Every write by default is too slow for each change, so the suite takes every sixth. PROPELO_KILL=1 takes them all."""
     pytest.importorskip("fcntl")
+    monkeypatch.setenv("PRESSES", who)
+    between = (-3, -4) if who == "propelo" else (-1, -2)            # the moments nothing is written: about to be pressed, and just pressed
     from test_desktop_apply import program
     chrome = program()
     if not chrome:
@@ -206,7 +209,7 @@ def test_killed_at_any_write_it_tells_the_truth_and_nothing_is_sent_twice(tmp_pa
     code, clean = _run(tmp_path / "0", url, chrome, 0)
     assert code == 0 and clean["stage"] == "applied" and clean["apply"] == "sent" and Employer.sent == 1, clean
     step, bad, seen = int(os.environ.get("PROPELO_KILL") or 6), [], {}
-    for at in [-1, -2, *range(1, clean["writes"] + 1, step)]:
+    for at in [*between, *range(1, clean["writes"] + 1, step)]:
         Employer.sent, folder = 0, tmp_path / str(at)
         code, _ = _run(folder, url, chrome, at)
         assert code == -9, (at, code, _)
@@ -227,7 +230,7 @@ def test_killed_at_any_write_it_tells_the_truth_and_nothing_is_sent_twice(tmp_pa
                   # what it said on opening again was true, or a question
                   "told the truth": out["found"]["apply"] == "unsure" or (out["found"]["stage"] == "applied") == bool(before)}
         if at < 0:                                              # nobody can know, so it must ask
-            checks |= {"it asked": out["found"] == {"stage": "approved", "apply": "unsure"}, "the case is the one meant": before == (at == -2)}
+            checks |= {"it asked": out["found"] == {"stage": "approved", "apply": "unsure"}, "the case is the one meant": before == (at == between[1])}
         bad += [(at, k, out, before) for k, ok in checks.items() if not ok]
     srv.shutdown()
     print(f"\nkilled {len(seen)} times; a clean run makes {clean['writes']} writes:", seen)

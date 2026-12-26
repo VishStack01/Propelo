@@ -28,11 +28,11 @@ from .store import Store, now
 # What a tool can touch. "allow" needs no question, "ask" needs a grant.
 SCOPES = {
     "jobs:read": "allow", "jobs:write": "allow", "jobs:decide": "ask", "details:read": "allow",
-    "web:open": "ask", "web:read": "allow", "form:type": "ask",
+    "web:open": "ask", "web:read": "allow", "form:type": "ask", "form:submit": "ask",
     "model:ask": "ask", "message:draft": "allow",
 }
 # Nothing can grant these: not a setting, not a skill, not a model, not a person in a hurry.
-NEVER = {"form:submit", "account:create", "captcha:solve", "secret:read", "message:send-as-linkedin", "site:forbidden"}
+NEVER = {"account:create", "captcha:solve", "secret:read", "message:send-as-linkedin", "site:forbidden"}
 OVER = ("done", "stopped", "failed")
 
 

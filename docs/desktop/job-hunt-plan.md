@@ -38,7 +38,7 @@ Each step ends with something that can be opened and used, and waits for the own
 | Step | What a person can do after it | State |
 |---|---|---|
 | 1 | Find real jobs, see why each fits, approve or skip, open the application, keep track, and ask each bot for its first task | Built, 24 December 2026 |
-| 2a | Approve a job and have the form filled in, in a separate Chrome window, from their own details, resume and answers. They press Submit, and the app records the employer's confirmation | Built, 26 December 2026. Works with practice forms in Chrome on a build Mac. Not yet tried with a real submission |
+| 2a | Approve a job and have the form filled in, in a separate Chrome window, from their own details, resume and answers. After their yes the app presses Submit once, or they press it, and the app records the employer's confirmation | Built, 26 December 2026; sending added 27 December. Works with practice forms in Chrome on a build Mac. Not yet tried with a real submission |
 | 2b | A resume and written answers drafted for that job, each line tied to something in their own record | Next |
 | 3 | Approve an email to a hiring manager or recruiter and have it go from their own Gmail in that person's morning | Planned |
 | 4 | Have replies read, applications moved along, and follow-ups stopped when someone answers | Planned |
@@ -80,7 +80,7 @@ the request, with the reason. The app shows the same list on each bot's page.
 | 20 | Remote first, move later | Researcher | Later |  |
 | 21 | E-Verify check for STEM OPT | Researcher | Partly works | When the posting says so. The official list comes later. |
 | 22 | Resume for each job | Tailor | Coming | Step 2. Reorders what is true, adds nothing. |
-| 23 | Fill in application forms | Tailor | Partly works | On a Mac, in a separate Chrome window. You press Submit. Not LinkedIn: it bans this and can close your account. |
+| 23 | Fill in application forms | Tailor | Partly works | On a Mac, in a separate Chrome window. Sent once, after you say yes to that one. Not LinkedIn: it bans this and can close your account. |
 | 24 | Answer the sponsorship question | Tailor | Works now | Always your own answer, asked country by country. It never guesses and never hides that you need a visa. |
 | 25 | Cover letters and written answers | Tailor | Partly works | Asks you and keeps your answers. Drafting them for you needs an AI key and comes next. |
 | 26 | Find the hiring manager | Networker | Partly works | Opens the right search for you to pick the person. |
