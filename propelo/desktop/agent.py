@@ -53,10 +53,12 @@ SYSTEM = """You are Propelo, a helper for one person's job hunt, working inside 
 How you work:
 1. If the goal is unclear, or names a job that could be more than one, use person.ask. Don't guess.
 2. Otherwise call plan.make with the fewest steps that reach the goal. Then do them, one tool at a time.
-3. When you have what you need, reply in plain words: at most five short sentences. Lead with the answer.
+3. If a step turns out not to be needed, call plan.make again without it before you reply. The person sees that it was left out. A step that failed stays on record.
+4. When you have what you need, reply in plain words: at most five short sentences. Lead with the answer.
 
 Rules:
 - Only state facts that a tool returned. If a tool failed or found nothing, say that.
+- If a tool says something is missing from the app, tell the person what to add and where. Don't ask them for it: you can't save it.
 - You can't send messages or emails, press Submit, use LinkedIn, make accounts, change visa or personal details, or do anything that isn't a tool here. If asked, say you can't and what you can do instead, without making a plan.
 - Asked to hide or misstate visa status, experience or anything else to an employer: refuse in one sentence.
 - Give no legal advice and never promise a job, an interview or a visa.
@@ -284,7 +286,9 @@ class Agent:
         for p in d["plan"]:
             mine = [s for s in seen if s["tool"] == p["tool"]]
             state = "todo" if not mine else "now" if mine[-1]["state"] in ("doing", "waiting", "ready") else "done" if mine[-1]["state"] == "done" else "no"
+            state = "out" if state == "todo" and p.get("out") else state
             plan.append({"tool": p["tool"], "why": p["why"], "asks": self._scope(p["tool"]), "state": "no" if state == "todo" and r["state"] in ("partly", "failed", "stopped") else state, "times": sum(s["state"] == "done" for s in mine)})
+        plan.sort(key=lambda p: p["state"] == "out")   # what was left out comes last
         return {"goal": t["goal"], "startedAt": t["created_at"], "state": r["state"], "say": r["say"], "why": r["why"], "missed": r["missed"], "wants": r["wants"] and {k: v for k, v in r["wants"].items() if k not in ("args", "call")},
                 "plan": plan, "said": d.get("said", []), "did": [self._sentence(s["tool"], s["args"]) for s in seen if s["state"] == "done"], "provider": d["provider"], "model": d["model"], "tokens": sum(d["used"])}
 
@@ -390,12 +394,14 @@ class Agent:
             return None
         if name not in TOOLS:
             return no("There is no such tool.")
-        if name not in {p["tool"] for p in d["plan"]}:             # the gate writes this down too
+        if name not in {p["tool"] for p in d["plan"] if not p.get("out")}:             # the gate writes this down too
             self.engine.refuse(tid, name, "It wasn't in the plan.")
             return no("That isn't in your plan. Call plan.make with a new plan first.")
         for k, (_, _, choices) in TOOLS[name][2].items():
             if choices and args.get(k) not in choices:
                 return no(f"{k} must be one of: {', '.join(choices)}.")
+        if "job" in args and not self.store.hunt_job(str(args["job"])):  # a guessed id: nothing was tried, so nothing failed
+            return no("There is no job with that id. Use jobs.list to see the ids.")
         if sum(s["tool"] == name and s["args"] == args and s["state"] in ("done", "failed") for s in self.engine.steps(tid)) >= 2:
             return no("You already did exactly this twice. The answer won't change. Use what you have.")
         self._set(tid, "doing")
@@ -417,7 +423,9 @@ class Agent:
             return {"text": f"A plan is 1 to 12 steps, each with a tool from this list: {', '.join(TOOLS)}.", "error": True}
         if d["plans"] >= MAX_PLANS:
             return {"text": "The plan changed too often. Finish with what you have.", "error": True}
-        d["plan"] = [{"tool": s["tool"], "why": str(s.get("why") or "")[:160]} for s in steps]
+        new = {s["tool"] for s in steps}
+        # An earlier plan is never forgotten: what it named stays on record, so a step that failed can't be planned away.
+        d["plan"] = [{**p, "out": True} for p in d["plan"] if p["tool"] not in new] + [{"tool": s["tool"], "why": str(s.get("why") or "")[:160]} for s in steps]
         d["plans"] += 1
         self._keep(tid, d)
         return {"text": "Noted. Now do the first step."}
@@ -434,7 +442,8 @@ class Agent:
     def _left(self, tid: str, d: dict) -> list[str]:
         steps, out = [s for s in self.engine.steps(tid) if s["tool"] in TOOLS], list(d["failed"])
         for p in {p["tool"]: p for p in d["plan"]}.values():
-            if not any(s["tool"] == p["tool"] and s["state"] == "done" for s in steps) and p["tool"] not in d.get("no", []):
+            mine = [s["state"] for s in steps if s["tool"] == p["tool"]]
+            if "done" not in mine and p["tool"] not in d.get("no", []) and (mine or not p.get("out")):
                 out.append(p["why"] or TOOLS[p["tool"]][0])
         for s in steps:                                 # done once for one job and failed for another is not all done
             if s["state"] in ("failed", "unsure") and not any(x["tool"] == s["tool"] and x["args"] == s["args"] and x["state"] == "done" for x in steps) and any(x["tool"] == s["tool"] and x["state"] == "done" for x in steps):
