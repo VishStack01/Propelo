@@ -49,6 +49,8 @@ table.svc{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}
 table.svc th,table.svc td{text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);color:var(--ink-2)}
 table.svc th{color:var(--ink);font-weight:600}
 @media (max-width:600px){table.svc,table.svc tbody,table.svc tr,table.svc td{display:block}table.svc thead{display:none}table.svc tr{padding:10px 0;border-bottom:1px solid var(--line)}table.svc td{border:0;padding:2px 0}table.svc td:first-child{font-weight:600;color:var(--ink)}}
+/* In the iPhone app the page runs under the clock and the camera cutout: keep clear of both. 0 everywhere else. */
+body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 <style>
 /* ===== Propelo layer (see docs/design.md): cream and ink, one pink accent, Figtree at 400 to 600 ===== */

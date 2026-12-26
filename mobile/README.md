@@ -5,8 +5,8 @@ The phone apps are the hosted Propelo web app in a native shell built with [Capa
 | | |
 |---|---|
 | App id | `org.propelo.app` on both stores (Android `applicationId` and iOS bundle id). It can't change after the first store upload. Earlier test builds used `io.github.vishstack01.careeros`; uninstall those before installing a new build |
-| Server | `server.url` in `capacitor.config.json`, set with `CAREEROS_APP_URL` |
-| Offline | `www/offline.html` ("You're offline", with Retry) |
+| Server | `server.url` in `capacitor.config.json`, set with `PROPELO_APP_URL` |
+| No connection | `www/offline.html` ("Can't reach Propelo", with Retry back to the server's address) |
 | Icons and splash | generated from `assets/` with `npm run assets` |
 | User agent | ends in `PropeloApp/1.0 (Android)` or `PropeloApp/1.0 (iOS)`, so the web app knows it's inside the app (it still recognises `CareerOSApp` from earlier test builds) |
 | iPhone | portrait only (iPad turns freely). The microphone and speech recognition strings explain the resume defence drill, the only feature that listens |
@@ -17,7 +17,7 @@ The phone apps are the hosted Propelo web app in a native shell built with [Capa
 ```bash
 cd mobile
 npm ci
-export CAREEROS_APP_URL=https://your-careeros-server   # your Render URL or custom domain
+export PROPELO_APP_URL=https://your-careeros-server   # your Render URL or custom domain
 npm run android    # opens Android Studio: Run, or Build > Generate Signed Bundle
 npm run ios        # opens Xcode (macOS): pick your team, then Product > Archive
 ```

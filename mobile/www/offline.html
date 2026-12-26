@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Propelo · Offline</title>
+<title>Propelo · Can't connect</title>
 <meta name="theme-color" content="#FAF3E6">
 <style>
 :root{--cream:#FAF3E6;--ink:#151515;--text:#4F4A44;--pink:#FF85BA}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--cream);color:var(--ink);font-family:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center;overflow:hidden}
-main{text-align:center;padding:24px;margin-top:-8vh}
+main{text-align:center;max-width:380px;padding:24px;margin-top:-8vh}
 h1{font-size:40px;font-weight:500;letter-spacing:-.04em;margin:0}
 .brand{display:inline-flex;align-items:baseline;gap:2px;margin-bottom:24px;font-size:24px;font-weight:600;letter-spacing:-.05em}
 .brand i{width:7px;height:7px;border-radius:50%;background:var(--pink)}
@@ -26,9 +26,9 @@ a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <body>
 <main>
   <div class="brand">propelo<i></i></div>
-  <h1>You're offline</h1>
-  <p>Propelo will load again when your connection is back</p>
-  <a href="/">Retry <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v5h-5"/></svg></a>
+  <h1>Can't reach Propelo</h1>
+  <p>Check your connection, then try again. If other apps work, Propelo may be down for a moment.</p>
+  <a href="https://app.propelo.org/" data-app-url="https://app.propelo.org">Retry <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.6M20 4v5h-5"/></svg></a>
 </main>
 </body>
 </html>
