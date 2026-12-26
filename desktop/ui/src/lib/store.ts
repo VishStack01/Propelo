@@ -40,10 +40,14 @@ export function useApp<T>(pick: (s: State) => T): T {
 export const running = (s: State = state) => s.hunt?.run?.state === "running"
 export const nameOf = (s: State, bot: string) => s.team?.bots.find(b => b.id === bot)?.name || bot
 
+/* News can arrive out of order. `turn` goes up with every answer the person gives, and what was asked for before it is dropped. */
+let turn = 0, loads = 0
 export async function load() {
+  const t = turn, mine = ++loads
   const [apply, hunt, jobs, team, today] = await Promise.all([sure("GET", "/v1/apply"), sure<Hunt>("GET", "/v1/hunt"), sure("GET", "/v1/hunt/jobs"), sure<TeamInfo>("GET", "/v1/team"), sure<Today>("GET", "/v1/team/today")])
   const found = (await sure("GET", "/v1/hunt/jobs?stage=found")).body.jobs as Job[]   // in the order worth reading; the other stages in the order decided
-  set({ run: live(apply.body.run), me: apply.body.me, hunt: hunt.body, jobs: [...found, ...(jobs.body.jobs as Job[]).filter(j => j.stage !== "found")], team: team.body, today: today.body })
+  if (mine !== loads) return                                 // a newer look is on its way
+  set({ ...(t === turn ? { run: live(apply.body.run), me: apply.body.me } : {}), hunt: hunt.body, jobs: [...found, ...(jobs.body.jobs as Job[]).filter(j => j.stage !== "found")], team: team.body, today: today.body })
 }
 export async function loadCore() {
   const [p, s] = await Promise.all([sure("GET", "/v1/providers"), sure("GET", "/v1/settings")])
@@ -95,15 +99,16 @@ export function follow() {
   if (!LIVE.has(state.run?.state || "")) return
   pace = window.setTimeout(async () => {
     try {
-      const was = state.run?.state, r = (await sure("GET", "/v1/apply")).body
-      if (r.run?.state !== was) await load(); else set({ run: live(r.run) })
+      const t = turn, was = state.run?.state, r = (await sure("GET", "/v1/apply")).body
+      if (t !== turn) { /* the person has just done something newer */ } else if (r.run?.state !== was) await load(); else set({ run: live(r.run) })
     } catch { /* the next look will tell */ }
     follow()
   }, 450)
 }
 /** One request about the application. Whatever comes back is what the window shows. */
 export async function applyDo(path: string, body: unknown = {}, method = "POST"): Promise<boolean> {
-  try { const r = await must(method, "/v1/apply/" + path, body); set({ ...("run" in r ? { run: live(r.run) } : {}), ...("me" in r ? { me: r.me } : {}) }); await load(); follow(); return true }
+  turn++
+  try { const r = await must(method, "/v1/apply/" + path, body); turn++; set({ ...("run" in r ? { run: live(r.run) } : {}), ...("me" in r ? { me: r.me } : {}) }); await load(); follow(); return true }
   catch (e) { oops(e); return false }
 }
 

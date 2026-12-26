@@ -139,7 +139,7 @@ function Reply({ q, stop }: { q: Row; stop: React.ReactNode }) {
   const places = useApp(s => s.hunt?.countries)
   const [v, setV] = React.useState(""), [other, setOther] = React.useState(false), [keep, setKeep] = React.useState(!q.once), [first, setFirst] = React.useState<boolean | null>(null)
   const box = React.useRef<HTMLDivElement>(null)
-  React.useEffect(() => { box.current?.querySelector<HTMLElement>("textarea,input:not([type=checkbox]),select,button")?.focus({ preventScroll: true }) }, [other, first])
+  React.useLayoutEffect(() => { box.current?.querySelector<HTMLElement>("textarea,input:not([type=checkbox]),select,button")?.focus({ preventScroll: true }) }, [other, first])
   const send = (value: string) => void applyDo("answer", { key: q.id, value, keep: keep && !q.once })
   const later = <Button variant="ghost" onClick={() => void applyDo("answer", { key: q.id, hand: true })}>I'll do it in the form</Button>
   const again = q.once ? null : <label className="flex cursor-pointer items-center gap-2.5 text-[14.5px]"><Checkbox checked={keep} onCheckedChange={x => setKeep(x === true)} />Use this answer on other forms</label>

@@ -211,3 +211,33 @@ def test_no_confirmation_is_a_question_and_a_job_opened_by_hand_is_the_persons_w
     until(page, "document.querySelectorAll('[data-column=applied] [data-job]').length === 2")
     assert json.loads(page.evaluate("JSON.stringify([...document.querySelectorAll('[data-column=applied] [data-job]')].map(e => e.innerText.includes('Confirmed')))")) == [False, False]
     assert page.errors == [], page.errors
+
+
+@needs_chrome
+def test_a_late_refresh_never_takes_back_an_answer_or_what_is_being_typed(win, desk):  # noqa: F811
+    """On a slow computer a refresh asked for before an answer could arrive after it, bring the old question back and
+    empty the box. GitHub's slowest machine found it on 26 December."""
+    a = desk()
+    a.save_details(ME)
+    a.hunt.save_resume("cv.txt", "QXNoYSBSYW8gYW5hbHlzdCB3aXRoIFNRTCBhbmQgUHl0aG9u")
+    page = win.start()
+    nav(page, "Applications")
+    page.click("[data-job=n1]")
+    tray(page).locator("button", has_text="Start the application").click()
+    page.wait_for_selector("text=May you work in the United Kingdom", timeout=30_000)
+    late, held = [], [True]
+    page.route("**/v1/apply", lambda route: late.append((route, route.fetch())) if held[0] else route.continue_())       # read now, delivered later
+    tray(page).locator("button", has_text="Yes").click()
+    tray(page).locator("text=Question 2 of 2").wait_for()
+    tray(page).locator("button", has_text="Yes").click()
+    tray(page).locator("button", has_text="Up to 30 days").wait_for()
+    page.wait_for_timeout(400)
+    tray(page).locator("button", has_text="Up to 30 days").click()
+    tray(page).locator("textarea").fill("Because the numbers")
+    assert late
+    held[0] = False
+    for route, was in late:                                                                # the oldest news arrives last
+        route.fulfill(response=was)
+    page.wait_for_timeout(900)
+    assert tray(page).locator("textarea").input_value() == "Because the numbers"
+    assert page.errors == [], page.errors
