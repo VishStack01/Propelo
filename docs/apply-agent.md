@@ -1,31 +1,27 @@
 # The apply agent
 
-## When it may submit on its own
-All of these must hold:
-1. The kill switch is off (`propelo resume`).
-2. The role is `ready` with a passing review, or you approved it.
-3. Every **required** field resolved to `high` or `medium` confidence (set `allow_inferred_answers = false` in your profile to require `high`).
-4. No captcha, login wall or "already applied" notice on the page.
-5. The company has no submitted application in the last 180 days.
-6. Today's count is under your daily cap.
+## Who presses Submit
+You do. Propelo fills the form in, shows you every answer and where it came from, and stops.
 
-Otherwise the role stays in your batch with the exact reasons, for example:
-`'Why do you want to work at Demo Co?': Required: an essay question nobody has answered yet.`
+It presses Submit itself only when all of these hold:
+1. You named this exact site in `policy.auto_submit_sites`, because its owner allows it. LinkedIn, Naukri, Indeed and Wellfound can't be named.
+2. **Every** answer in the form, required or optional, was given or checked by you. One it worked out ("1.2 years of Python", a notice period matched to a range) needs your look first.
+3. The kill switch is off (`propelo resume`).
+4. The role is `ready` with a passing review, or you approved it.
+5. No captcha, login wall or "already applied" notice on the page.
+6. The company has no submitted application in the last 180 days, and today's count is under your daily cap.
 
 ## How answers are resolved
 `propelo/apply/answers.py`, in order:
 
-1. **Never auto-filled**: Aadhaar, PAN, passport, bank details, date of birth, passwords. Always escalated.
-2. **Diversity questions**: "Decline to self-identify" (or your profile's answer).
-3. **Profile fields**: name, email, phone, links, location, education, CTC, notice, start date, sponsorship, work authorization (country-aware), relocation, languages.
-4. **Brain-derived**: "years of experience with X" from the skill graph (`medium`).
-5. **Reviewed package answers**: exact question match (`high`), similar wording (`medium`).
-6. **Select / radio options**: exact, prefix and contains matches; numeric ranges ("16–30 days", "1–3 years"); yes/no synonyms.
-7. Anything else: optional → left blank; required → escalated.
-
-Work-authorization questions are answered from `terms.work_authorization`. If a
-question doesn't name a country and the role is abroad, it escalates rather
-than guess.
+1. **Never filled**: Aadhaar, PAN, passport, bank details, date of birth, passwords.
+2. **What you checked**: an answer to this exact question in the package's `checked` list, with the date. For work and visas it also has to be for the same country.
+3. **Work permission, sponsorship and visas**: only from `[work_rights.US]` (one block for each country, with `checked_on`). The country is the one in the question, else the one the job is in. "Do you need sponsorship" and "can you work without sponsorship" are read as opposites. An unclear question, country or list of choices goes to you, and so does an optional one.
+4. **Diversity questions**: only what your profile says. Nothing there means it is left for you.
+5. **Consent boxes and declarations**: always yours.
+6. **Profile fields**: name, email, phone, links, location, education, pay, notice, start date, relocation, languages. An empty one is a question, not an answer.
+7. **Worked out**: "years of experience with X" from the skill graph, numeric ranges, a similar question in the package (`medium`).
+8. Anything else: optional is left blank, required goes to you.
 
 ## What happens on submit
 1. `begin_submit` writes a `submitting` row keyed by company + canonical URL.

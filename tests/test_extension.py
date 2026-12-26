@@ -71,7 +71,8 @@ def test_fills_a_greenhouse_form_and_leaves_the_rest_to_you(browser):
     assert val("#phone") == "+91 90000 00000"  # what was already typed stays
     assert val("#q1") == "https://www.linkedin.com/in/asha" and val("#q2") == "https://asha.dev"
     assert page.eval_on_selector("#q3", "e => e.options[e.selectedIndex].text") == "Yes"
-    assert page.eval_on_selector('input[name=q4][value=no]', "e => e.checked")  # "remote only" means no sponsorship needed
+    assert not page.evaluate("[...document.querySelectorAll('input[name=q4]')].some(e => e.checked)")   # sponsorship is never answered for you
+    assert [n for n in r["needs"] if "sponsorship" in n["label"] and "depends on the country" in n["why"]]
     assert page.eval_on_selector("#q5", "e => e.options[e.selectedIndex].text") == "30 days"
     assert val("#q6") == "14"
     assert page.eval_on_selector("#resume", "e => e.files.length && e.files[0].name") == "Asha-Rao.pdf" and r["resume"] == "attached"
@@ -88,6 +89,24 @@ def test_fills_a_greenhouse_form_and_leaves_the_rest_to_you(browser):
     assert page.eval_on_selector("#q7", "e => e.dataset.propelo") == "needs"
     info = page.evaluate("window.__propeloRead()")
     assert info["title"] == "AI Engineer" and info["company"] == "Acme"
+    page.close()
+
+
+@pytest.mark.parametrize("label", ["Do you need sponsorship?", "Can you legally work in the UK without sponsorship?", "Are you authorized to work in the United States?",
+                                   "Which visa do you hold?", "Are you authorized to work in India without sponsorship?"])
+@pytest.mark.parametrize("star", ["", " *"])
+def test_work_and_visa_questions_are_always_yours(browser, label, star):
+    page = browser.new_page()
+    page.route("https://jobs.example.com/a", lambda route: route.fulfill(status=200, content_type="text/html", body=f'''<form>
+        <label for="a">{label}{star}</label><select id="a"><option value="">Select</option><option>Yes</option><option>No</option></select>
+        <label for="b">Are you legally eligible to work in India?</label><select id="b"><option value="">Select</option><option>Yes</option><option>No</option></select>
+        <label for="c">{label}{star}</label><input id="c"></form>'''))
+    page.goto("https://jobs.example.com/a")
+    page.add_script_tag(path=str(EXT / "fill.js"))
+    everything = {**APPLICANT, "workAuth": "Citizen or permanent resident", "sponsorshipAbroad": "No"}
+    r = page.evaluate("d => window.__propeloFill(d)", {"applicant": everything, "resume": None, "watch": False})
+    assert page.evaluate("[a.value, b.value, c.value]") == ["", "Yes", ""]
+    assert sum("depends on the country" in n["why"] for n in r["needs"]) == 2
     page.close()
 
 
@@ -203,11 +222,11 @@ def test_long_indian_names_and_questions_that_mention_a_field(browser):
 def test_shadow_dom_forms_and_slow_pickers(browser):
     """Workday-style forms keep fields inside shadow roots and load dropdown options late; both are filled."""
     page = _open(browser, "shadow.html", "https://acme.wd5.myworkdayjobs.com/en-US/External/job/London/Data-Analyst_JR1/apply")
-    a = {**APPLICANT, "howHeard": "Company website", "sponsorshipAbroad": "Yes, I will need sponsorship"}
+    a = {**APPLICANT, "howHeard": "Company website", "relocate": "Yes"}
     r = page.evaluate("d => window.__propeloFill(d)", {"applicant": a, "resume": None})
     shadow = lambda sel, prop="value": page.evaluate(f"() => document.querySelector('wd-form').shadowRoot.querySelector('{sel}').{prop}")  # noqa: E731
     assert shadow("#fn") == "Asha" and shadow("#ln") == "Rao" and shadow("#em") == "asha@example.com"
-    assert page.evaluate("window.sponsorPicked") == "Yes"  # options arrived after 900 ms
+    assert page.evaluate("window.movePicked") == "Yes"  # options arrived after 900 ms
     assert page.evaluate("window.sourcePicked") == "Company website"  # searched on Enter
     assert shadow("#fn", "getAttribute('data-propelo')") == "filled"
     assert page.evaluate("!!document.querySelector('wd-form').shadowRoot.getElementById('propelo-marks')")  # outlines show inside the form

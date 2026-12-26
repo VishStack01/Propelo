@@ -46,8 +46,6 @@
     ["degree", /degree|qualification|education level/i],
     ["college", /college|university|school|institut/i],
     ["workAuthIndia", /(authori[sz]ed|eligible|legally (allowed|permitted)).{0,40}work.{0,40}india|work (authori[sz]ation|permit).{0,30}india/i],
-    ["workAuth", /(authori[sz]ed|eligible|legally (allowed|permitted|entitled)|(legal )?right) to work|work (authori[sz]ation|eligibility)/i],
-    ["sponsorshipAbroad", /sponsor/i],
     ["relocate", /relocat/i],
     ["city", /\bcity\b|current location|where are you (based|located)|^location\b|\blocation$|town/i],
     ["howHeard", /how did you (hear|find|learn)|where did you (hear|find)|referral source|^source$/i],
@@ -55,7 +53,7 @@
   ];
   // Questions about someone else (a referrer, a reference, an emergency contact) are never filled with your details.
   var OTHER_PERSON = /referr(er|ed by|ing employee)|\breference\b|emergency|guardian|father|mother|spouse|parent|recruiter'?s|manager'?s|employee'?s/i;
-  var CHOICE_KEYS = { workAuth: 1, workAuthIndia: 1, sponsorshipAbroad: 1, relocate: 1, noticePeriod: 1, degree: 1, backlogs: 1, servingNotice: 1, noticeBuyout: 1,
+  var CHOICE_KEYS = { workAuthIndia: 1, relocate: 1, noticePeriod: 1, degree: 1, backlogs: 1, servingNotice: 1, noticeBuyout: 1,
     bondOk: 1, currentlyEmployed: 1, shiftsOk: 1, officeOk: 1, preferredCities: 1 };
   var CTC = { expectedCtcLpa: 1, currentCtcLpa: 1, fixedCtcLpa: 1, variableCtcLpa: 1 };
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -171,19 +169,24 @@
     var parts = String(a.fullName || "").trim().split(/\s+/).filter(Boolean);
     if (key === "firstName" && !v) v = parts.length > 1 ? parts.slice(0, -1).join(" ") : (parts[0] || "");
     if (key === "lastName" && !v) v = parts.length > 1 ? parts[parts.length - 1] : "";
-    if (key === "sponsorshipAbroad" && /not applicable/i.test(v || "")) v = "No";
     // Someone applying outside India keeps pay as text with its currency: it goes into free-text boxes only, never a number box.
     if ((key === "expectedCtcLpa" || key === "currentCtcLpa") && (v === undefined || v === null || v === "") && (!el || (el.tagName !== "SELECT" && el.type !== "number")))
       v = (key === "expectedCtcLpa" ? a.expectedPay : a.currentPay) || "";
-    // "Are you authorised to work in the UK?": yes for a citizen, resident or visa holder. Someone who needs sponsorship answers it themselves.
-    if (key === "workAuth" && v) v = /sponsor/i.test(v) ? "" : "Yes";
     if ((key === "expectedCtcLpa" || key === "currentCtcLpa") && v !== undefined && v !== null && v !== "") v = String(v);
     if (key === "experienceYears" && v !== undefined && v !== null && v !== "") v = String(v);
     if (key === "graduationYear" && v) v = String(v);
     return v === undefined || v === null ? "" : String(v);
   }
+  // Sponsorship and work permission depend on the country, and "do you need sponsorship" and "can you work without it" are
+  // opposites. One saved answer can't cover them, so they are always yours, even when the form lets you skip them.
+  var RIGHTS = /sponsor|\bvisas?\b|immigration|citizen|permanent residen|green card|work(ing)? (permit|authori[sz]ation|eligibility)|(authori[sz]ed|eligible|entitled|permitted|allowed|right|legally).{0,40}\bwork\b/i;
+  function yoursToAnswer(label, els, out) {
+    out.needs.push({ label: label || "A question about work or visas", why: "This depends on the country. Answer it yourself." });
+    els.forEach(function (e) { mark(e, "needs"); });
+  }
   function matchKey(label, hint) {
     if (SENSITIVE.test(label) || SENSITIVE.test(hint)) return "__sensitive";
+    if (RIGHTS.test(label) && (/sponsor|\bvisas?\b|\bnot\b|n't\b/i.test(label) || !RULES.some(function (r) { return r[0] === "workAuthIndia" && r[1].test(label); }))) return "__rights";
     var other = OTHER_PERSON.test(label);
     for (var i = 0; i < RULES.length; i++) if (RULES[i][1].test(label)) return other && RULES[i][0] !== "howHeard" ? "" : RULES[i][0];
     if (other) return "";
@@ -327,6 +330,7 @@
     el.setAttribute("data-propelo-seen", "1");
     if (key === "__sensitive") { out.skippedSensitive++; return Promise.resolve(); }
     if (comboHasValue(el)) return Promise.resolve();
+    if (key === "__rights") { yoursToAnswer(label, [el], out); return Promise.resolve(); }
     el.__combo = true;
     var want = key ? valueFor(key, a, label, el) : "";
     if (/gender|ethnic|race|veteran|disabilit|caste|religio/i.test(label)) want = "";
@@ -383,6 +387,7 @@
         if (group.some(function (r) { return r.checked; })) return;
         var q = questionOf(el, group);
         var gkey = matchKey(q, el.name || "");
+        if (gkey === "__rights") { yoursToAnswer(q, group, out); return; }
         var want = gkey && gkey !== "__sensitive" && CHOICE_KEYS[gkey] ? valueFor(gkey, a, q, el) : "";
         var opts = group.map(function (r) { return { el: r, text: labelOf(r) || r.value }; });
         var hit = want ? pickOption(opts, want) : null;
@@ -393,6 +398,7 @@
 
       var current = el.tagName === "SELECT" ? (el.selectedIndex > 0 ? el.value : "") : el.value;
       if (String(current || "").trim()) return; // never overwrite what's there
+      if (key === "__rights") { yoursToAnswer(label, [el], out); return; }
       var v = key ? valueFor(key, a, label, el) : "";
       if (key === "gender" || /gender|ethnic|race|veteran|disabilit|caste|religio/i.test(label)) v = ""; // voluntary questions stay with you
       if (el.tagName === "SELECT") {

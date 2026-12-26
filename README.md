@@ -145,7 +145,7 @@ Every AI output passes a code check before you see it: quotes must appear in the
 | Score | 1–5 against your brain with evidence per requirement, gaps, confidence and a verdict; 4.0 is the apply line | `evaluate` skill, `propelo eval-check` |
 | Tailor | Resume where every bullet cites the brain, an ATS-safe PDF checked line by line, cover note, screening answers, keyword coverage, cliché check | `tailor` skill, `propelo claims-check`, `render`, `keywords`, `writing-check` |
 | Review | Independent model checks claims, defensibility, 6-second scan, objections | `reviewer` skill |
-| Apply | Fills the company's form, submits only when every required answer is covered | `propelo apply`, `apply` skill |
+| Apply | Fills the company's form and stops for you to press Submit. Never guesses an answer about work or visas | `propelo apply`, `apply` skill |
 | Outreach | Referral asks to people you already know, hiring-manager, recruiter and LinkedIn notes, follow-ups on day 7 and 14 | `outreach` skill, `propelo warm-intros`, `followups` |
 | Track & learn | Inbox sync, funnel, score calibration, skills gap, weekly experiment | `tracker`, `weekly-review` skills, `propelo stats`, `calibrate`, `gaps` |
 | Interview & offer | Prep plan, practice, debriefs, red flags, offer-letter walk-through, negotiation brief | `coach` skill, `propelo salary-gap` |
