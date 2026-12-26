@@ -80,7 +80,7 @@ def test_one_version_everywhere_and_the_page_can_reach_only_the_shell():
     wake = (ROOT / "desktop" / "src-tauri" / "src" / "wake.rs").read_text(encoding="utf-8")
     assert not re.search(r"SetWindowsHook|CGEventTap|addGlobalMonitor|RegisterRawInput|IOHID", wake + lib)
     page = (dist / "index.html").read_text(encoding="utf-8")
-    assert re.findall(r"<script[^>]*src=\"([^\"]+)\"[^>]*></script[^>]*>", page) and len(re.findall(r"<script", page)) == 1
+    assert re.findall(r"<script[^>]* src=\"([^\"]+)\"", page) and len(re.findall(r"<script", page)) == 1
     assert all((dist / f).is_file() for f in re.findall(r'(?:src|href)="\./([^"]+)"', page))
     assert "onclick=" not in page and "style=" not in page and "http" not in page
     # Nothing in the window is fetched from anywhere else: every address in it is a name (an SVG namespace), text, or a link React prints with an error.

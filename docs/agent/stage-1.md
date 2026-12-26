@@ -13,6 +13,7 @@ the inspection found. No new abilities.
 | The Cloudflare service's tests | 20 passed, 0 failed |
 | The app built and started on GitHub's Apple Mac, Intel Mac and Windows machines, before these fixes (commit 77a4986) | Passed |
 | Practice forms filled in with real Chrome on both Macs, before these fixes | 16 passed on each, none skipped |
+| The same with the fixes in (commit d1c9872) | Intel Mac: 20 passed, none skipped. Windows: built and started. GitHub's own test machines: 1,079 passed, 1 skipped. Apple Mac: GitHub had no machine free, so it did not run on that commit |
 | A hostile practice form asking for 15 private things and planting an instruction | **Failed at first**, see 4 |
 | A job link that leads to another site, and a page that changes address after it was read | **Failed at first**, see 4 |
 
