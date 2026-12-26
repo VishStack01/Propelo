@@ -4,6 +4,12 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Safety
+- **Fixed: a missing answer about visa sponsorship was filled in as "No" and marked certain.** Work permission, sponsorship and visas are now answered only from what you checked for that country, with the date (`[work_rights.US]` in the profile). An unclear question, country or list of choices comes to you, and so does an optional one. "Do you need sponsorship" and "can you work without sponsorship" used to get the same answer; they are read as opposites now. The old `terms.needs_sponsorship` and `terms.work_authorization` settings are no longer read.
+- **Fixed: an empty profile field could count as an answer.** Empty backlogs, internships, relocation, US hours and employment status went out as "No". They are questions now.
+- **Propelo fills the form in and stops.** It presses Submit only on a site you named in `policy.auto_submit_sites`, and only when you gave or checked every answer. LinkedIn, Naukri, Indeed and Wellfound can't be named. Consent boxes are always yours, and diversity questions use only what your profile says.
+- **The Chrome extension (2.10.0) leaves every question about sponsorship and visas to you**, apart from a plain "may you work in India".
+
 ### Website and front page
 - **A new home page** for the app, with a moving night sky that shows where the jobs come from (real logos and flags), a three-step story from found to applied, prices, and the same top and bottom on every page.
 - **Three diagrams** in the README, made by `design/diagrams/render.py`: how the parts fit together, one job step by step, and what stays on your computer.
