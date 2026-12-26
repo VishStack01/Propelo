@@ -39,3 +39,6 @@ dist/
 .claude/skills/impeccable/
 .claude/skills/shadcn/
 .claude/skills/web-design-guidelines/
+
+# Node
+node_modules/

@@ -26,6 +26,14 @@ flowchart LR
 | Extension | Manifest V3 | Autofills, never submits |
 | Mobile | Capacitor shell around the web app | Not built in this audit |
 
+## Propelo Desktop (separate from everything above)
+
+A desktop app for macOS and Windows is being built on the `feature/propelo-desktop` branch: a Tauri shell
+(`desktop/`), plain web pages, and a local Python runtime (`propelo/desktop/`). It shares `propelo/llm.py` and
+nothing else: it has no account, uses none of the cloud app's routes or tables, and changes no file under
+`propelo/cloud`. Its architecture decision, requirements register, compatibility matrix and security notes are in
+[docs/desktop/](../desktop/README.md), with their own consistency test (`tests/test_desktop_docs.py`).
+
 ## Strengths
 - Small surface: one web process, one worker, one database; easy to reason about and cheap (fits the free/low
   Render tiers apart from the database).

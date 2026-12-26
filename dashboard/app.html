@@ -2332,7 +2332,7 @@ function renderApplicantForm(){
         ${inp('state', india ? 'State' : 'State, province or region', 'text', {ph: india ? 'e.g. Karnataka' : ''})}
         ${india ? inp('pinCode', 'PIN code', 'text', {ph: '6 digits', attrs: ' inputmode="numeric" maxlength="6" pattern="[0-9]{6}"'}) : inp('pinCode', 'Postal code', 'text', {attrs: ' maxlength="12" autocomplete="postal-code"'})}
         ${india ? sel('workAuthIndia', 'Authorized to work in India', ['Yes', 'No']) : sel('workAuth', 'Your right to work where you are applying', WORK_AUTH)}
-        ${india ? sel('sponsorshipAbroad', 'Need visa sponsorship for roles abroad', ['Not applicable, remote only', 'Yes', 'No'], 'Not applicable, remote only') : sel('sponsorshipAbroad', 'Will you need visa sponsorship, now or later', ['Yes', 'No'], obj(state.settings).needsSponsorship ? 'Yes' : 'No')}
+        ${india ? sel('sponsorshipAbroad', 'Need visa sponsorship for roles abroad', ['Ask me each time', 'Not applicable, remote only', 'Yes', 'No'], 'Ask me each time') : sel('sponsorshipAbroad', 'Will you need visa sponsorship, now or later', ['Ask me each time', 'Yes', 'No'], 'Ask me each time')}
         ${india ? sel('relocate', 'Open to relocating', ['Yes', 'Within south India', 'No'], 'Within south India') : sel('relocate', 'Open to relocating', ['Yes', 'No'], 'Yes')}
         ${sel('gender', 'Gender, for optional diversity questions', ['Prefer not to say', 'Woman', 'Man', 'Non-binary'], 'Prefer not to say')}
         ${inp('howHeard', '"How did you hear about us?"', 'text', {ph: "Company careers page", full: true})}

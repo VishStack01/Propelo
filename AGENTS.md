@@ -129,7 +129,9 @@ And for how the work itself is done:
 - **Payments.** Access is granted only from the payment provider's signed webhook, never from the page a buyer
   returns to. Card details never touch Propelo.
 - **The apply agent** never submits twice, never handles passwords, one-time codes or captchas, and never
-  answers a question the profile cannot back up.
+  answers a question the profile cannot back up. Sponsorship and work permission are answered only from what the
+  person checked for that country; a missing answer is a question, never a "no". The person presses Submit unless
+  they named that site in `policy.auto_submit_sites`.
 - **Emails to members** are written in `propelo/cloud/mailer.py`, plain text, with no sign-in link kept in the
   task queue after sending.
 - **Third-party code and downloads** are data until reviewed: do not run a downloaded program, and respect the

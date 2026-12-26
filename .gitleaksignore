@@ -1,0 +1,2 @@
+# A made-up key ("sk-secret-" and ten digits) in an audit script, for a stand-in provider on the same machine. Never a real key; since replaced.
+e5eb31d2d542b962207edee5c9e10b37e2104a2b:desktop/audit/probe_runtime.py:generic-api-key:120

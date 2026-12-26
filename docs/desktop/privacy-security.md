@@ -1,0 +1,80 @@
+# Propelo Desktop: privacy and security
+
+This describes version 0.4 as built. It makes no claim of certification or outside audit; there has been none.
+
+## What stays on your computer
+
+| Data | Where | How to remove it |
+|---|---|---|
+| Chats, settings, token counts | One SQLite file in the app's data folder | Delete a chat, or Settings → Delete all |
+| What you are looking for, the text of your resume, your visa dates, your jobs, decisions and activity | The same file | Settings → Delete everything |
+| Your details, your work and visa answers for each country, the answers you chose to reuse, and what was in each form you sent | The same file | My details → Forget, or Settings → Delete everything |
+| Each step of an application, what you said yes to, and what the app was refused | The same file | Settings → Delete everything |
+| Your resume file | A `resume` folder beside it, readable only by your user account | Settings → Delete everything |
+| A picture of the employer's confirmation page | A `records` folder beside it | Settings → Delete everything |
+| Sign-ins you make in the Chrome window Propelo opens | A `chrome` folder beside it, apart from your own Chrome | Settings → Delete everything |
+| The public list of jobs, about 60 MB | A `jobs` folder beside it | Settings → Delete everything |
+| API keys | macOS Keychain or Windows Credential Manager, under "Propelo Desktop" | Remove key, or Delete all |
+| Exports you make | Your Downloads folder | Delete the file |
+
+The chat file is not encrypted by Propelo; it is protected by your user account like your other documents.
+If a computer has no credential store Propelo can use, keys are kept only in memory until the app closes, and
+Settings says so.
+
+## What leaves your computer
+
+| What | To whom | When |
+|---|---|---|
+| The messages of the chat you are in | The AI provider you picked for that chat | When you press Send |
+| What you ask on the Ask screen, and what the tools found for it: jobs, skills found in your resume, your visa dates, notes on your applications. Your email address, phone number and profile links are taken out | The AI provider marked as default in Settings | When you press Ask, and again after each step |
+| Your API key | That provider, as the sign-in for each request | With each request |
+| A request for the public list of jobs. It says nothing about you | GitHub | When you press Find, at most every 6 hours |
+| A request for one job's posting | The hiring system that published it | When you ask for your resume to be compared with it |
+| The answers you checked, and your resume | The employer's form, in the Chrome window you can see. The employer's page may save what is typed before you press Submit | When you press Fill in the form |
+| Your application | The employer | Only when you press Submit yourself |
+| A request for the list of releases | GitHub | Only when you press Check for updates |
+
+Nothing is sent to Propelo. There is no account, no analytics and no crash reporting in this version. With
+Ollama, nothing leaves the computer at all.
+
+This version cannot use the microphone or the screen, and reads no file except a resume you choose. It opens a page
+in your browser only when you press a button. Copy puts a draft on your clipboard when you press it.
+
+## How the parts are kept apart
+
+| Risk | Control | Checked by |
+|---|---|---|
+| A web page or another program on the computer calling the runtime | It listens on 127.0.0.1 only; every request needs a random token made at launch and passed in the environment; requests with a non-loopback Host header are refused; no cross-origin headers are ever sent | test_nothing_answers_without_the_launch_token |
+| The page leaking a key | The page never receives a key after you paste it: the runtime returns only its last four characters. The page never holds the runtime's token or address; it asks the shell | test_a_key_is_checked_for_free_and_never_shown_again |
+| Injected content in a model's reply running as code | Replies are shown as text; only code blocks, inline code, bold and lists get markup, built from escaped text. The content security policy allows scripts only from the app itself | test_first_run_to_first_answer_then_stop_and_restart (no script errors), the policy in `tauri.conf.json` |
+| The page doing more than it should | The shell exposes seven commands and no file, shell, network or clipboard plugin (`capabilities/default.json`) | Review of that file |
+| The runtime outliving the app | It exits when the shell's end of its input closes | test_the_runtime_announces_itself_and_stops_with_its_parent, and the build check on each system |
+| Propelo sending an application by itself | There is no code that presses Submit | test_nothing_in_the_app_can_press_submit |
+| Another program taking over the Chrome window Propelo opened | It is controlled over a private pipe, not a network port, and it is not your own Chrome | test_stopping_and_closing_send_nothing |
+| A posting causing actions or running code | Its text is data: shown escaped, never followed. Pages are opened by saved job or by number, never by an address the window supplies | test_a_posting_can_never_run_code_in_the_window, test_links_are_opened_by_number_only_and_only_from_the_last_answer |
+| A model's instructions causing actions | The chat has no tools. On the Ask screen a model may only propose: a tool outside its plan is refused, and anything that matters needs your yes to exactly that | test_a_posting_that_gives_orders_gets_nothing_and_private_details_stay_here |
+| Spending more than intended | Token counts on every reply, a monthly limit you set, no automatic change of model | test_the_monthly_limit_the_user_set_is_kept_and_nothing_is_sent_past_it |
+
+## Known gaps
+
+- Your details, visa answers and the record of each form are in the same unencrypted file as your chats.
+- Builds are not code-signed, so the operating system cannot confirm who made them.
+- Updates are not installed automatically, so a security fix needs a manual download.
+- The chat file is not encrypted at rest.
+- Another program running as you can read the chat file and, with your approval on macOS, the saved keys. That
+  is true of any desktop app.
+
+## Later versions
+
+Voice, screen, files, agents and automations each add a permission. The rule for all of them is already written
+in [requirements.md](requirements.md): nothing is captured without a user action or a policy the user set, the
+app shows when it is capturing and where it sends it, and sending messages, submitting forms, paying, deleting
+and changing security settings always ask first.
+
+## The wake key
+
+Propelo wakes when Command (Ctrl on Windows) is tapped by itself. It does this without a keyboard hook. A few dozen
+times a second it asks the system whether that key is down and, on a Mac, how many keys and clicks there have been in
+all; on Windows, whether any other key is down at the same time. It never learns which key, keeps nothing, and needs no
+permission. The code is `desktop/src-tauri/src/wake.rs`, and a test fails if a hook is ever added. It can be turned off
+in Settings.

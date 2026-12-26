@@ -4,6 +4,32 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Safety
+- **Fixed: a missing answer about visa sponsorship was filled in as "No" and marked certain.** Work permission, sponsorship and visas are now answered only from what you checked for that country, with the date (`[work_rights.US]` in the profile). An unclear question, country or list of choices comes to you, and so does an optional one. "Do you need sponsorship" and "can you work without sponsorship" used to get the same answer; they are read as opposites now. The old `terms.needs_sponsorship` and `terms.work_authorization` settings are no longer read.
+- **Fixed: an empty profile field could count as an answer.** Empty backlogs, internships, relocation, US hours and employment status went out as "No". They are questions now.
+- **Propelo fills the form in and stops.** It presses Submit only on a site you named in `policy.auto_submit_sites`, and only when you gave or checked every answer. LinkedIn, Naukri, Indeed and Wellfound can't be named. Consent boxes are always yours, and diversity questions use only what your profile says.
+- **The Chrome extension (2.10.0) leaves every question about sponsorship and visas to you**, apart from a plain "may you work in India".
+
+### Propelo Desktop 0.4.0: it fills in the form, and you press Submit
+- **Applying, from approved to confirmed.** Propelo opens the employer's form in a separate Chrome window, reads every question, and shows you each answer and where it came from before anything is typed. You press Submit; no code in the app can. When the employer's page confirms it, their words and what was in the form are kept. Without a confirmation it asks you, and never tries twice. Mac only for now.
+- **Work and visa questions are asked, not guessed.** Two plain questions for each country, with nothing chosen beforehand. Dates of birth, ID numbers and consent boxes are always left to you.
+- **Applications is now one conversation for each job**, with the next step always at the bottom. It replaces the board you dragged cards on.
+- **My details**: what forms are filled in from, your answers for each country, and the answers you chose to reuse. Each can be changed or forgotten.
+- **Postings that say they sponsor come first**, with their exact words and the date they were read. Public sponsor records are shown separately, and E-Verify no longer counts as a sign of sponsorship.
+- **Your resume file is now kept**, not only its text, because forms ask for the file.
+- **How is it going?** Analyst counts what was sent, confirmed and answered, with forms Propelo filled in kept apart from ones done by hand.
+- **Fixed before release: private things.** A practice form built to misbehave showed the app would ask for one-time codes, birthdays, a mother's maiden name and visa numbers. It now leaves those, every password box and every typed signature to you, and never reads what you put there. The Chrome extension's list was brought in line.
+- **Fixed before release: links that lead elsewhere.** The app follows the address the form is really on, refuses the sites it promises to leave alone even after a redirect, and stops if the page moves while it is typing.
+- **Ask, in your own words (not finished).** Say what you need; the plan is shown before anything is done, you are asked before anything that matters, and the app itself decides whether it worked. It needs your own AI key and has only been tried with scripted stand-ins so far.
+- **Applying now survives anything.** Every step is written down before it starts. The app was killed at 44 different moments of an application, and each time it opened again with the truth or a question, and nothing was sent twice. Your yes to filling in the form counts only for the answers on your screen.
+- Not in this version: writing a resume or answers for a job, email, form filling on Windows. No real application has been sent with it yet. How it will be tried first: [docs/desktop/pilot.md](docs/desktop/pilot.md).
+
+### Propelo Desktop 0.2.0: the job hunt
+- **Jobs, Applications and Activity.** The desktop app opens on one question, finds real jobs that fit, says why each one is there, and keeps track of what you approve, skip and send. No account and no AI key.
+- **Ten bots on one engine**, one for each part of the job hunt, each with a first real task and an honest list of what it can and can't do yet. They can be renamed.
+- **Secure connections on a Mac without Python.** The packaged app now uses macOS's own certificate list. Before, it carried none, so on a Mac without Python every secure address could have been refused.
+- The plan, with all 56 requested features: [docs/desktop/job-hunt-plan.md](docs/desktop/job-hunt-plan.md).
+
 ### Website and front page
 - **A new home page** for the app, with a moving night sky that shows where the jobs come from (real logos and flags), a three-step story from found to applied, prices, and the same top and bottom on every page.
 - **Three diagrams** in the README, made by `design/diagrams/render.py`: how the parts fit together, one job step by step, and what stays on your computer.
@@ -37,6 +63,25 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 - **A notice before any renewal.** Monthly plans now email the member 3 days before each renewal with the date, the price and how to stop it; a 90-day pass emails a week before it ends, saying nothing will be charged. Each notice is sent once. A cancelled plan, a plan given by staff and a lapsed plan get none. The terms and the pricing page say so.
 - **Marketing consent is in the privacy terms**: a member's name, photo, words or results are never used to promote Propelo without written agreement.
 - `docs/competitors.md` lists the complaints in competitors' public reviews (billing, silent support, stale or irrelevant roles, invented resume content, autofill that fails quietly, wrong sponsorship labels) with links, what Propelo does about each and where that is tested, and what is still unanswered.
+
+### Propelo Desktop 0.1.0 (in progress, `feature/propelo-desktop`)
+
+- A desktop app for macOS and Windows: a Tauri 2 shell, plain web pages and a local Python runtime packaged inside
+  the app. Chat with streaming, Stop and Try again; set up Anthropic, OpenAI, Google Gemini, OpenRouter or
+  Ollama with your own key, checked without spending tokens; a global shortcut for a quick question; token counts
+  and a monthly limit you set; export and delete everything.
+- Keys are kept in the system credential store. The runtime listens on 127.0.0.1 only, needs a per-launch token,
+  and stops when the app does. The page can call only the shell's seven commands.
+- A `desktop` workflow builds the macOS (Apple Silicon and Intel) and Windows installers, starts each built app,
+  and fails if it misses the start-up, memory or CPU budget or leaves a process behind.
+- Not built yet, and labelled so in the app: voice, memory, files, screen help, agents, automations, the Career
+  Agent. Installers are unsigned test builds until the Apple and Windows certificates exist.
+- Nothing in the website, the cloud app, its database or its APIs changed.
+- **Fixed after the 23 December 2026 audit:** Stop is labelled Stopped, not Failed; "Export all chats" covers every chat, not
+  500; deleted chats are wiped from the disk; deleting chats no longer lifts the monthly limit; a reply cut off half way
+  says so; a key is never sent in the clear or to another server; the local service restarts after a crash and no typed
+  message is lost; a damaged data file is kept and the app still opens. The evidence is in `docs/desktop/audit/`.
+- The desktop app has the owner's app icon, and its window fits small screens.
 
 ### Focus: the United States, the United Kingdom, Ireland and the Netherlands
 - **Dollars only for members.** The India plans (Pro ₹799, Ultra ₹1,999, with smaller AI allowances) are removed before anyone bought them. Every member pays in US dollars through Dodo Payments, which charges in their own currency. A rupee checkout or pass is refused with "Plans are priced in US dollars". Razorpay stays only for rupee payment links from consultancies and agencies in India, and for any older rupee subscription until it ends. `PRO_PRICE_INR`, `ULTRA_PRICE_INR`, `PRO_AI_CREDITS_INR`, `ULTRA_AI_CREDITS_INR`, `PASS_PRICE_INR`, `GUARANTEE_INTERVIEW_PRICE_INR`, `RAZORPAY_PLAN_PRO` and `RAZORPAY_PLAN_ULTRA` are no longer read.

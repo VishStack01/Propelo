@@ -3,7 +3,7 @@
 <body>
 <h1>Data Analyst</h1>
 <!-- A Workday-style form built from a web component: every field sits inside an open shadow root,
-     the sponsorship list loads its options after 900 ms, and the source box only searches on Enter. -->
+     the relocation list loads its options after 900 ms, and the source box only searches on Enter. -->
 <wd-form></wd-form>
 <script>
 window.submitted = false;
@@ -16,7 +16,7 @@ class WdForm extends HTMLElement {
         <div><label for="fn">First name *</label><input id="fn" required></div>
         <div><label for="ln">Last name *</label><input id="ln" required></div>
         <div><label for="em">Email *</label><input id="em" type="email" required></div>
-        <div><label id="spl">Will you now or in the future require visa sponsorship? *</label>
+        <div><label id="spl">Are you willing to relocate? *</label>
           <button type="button" id="sp" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="spl" aria-controls="splist" aria-required="true">Select One</button>
           <ul id="splist" role="listbox"></ul></div>
         <div><label for="src">How did you hear about us? *</label>
@@ -29,7 +29,7 @@ class WdForm extends HTMLElement {
       sp.setAttribute("aria-expanded", "true");
       setTimeout(() => {
         spl.innerHTML = ["Yes", "No"].map(x => `<li role="option">${x}</li>`).join("");
-        spl.querySelectorAll("[role=option]").forEach(o => o.addEventListener("click", () => { sp.textContent = o.textContent; window.sponsorPicked = o.textContent; spl.innerHTML = ""; }));
+        spl.querySelectorAll("[role=option]").forEach(o => o.addEventListener("click", () => { sp.textContent = o.textContent; window.movePicked = o.textContent; spl.innerHTML = ""; }));
       }, 900);
     });
     const src = r.getElementById("src"), sl = r.getElementById("srclist");

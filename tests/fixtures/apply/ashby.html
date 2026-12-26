@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><title>AI Software Engineer</title><style>.r::after{content:"*"}.tiny{width:1px;height:1px;opacity:0;position:absolute}button[aria-pressed=true]{background:#cfc}</style></head><body>
+<!-- Built like the forms on jobs.ashbyhq.com: Yes and No are buttons, the star is drawn by the styling, and the first file box is a shortcut that reads a resume. -->
+<div class="autofill"><p>Autofill from resume</p><input type="file" class="tiny"><button type="button">Upload file</button></div>
+<div class="_fieldEntry" data-field-path="n"><label class="_heading _required r" for="n">Name</label><input id="n" name="_systemfield_name" required></div>
+<div class="_fieldEntry"><label class="_heading _required r" for="e">Email</label><input id="e" type="email" required></div>
+<div class="_fieldEntry"><label class="_heading _required r" for="r">Resume</label><div><input id="r" type="file" class="tiny"><button type="button">Upload File</button> or drag and drop here</div></div>
+<div class="_fieldEntry"><label class="_heading _required r" for="s">Do you require sponsorship?</label><div role="group" class="_yesno"><button type="button" aria-pressed="false" data-option="yes">Yes</button><button type="button" aria-pressed="false" data-option="no">No</button><input type="checkbox" class="tiny" tabindex="-1" name="s"></div></div>
+<div class="_fieldEntry"><label class="_heading" for="m">If necessary, are you open to relocating?</label><div role="group" class="_yesno"><button type="button" aria-pressed="false">Yes</button><button type="button" aria-pressed="false">No</button><input type="checkbox" class="tiny" name="m"></div></div>
+<div class="_fieldEntry"><label class="_heading r" for="u">Please provide your LinkedIn URL (Mandatory)</label><input id="u" type="url"></div>
+<div role="group" class="bar"><button type="submit" aria-pressed="false" onclick="window.sends=(window.sends||0)+1">Submit Application</button><button type="submit" aria-pressed="false" onclick="window.sends=(window.sends||0)+1">Save</button></div>
+<script>document.querySelectorAll('._yesno').forEach(g => { const b = [...g.querySelectorAll('button')]; b.forEach(x => x.addEventListener('click', () => b.forEach(y => y.setAttribute('aria-pressed', String(y === x))))); });</script></body></html>
