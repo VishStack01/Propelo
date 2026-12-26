@@ -46,7 +46,8 @@ class Site(BaseHTTPRequestHandler):
             return self.reply(200, Site.jobs) if Site.jobs else self.reply(404, {"error": "no"})
         f = PUBLIC / (path.strip("/") or "index")
         f = f if f.suffix else f.with_suffix(".html")
-        ok = f.is_file()
+        f = f.resolve()
+        ok = f.is_relative_to(PUBLIC.resolve()) and f.is_file()
         f = f if ok else PUBLIC / "404.html"
         return self.reply(200 if ok else 404, f.read_bytes(), TYPES[f.suffix])
 

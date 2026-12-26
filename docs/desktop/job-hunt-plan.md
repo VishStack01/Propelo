@@ -38,7 +38,7 @@ Each step ends with something that can be opened and used, and waits for the own
 | Step | What a person can do after it | State |
 |---|---|---|
 | 1 | Find real jobs, see why each fits, approve or skip, open the application, keep track, and ask each bot for its first task | Built, 24 December 2026 |
-| 2a | Approve a job and have the form filled in, in a separate Chrome window, from their own details, resume and answers. They press Submit, and the app records the employer's confirmation | Built, 26 December 2026. Not yet tried on a real Mac or with a real submission |
+| 2a | Approve a job and have the form filled in, in a separate Chrome window, from their own details, resume and answers. They press Submit, and the app records the employer's confirmation | Built, 26 December 2026. Works with practice forms in Chrome on a build Mac. Not yet tried with a real submission |
 | 2b | A resume and written answers drafted for that job, each line tied to something in their own record | Next |
 | 3 | Approve an email to a hiring manager or recruiter and have it go from their own Gmail in that person's morning | Planned |
 | 4 | Have replies read, applications moved along, and follow-ups stopped when someone answers | Planned |

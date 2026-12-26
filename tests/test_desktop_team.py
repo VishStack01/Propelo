@@ -1,5 +1,6 @@
 """The ten bots: every feature has an owner and an honest state, every button does real work, and nothing is sent."""
 
+import re
 import base64
 import json
 from datetime import date, timedelta
@@ -58,7 +59,7 @@ def test_gatekeeper_and_guide_count_the_days_and_show_the_source(crew):
         crew.do("guide", "dates", {})
     end = date.today() + timedelta(days=100)
     r = crew.do("gatekeeper", "visa", {"status": "uk-graduate", "permitEnd": end.isoformat()})
-    assert r["headline"] == "100 days left on your Graduate visa" and any("GOV.UK" in x["label"] for x in r["links"]) and "not legal advice" in r["foot"]
+    assert r["headline"] == "100 days left on your Graduate visa" and any(x["label"].startswith("GOV.UK") for x in r["links"]) and "not legal advice" in r["foot"]
     assert "in 100 days" in json.dumps(crew.do("guide", "dates", {})["rows"])
     for bad in ({"status": "nope"}, {}, {"status": "uk-graduate", "permitEnd": "soon"}):
         with pytest.raises(ValueError):
@@ -109,7 +110,7 @@ def test_networker_drafts_and_sends_nothing(crew):
         crew.do("networker", "cost", {"job": "a-analyst"})
     crew.do("gatekeeper", "visa", {"status": "uk-student"})
     r = crew.do("networker", "cost", {"job": "a-analyst"})
-    assert "£525" in r["copy"][0]["text"] and "https://www.gov.uk/" in r["copy"][0]["text"]
+    assert "£525" in r["copy"][0]["text"] and re.search(r"https://www\.gov\.uk/[a-z-]+", r["copy"][0]["text"])
 
 
 def test_tracker_asks_for_two_follow_ups_and_then_stops(crew):

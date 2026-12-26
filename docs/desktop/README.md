@@ -6,8 +6,8 @@ built the way it is, what is finished and what is not.
 **Status, 26 December 2026: version 0.4.0, step 2a of [the job hunt plan](job-hunt-plan.md).** It finds real jobs
 that fit, fills in the employer's form in a separate Chrome window (on a Mac), asks what it doesn't know, stops for you
 to press Submit, and keeps the employer's own confirmation. It has been tried on practice forms served from this
-computer and has read two real employers' forms. It has not been used to send a real application, and form filling has
-not been run on a real Mac. It doesn't write resumes or send emails yet. Builds are unsigned test builds.
+computer, also in the real Google Chrome on a build Mac, and has read two real employers' forms. It has not been used
+to send a real application, and nobody has filled in a form with the installed app on their own Mac. It doesn't write resumes or send emails yet. Builds are unsigned test builds.
 
 | Document | What it answers |
 |---|---|
