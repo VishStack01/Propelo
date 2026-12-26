@@ -2,6 +2,7 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Icon } from "@/components/ui/icon"
 import { Face } from "@/app/crew"
+import { cn } from "@/lib/utils"
 import { go, nameOf, running, set, stopFind, useApp, type View } from "@/lib/store"
 import { key } from "@/lib/words"
 
@@ -11,8 +12,9 @@ const COUNTED = ["approved", "applied", "interview", "offer", "rejected"]
 export function Shell({ children }: { children: React.ReactNode }) {
   const view = useApp(s => s.view), counts = useApp(s => s.hunt?.counts), waiting = useApp(s => s.today?.items.length || 0)
   const n: Partial<Record<View, number>> = { today: waiting, jobs: counts?.found || 0, apps: COUNTED.reduce((t, k) => t + (counts?.[k] || 0), 0) }
+  const at = view === "me" ? "apps" : view
   const item = (v: View, label: string, icon: string) => (
-    <button key={v} type="button" className="rail-item" aria-current={view === v ? "page" : undefined} onClick={() => go(v)}>
+    <button key={v} type="button" className="rail-item" aria-current={at === v ? "page" : undefined} onClick={() => go(v)}>
       <Icon name={icon} size={19} /><span className="truncate">{label}</span>{n[v] ? <span className="count">{n[v]}</span> : null}
     </button>
   )
@@ -33,7 +35,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </aside>
       <nav aria-label="Sections" className="hidden items-center justify-between px-2 py-1.5 max-[720px]:flex">
         {[...NAV, ["settings", "Settings", "settings"] as [View, string, string]].map(([v, label, icon]) => (
-          <button key={v} type="button" aria-label={label} aria-current={view === v ? "page" : undefined} onClick={() => go(v)} className="flex min-w-11 flex-col items-center gap-0.5 rounded-[10px] px-1 py-1.5 text-[11.5px] font-medium aria-[current=page]:bg-paper">
+          <button key={v} type="button" aria-current={at === v ? "page" : undefined} onClick={() => go(v)} className="flex min-w-11 flex-col items-center gap-0.5 rounded-[10px] px-1 py-1.5 text-[11.5px] font-medium aria-[current=page]:bg-paper">
             <Icon name={icon} size={20} /><span>{label === "Applications" ? "Apply" : label}</span>
           </button>
         ))}
@@ -58,8 +60,9 @@ function Working() {
 
 export function Note() {
   const n = useApp(s => s.note)
+  const view = useApp(s => s.view)
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed right-6 bottom-6 z-40 max-[720px]:right-3 max-[720px]:bottom-3 max-[720px]:left-3">
+    <div role="status" aria-live="polite" className={cn("pointer-events-none fixed right-6 z-40 max-[720px]:right-3 max-[720px]:left-3", view === "apps" ? "top-6 max-[720px]:top-17" : "bottom-6 max-[720px]:bottom-3")}>
       {n ? (
         <div key={n.id} data-slot="note" className="pointer-events-auto flex max-w-[430px] animate-in items-center gap-3 rounded-[12px] bg-ink py-2.5 pr-2.5 pl-4 text-[14.5px] text-paper shadow-lg duration-200 fade-in slide-in-from-bottom-2">
           <span className="min-w-0 flex-1 py-0.5">{n.text}</span>

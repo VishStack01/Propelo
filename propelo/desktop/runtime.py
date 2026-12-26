@@ -50,6 +50,8 @@ class Runtime:
         self.store, self.keys, self.token, self.ui_dir, self.hunt = store, keys, token, ui_dir, the_hunt
         self.team = Team(store, the_hunt) if the_hunt else None
         self.apply = Apply(store, the_hunt) if the_hunt else None
+        if the_hunt:
+            self.team.applying = self.apply.public
         # Development and tests only (--serve-ui): the pages this runtime may hand out, listed once at start.
         # A request picks one of these by name; no path is ever built from what a request says.
         self.ui_files: dict[str, tuple[bytes, str]] = {}

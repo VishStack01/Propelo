@@ -39,7 +39,8 @@ sentence that decided it. It can't promise you a job. Nobody can.
 | Command line, local dashboard and agent skills | **Works** from this repository | [Run it yourself](#run-it-yourself) |
 | Mac and Windows app, with ten helpers and the wake key | **Built and tested, not released** | pull requests [46](https://github.com/VishStack01/Propelo/pull/46), [54](https://github.com/VishStack01/Propelo/pull/54), [55](https://github.com/VishStack01/Propelo/pull/55), [56](https://github.com/VishStack01/Propelo/pull/56), [57](https://github.com/VishStack01/Propelo/pull/57) |
 | Account service on Cloudflare | **Built and tested, not open** | pull request [57](https://github.com/VishStack01/Propelo/pull/57) |
-| Filling in application forms from the app, voice, sending email for you | **Not built** | [roadmap](docs/roadmap.md) |
+| Filling in application forms from the Mac app; you press Submit | **Built, tried on practice forms only, not released** | [what it does and doesn't do](docs/desktop/README.md), [how it will be tried](docs/desktop/pilot.md) |
+| A resume written for each job, voice, sending email for you | **Not built** | [roadmap](docs/roadmap.md) |
 | The earlier hosted web version | **Not running**, nothing is on sale | code in `propelo/cloud/`, [docs](docs/cloud.md) |
 
 ## Architecture

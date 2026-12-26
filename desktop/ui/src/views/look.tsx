@@ -71,7 +71,7 @@ export function Look({ first }: { first?: boolean }) {
             <Button type="button" variant="outline" onClick={() => picker.current?.click()}><Icon name="paperclip" />{file || h.resume ? "Choose another" : "Choose a PDF or text file"}</Button>
             <span className="text-[14.5px]">{file ? file.name : h.resume ? <>{h.resume.name}, {num(h.resume.words)} words. <LinkButton onClick={async () => { await must("DELETE", "/v1/hunt/resume"); await load() }}>Remove it</LinkButton></> : null}</span>
           </div>
-          <FieldDescription>Shows which skills in a job you already have. Only its text is kept, on this computer.</FieldDescription>
+          <FieldDescription>Shows which skills in a job you already have, and it's the file I attach to applications. Kept on this computer.</FieldDescription>
         </Field>
         {error ? <FieldError>{error}</FieldError> : null}
         <div className="flex gap-2">

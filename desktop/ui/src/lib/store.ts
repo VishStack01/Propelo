@@ -6,7 +6,7 @@ import { api, must, shell, sure } from "@/lib/api"
 export interface Check { gate: string; passed: boolean; value: string; quote: string }
 export interface Job {
   id: string; stage: string; title: string; company: string; location: string; workMode: string; salary: string; postedAt: string; url: string; region: string
-  checks: Check[]; have: string[]; lack: string[]; sponsor: boolean; risk: { level: string; reasons: { why: string; quote: string }[] }
+  checks: Check[]; have: string[]; lack: string[]; sponsor: boolean; offers: boolean; visaSays: { says: string; quote: string; readOn: string; records: string[]; eVerify: boolean }; approvedAt?: string; timeline?: { at: string; event: string }[]; followUps?: { due: string; done?: boolean }[]; apply?: Applied; risk: { level: string; reasons: { why: string; quote: string }[] }
   brief?: { about: string }; openedAt?: string; appliedAt?: string; source?: string
 }
 export interface Run { state: string; text: string; read: number; added: number; jobsAt?: string; finishedAt?: string }
@@ -18,14 +18,18 @@ export interface TeamInfo { bots: Bot[]; jobs: { id: string; label: string }[]; 
 export interface Act { label: string; do: string; arg: any; main: boolean }
 export interface TodayItem { id: string; bot: string; name: string; title: string; text: string; acts: Act[] }
 export interface Today { items: TodayItem[]; ready: boolean; visa: { days: number; label: string; tone: string; total: number | null } | null }
-export type View = "today" | "jobs" | "apps" | "team" | "activity" | "chat" | "settings"
+export interface Applied { state: string; how: string; at: string; host?: string; say?: string; line?: string; record?: { label: string; value: string; by: string }[] }
+export interface Row { id: string; label: string; type: string; required: boolean; options: string[]; max: number; value: any; state: "ok" | "look" | "ask" | "blank" | "hand"; topic: string; country: string; both?: boolean; file?: string; from: string; once: boolean }
+export interface ApplyRun { id: string; title: string; company: string; host: string; state: string; say: string; why?: string; rows: Row[]; left: number; done: number; total?: number; captcha: boolean; bad?: string[]; startedAt: string }
+export interface Me { details: Record<string, string>; saved: boolean; hint: Record<string, string>; rights: Record<string, { authorized: boolean; needs_sponsorship: boolean; checked_on: string }>; answers: { question: string; label: string; answer: string; at: string; for: string }[]; eeo: string; resume: string; why: string }
+export type View = "me" | "today" | "jobs" | "apps" | "team" | "activity" | "chat" | "settings"
 export interface Note { id: number; text: string; bad?: boolean; undo?: () => void }
 
 export interface State {
   view: View; bot: string | null; task: string | null; editing: boolean; hunt: Hunt | null; jobs: Job[]; team: TeamInfo | null; today: Today | null
-  settings: any; providers: any[]; note: Note | null; picked: string | null; command: boolean
+  settings: any; providers: any[]; note: Note | null; picked: string | null; command: boolean; run: ApplyRun | null; me: Me | null; app: string | null
 }
-let state: State = { view: "today", bot: null, task: null, editing: false, hunt: null, jobs: [], team: null, today: null, settings: {}, providers: [], note: null, picked: null, command: false }
+let state: State = { view: "today", bot: null, task: null, editing: false, hunt: null, jobs: [], team: null, today: null, settings: {}, providers: [], note: null, picked: null, command: false, run: null, me: null, app: null }
 const subs = new Set<() => void>()
 export const get = () => state
 export function set(patch: Partial<State>) { state = { ...state, ...patch }; subs.forEach(f => f()) }
@@ -37,9 +41,9 @@ export const running = (s: State = state) => s.hunt?.run?.state === "running"
 export const nameOf = (s: State, bot: string) => s.team?.bots.find(b => b.id === bot)?.name || bot
 
 export async function load() {
-  const [hunt, jobs, team, today] = await Promise.all([sure<Hunt>("GET", "/v1/hunt"), sure("GET", "/v1/hunt/jobs"), sure<TeamInfo>("GET", "/v1/team"), sure<Today>("GET", "/v1/team/today")])
+  const [apply, hunt, jobs, team, today] = await Promise.all([sure("GET", "/v1/apply"), sure<Hunt>("GET", "/v1/hunt"), sure("GET", "/v1/hunt/jobs"), sure<TeamInfo>("GET", "/v1/team"), sure<Today>("GET", "/v1/team/today")])
   const found = (await sure("GET", "/v1/hunt/jobs?stage=found")).body.jobs as Job[]   // in the order worth reading; the other stages in the order decided
-  set({ hunt: hunt.body, jobs: [...found, ...(jobs.body.jobs as Job[]).filter(j => j.stage !== "found")], team: team.body, today: today.body })
+  set({ run: live(apply.body.run), me: apply.body.me, hunt: hunt.body, jobs: [...found, ...(jobs.body.jobs as Job[]).filter(j => j.stage !== "found")], team: team.body, today: today.body })
 }
 export async function loadCore() {
   const [p, s] = await Promise.all([sure("GET", "/v1/providers"), sure("GET", "/v1/settings")])
@@ -51,6 +55,7 @@ export async function loadCore() {
 
 let noteTimer = 0
 export function say(text: string, more: Partial<Note> = {}) {
+  if (state.view === "apps" && !more.bad && !more.undo) return          // the board already says it, where the person is looking
   clearTimeout(noteTimer); const id = Date.now() + Math.random()
   set({ note: { id, text, ...more } }); noteTimer = window.setTimeout(() => { if (state.note?.id === id) set({ note: null }) }, more.undo ? 9000 : 6000)
 }
@@ -78,9 +83,31 @@ export async function find() {
   try { const r = await must("POST", "/v1/hunt/find"); set({ hunt: { ...state.hunt!, run: r.run }, editing: false }); await load(); if (running()) watch() } catch (e) { oops(e); await load() }
 }
 export async function stopFind() { await api("POST", "/v1/hunt/stop").catch(() => {}) }
-export const resumeWatch = () => { if (running()) watch() }
+export const resumeWatch = () => { if (running()) watch(); follow() }
 
-const DONE: Record<string, (j: Job) => string> = { approved: j => `Approved ${j.title} at ${j.company}. It's in Applications.`, skipped: j => `Skipped ${j.title} at ${j.company}.`, applied: j => `Noted: you applied to ${j.company}.`, found: j => `${j.company} is back in Jobs.` }
+/** Once the employer has confirmed it, the application itself holds the story and nothing is running. */
+const live = (r: ApplyRun | null) => (r?.state === "sent" ? null : r)
+/* The application being worked on. While Propelo or the person is busy in Chrome, ask how it is going twice a second. */
+const LIVE = new Set(["opening", "filling", "yours"])
+let pace = 0
+export function follow() {
+  clearTimeout(pace)
+  if (!LIVE.has(state.run?.state || "")) return
+  pace = window.setTimeout(async () => {
+    try {
+      const was = state.run?.state, r = (await sure("GET", "/v1/apply")).body
+      if (r.run?.state !== was) await load(); else set({ run: live(r.run) })
+    } catch { /* the next look will tell */ }
+    follow()
+  }, 450)
+}
+/** One request about the application. Whatever comes back is what the window shows. */
+export async function applyDo(path: string, body: unknown = {}, method = "POST"): Promise<boolean> {
+  try { const r = await must(method, "/v1/apply/" + path, body); set({ ...("run" in r ? { run: live(r.run) } : {}), ...("me" in r ? { me: r.me } : {}) }); await load(); follow(); return true }
+  catch (e) { oops(e); return false }
+}
+
+const DONE: Record<string, (j: Job) => string> = { approved: j => `Approved ${j.title} at ${j.company}. It's in Applications, ready to start.`, skipped: j => `Skipped ${j.title} at ${j.company}.`, applied: j => `Noted: you applied to ${j.company}.`, found: j => `${j.company} is back in Jobs.` }
 export async function move(id: string, to: string, quiet = false): Promise<boolean> {
   const before = state.jobs.find(j => j.id === id)?.stage
   try {
@@ -96,6 +123,7 @@ export async function openJob(id: string) {
 /** Do what a line on Today, or a command, asks for. */
 export async function act(a: Act) {
   if (a.do === "view") return go(a.arg)
+  if (a.do === "app") return go("apps", { app: a.arg.id })
   if (a.do === "task") return go("team", { bot: a.arg.bot, task: a.arg.task })
   if (a.do === "edit") return go("jobs", { editing: true })
   if (a.do === "find") { go("jobs"); return find() }

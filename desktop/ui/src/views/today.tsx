@@ -17,15 +17,23 @@ export function TodayView() {
         {t.visa ? <Visa {...t.visa} /> : null}
         {t.items.length ? (
           <ul className="flex max-w-[860px] flex-col" aria-label="Waiting for you">
-            {t.items.map((i, n) => (
-              <li key={i.id} data-item={i.id} className="flex items-center gap-4 border-t border-line py-4 first:border-t-0 first:pt-1 max-[720px]:flex-wrap">
+            {t.items.map((i, n) => n === 0 ? (
+              <li key={i.id} data-item={i.id} className="board mb-3 flex items-end gap-4 rounded-[20px] px-6 py-6 max-[720px]:flex-wrap max-[720px]:px-4">
+                <Face bot={i.bot} full className="-mb-6 h-32 w-28 max-[720px]:hidden" />
+                <div className="bubble tail flex w-full! min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-3 px-5! py-4!">
+                  <div className="min-w-0 flex-1 basis-[260px]"><div className="text-[13px] font-semibold text-quiet">{i.name}</div><div className="title text-[24px] leading-tight font-bold text-balance">{i.title}</div><div className="mt-1 text-[15.5px]">{i.text}</div></div>
+                  <div className="flex flex-wrap items-center gap-2">{i.acts.map(a => <Button key={a.label} size={a.main ? "lg" : "default"} variant={a.main ? "default" : "outline"} onClick={() => void act(a)}>{a.label}</Button>)}</div>
+                </div>
+              </li>
+            ) : (
+              <li key={i.id} data-item={i.id} className="flex items-center gap-4 border-t border-line py-4 [&:nth-child(2)]:border-t-0 max-[720px]:flex-wrap">
                 <Face bot={i.bot} className="size-13" />
                 <div className="min-w-0 flex-1 basis-[240px]">
                   <div className="text-[13px] text-quiet">{i.name}</div>
                   <div className="text-[16.5px] leading-snug font-semibold">{i.title}</div>
                   <div className="text-[14.5px] text-quiet">{i.text}</div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 max-[720px]:pl-17">{i.acts.map(a => <Button key={a.label} variant={!a.main ? "outline" : n ? "bot" : "default"} onClick={() => void act(a)}>{a.label}</Button>)}</div>
+                <div className="flex flex-wrap items-center gap-2 max-[720px]:pl-17">{i.acts.map(a => <Button key={a.label} variant={a.main ? "bot" : "outline"} onClick={() => void act(a)}>{a.label}</Button>)}</div>
               </li>
             ))}
           </ul>

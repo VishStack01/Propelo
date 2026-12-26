@@ -16,17 +16,17 @@ Each task is ordinary code with tests wherever there is a right answer (is this 
 days are left, is this pay above the minimum). An AI model will be used only for writing and reading, from step 2,
 and what it writes is checked before the person sees it.
 
-| Bot | Part of the hunt | What it does in version 0.2 |
+| Bot | Part of the hunt | What it does in version 0.4 |
 |---|---|---|
 | Gatekeeper | Are you allowed to work there? | Check my visa |
 | Brain builder | Your resume and profile | Check my resume |
 | Scout | Finding jobs | Open Jobs |
 | Researcher | Other ways in | Find employers that sponsor |
-| Tailor | Applications | Compare my resume with a job |
+| Tailor | Applications | Fill in an application form, Compare my resume with a job |
 | Networker | People and messages | Find who to ask, Write the sponsor cost sheet |
 | Tracker | Keeping track | What needs a follow-up?, Open Applications |
 | Coach | Interviews | Practise my resume |
-| Analyst | Offers and pay | Check an offer |
+| Analyst | Offers and pay | How is it going?, Check an offer |
 | Guide | After the offer | Show my dates |
 
 The names are the agent roles already used in `AGENTS.md`, plus Guide. Each can be renamed in the app.
@@ -38,19 +38,22 @@ Each step ends with something that can be opened and used, and waits for the own
 | Step | What a person can do after it | State |
 |---|---|---|
 | 1 | Find real jobs, see why each fits, approve or skip, open the application, keep track, and ask each bot for its first task | Built, 24 December 2026 |
-| 2 | Approve a job and have the form filled in, in their own Chrome, with a resume and answers for that job. They press Submit | Next |
+| 2a | Approve a job and have the form filled in, in a separate Chrome window, from their own details, resume and answers. They press Submit, and the app records the employer's confirmation | Built, 26 December 2026. Not yet tried on a real Mac or with a real submission |
+| 2b | A resume and written answers drafted for that job, each line tied to something in their own record | Next |
 | 3 | Approve an email to a hiring manager or recruiter and have it go from their own Gmail in that person's morning | Planned |
 | 4 | Have replies read, applications moved along, and follow-ups stopped when someone answers | Planned |
 | 5 | Prepare for each interview and compare offers | Planned |
 | 6 | Voice, approving from a phone, signed installers that update themselves | Planned |
 
 Step 3 needs Google's approval to send from Gmail, and step 4 the stricter approval to read it, with a yearly
-outside security check. Steps 2 to 5 need a decision on who pays for the AI.
+outside security check. Steps 2b to 5 need a decision on who pays for the AI.
+
+How step 2a will be tried with real people first: [the pilot](pilot.md).
 
 ## All 56 features asked for
 
 The owner's two lists hold 82 lines; the first list is inside the second, which leaves these 56.
-5 work now, 15 partly work, 12 are coming in a numbered step, 19 are wanted but not scheduled, and 5 are done differently from
+6 work now, 17 partly work, 10 are coming in a numbered step, 19 are wanted but not scheduled, and 4 are done differently from
 the request, with the reason. The app shows the same list on each bot's page.
 
 | No. | Feature | Bot | State | Note |
@@ -59,7 +62,7 @@ the request, with the reason. The app shows the same list on each bot's page.
 | 2 | Shortage occupation match | Gatekeeper | Later | Needs each country's official list, checked and dated. |
 | 3 | Visas that need no employer | Gatekeeper | Later | A checklist from the official pages, not a verdict: that is legal advice. |
 | 4 | English test waivers | Gatekeeper | Later |  |
-| 5 | Resume store and reader | Brain builder | Partly works | One resume for now; several versions come in step 2. |
+| 5 | Resume store and reader | Brain builder | Partly works | One resume for now, kept on this computer and attached for you. |
 | 6 | Resume layout for each country | Brain builder | Coming | Step 2 |
 | 7 | Work permission line for your resume | Brain builder | Coming | Step 2 |
 | 8 | Explain local results to foreign employers | Brain builder | Coming | Step 2, with your figures only |
@@ -77,9 +80,9 @@ the request, with the reason. The app shows the same list on each bot's page.
 | 20 | Remote first, move later | Researcher | Later |  |
 | 21 | E-Verify check for STEM OPT | Researcher | Partly works | When the posting says so. The official list comes later. |
 | 22 | Resume for each job | Tailor | Coming | Step 2. Reorders what is true, adds nothing. |
-| 23 | Fill in application forms | Tailor | Coming | Step 2, in your own Chrome. Not LinkedIn: it bans this and can close your account. |
-| 24 | Answer the sponsorship question | Tailor | Done differently | Step 2. Always the true answer. It will never hide that you need a visa. |
-| 25 | Cover letters and written answers | Tailor | Coming | Step 2 |
+| 23 | Fill in application forms | Tailor | Partly works | On a Mac, in a separate Chrome window. You press Submit. Not LinkedIn: it bans this and can close your account. |
+| 24 | Answer the sponsorship question | Tailor | Works now | Always your own answer, asked country by country. It never guesses and never hides that you need a visa. |
+| 25 | Cover letters and written answers | Tailor | Partly works | Asks you and keeps your answers. Drafting them for you needs an AI key and comes next. |
 | 26 | Find the hiring manager | Networker | Partly works | Opens the right search for you to pick the person. |
 | 27 | Work email addresses | Networker | Done differently | Step 3. Only addresses published by the company. No guessing, no copying from LinkedIn. |
 | 28 | People who made the same move | Networker | Partly works | By shared school or employer. Never by nationality. |
@@ -90,7 +93,7 @@ the request, with the reason. The app shows the same list on each bot's page.
 | 33 | Recruiters who place people from abroad | Networker | Later |  |
 | 34 | Send in their morning | Networker | Coming | Step 3 |
 | 35 | Follow-ups that stop on a reply | Networker | Coming | Step 4 |
-| 36 | Board of applications | Tracker | Partly works | You move the cards. Moving them from your inbox is step 4. |
+| 36 | Board of applications | Tracker | Partly works | Marks an application sent when the employer's page confirms it. Reading replies from your inbox is step 4. |
 | 37 | Know when an email is opened | Tracker | Done differently | Not hidden tracking: it breaks trust and many mail apps block it. Visits to your portfolio link could come later. |
 | 38 | One inbox and reminders | Tracker | Partly works | Follow-up reminders now; replies in step 4. |
 | 39 | Company and interviewer brief | Coach | Coming | Step 5 |
@@ -121,7 +124,7 @@ the request, with the reason. The app shows the same list on each bot's page.
 
 ## Limits we keep
 
-- **Not "entire control" of the computer.** Propelo works in its own window and, from step 2, on the one form the
+- **Not "entire control" of the computer.** Propelo works in its own window and on the one form the
   person approved. In a public test of long computer tasks (OSWorld 2.0), the best
   general agent fully finished 44%.
 - **Not "perfect accuracy".** No software has it. Instead each result shows where it came from, a task that can't

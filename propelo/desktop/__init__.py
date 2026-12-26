@@ -6,4 +6,4 @@ store (macOS Keychain, Windows Credential Manager), never in a file and never in
 See docs/desktop/.
 """
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"

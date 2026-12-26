@@ -10,6 +10,16 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 - **Propelo fills the form in and stops.** It presses Submit only on a site you named in `policy.auto_submit_sites`, and only when you gave or checked every answer. LinkedIn, Naukri, Indeed and Wellfound can't be named. Consent boxes are always yours, and diversity questions use only what your profile says.
 - **The Chrome extension (2.10.0) leaves every question about sponsorship and visas to you**, apart from a plain "may you work in India".
 
+### Propelo Desktop 0.4.0: it fills in the form, and you press Submit
+- **Applying, from approved to confirmed.** Propelo opens the employer's form in a separate Chrome window, reads every question, and shows you each answer and where it came from before anything is typed. You press Submit; no code in the app can. When the employer's page confirms it, their words and what was in the form are kept. Without a confirmation it asks you, and never tries twice. Mac only for now.
+- **Work and visa questions are asked, not guessed.** Two plain questions for each country, with nothing chosen beforehand. Dates of birth, ID numbers and consent boxes are always left to you.
+- **Applications is now one conversation for each job**, with the next step always at the bottom. It replaces the board you dragged cards on.
+- **My details**: what forms are filled in from, your answers for each country, and the answers you chose to reuse. Each can be changed or forgotten.
+- **Postings that say they sponsor come first**, with their exact words and the date they were read. Public sponsor records are shown separately, and E-Verify no longer counts as a sign of sponsorship.
+- **Your resume file is now kept**, not only its text, because forms ask for the file.
+- **How is it going?** Analyst counts what was sent, confirmed and answered, with forms Propelo filled in kept apart from ones done by hand.
+- Not in this version: writing a resume or answers for a job, email, form filling on Windows. No real application has been sent with it yet. How it will be tried first: [docs/desktop/pilot.md](docs/desktop/pilot.md).
+
 ### Propelo Desktop 0.2.0: the job hunt
 - **Jobs, Applications and Activity.** The desktop app opens on one question, finds real jobs that fit, says why each one is there, and keeps track of what you approve, skip and send. No account and no AI key.
 - **Ten bots on one engine**, one for each part of the job hunt, each with a first real task and an honest list of what it can and can't do yet. They can be renamed.

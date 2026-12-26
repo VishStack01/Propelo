@@ -34,6 +34,10 @@
   --app-selected: color-mix(in srgb, var(--ll-hi) 55%, var(--ll-paper));
   --app-bad: #fbe3de;
   --app-line: #e2d9ca;
+  --app-bubble: #fffcf7;
+  --app-board: #edeaff;
+  --app-dot: #c9c1fa;
+  --app-task: #ffdbe9;
   --ll-wobble: 0.75;
   --ll-stroke-fine: 1.5;
 }
@@ -70,6 +74,10 @@
   --primary-foreground: #151515;
   --app-bad: #46211b;
   --app-line: #38342f;
+  --app-bubble: #35314d;
+  --app-board: #201d33;
+  --app-dot: #3b3658;
+  --app-task: #4a2a39;
 }
 /* The drawn parts set their own copy of the theme inside a scope, so the dark accent text is set there too. */
 .dark [data-ll-scope] { --primary-foreground: #151515; }
@@ -105,11 +113,27 @@ select[data-slot="native-select"] { padding-block: 6px; line-height: 24px; } sel
   .count { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; }
   /* The highlighter: the words from a posting that decided something. */
   .said { background: linear-gradient(to top, color-mix(in srgb, var(--ll-hi) 82%, transparent) 78%, transparent 78%); -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 .16em; border-radius: 2px; }
+  /* The board: helpers pin what they are doing, and the person answers. */
+  .board { background: var(--app-board) radial-gradient(circle at 1px 1px, var(--app-dot) 1.2px, transparent 1.6px) 0 0 / 24px 24px; }
+  .bubble { position: relative; width: fit-content; max-width: 100%; border-radius: 18px; padding: 10px 16px; background: var(--app-bubble); box-shadow: 0 1px 1px rgb(var(--ll-shade) / .14), 0 10px 22px -14px rgb(var(--ll-shade) / .5); }
+  /* A tail drawn once and used on both sides. */
+  .bubble.tail::after { content: ""; position: absolute; bottom: -7px; left: 12px; width: 22px; height: 14px; background: inherit; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14'%3E%3Cpath d='M2 0h20C17 3 12 9 3 13.4 1.4 14 .4 12.900 1.300 11.700 3.400 8.800 3.600 4 2 0z'/%3E%3C/svg%3E") 0 0 / 100% 100%; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 14'%3E%3Cpath d='M2 0h20C17 3 12 9 3 13.4 1.4 14 .4 12.900 1.300 11.700 3.400 8.800 3.600 4 2 0z'/%3E%3C/svg%3E") 0 0 / 100% 100%; }
+  .bubble.mine { color: #151515; background: linear-gradient(180deg, #e6e2ff 0%, #c3bcfd 100%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5), 0 0 0 1.25px #6d60d8, 0 10px 18px -12px rgb(74 60 192 / .7); }
+  .bubble.mine.tail::after { left: auto; right: 12px; transform: scaleX(-1); background: #c3bcfd; }
+  .bubble.task { background: var(--app-task); }
+  /* Progress you can read across the room: a groove, and a glossy pill that fills it. */
+  .groove { position: relative; height: 12px; border-radius: 99px; overflow: hidden; background: rgb(var(--ll-shade) / .12); box-shadow: inset 0 1px 3px rgb(var(--ll-shade) / .28); }
+  .groove i { position: absolute; inset: 1px auto 1px 1px; border-radius: 99px; background: linear-gradient(180deg, #ffc4de, #ff7fb6 55%, #ffb3d4); box-shadow: 0 0 0 1px #a3225e, inset 0 1px 1px rgb(255 255 255 / .8); transition: width .35s cubic-bezier(.22, 1, .36, 1); }
+  .groove.wait i { width: 30%; animation: to-and-fro 1.7s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+  .tray { background: var(--ll-paper); box-shadow: 0 -1px 0 var(--app-line), 0 -14px 26px -20px rgb(var(--ll-shade) / .5); }
+  .pulse { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #ff7fb6; box-shadow: 0 0 0 1px #a3225e; animation: breathe 1.8s ease-in-out infinite; }
   .row-link { display: block; width: 100%; text-align: left; border-radius: 10px; }
   .prose-chat p + p, .prose-chat p + ul, .prose-chat p + ol, .prose-chat pre { margin-top: .55em; }
   .prose-chat ul { list-style: disc; padding-left: 1.3em; } .prose-chat ol { list-style: decimal; padding-left: 1.4em; }
   .prose-chat code { font-size: 13px; background: var(--ll-paper-shade); border-radius: 4px; padding: 1px 4px; }
   .prose-chat pre { background: var(--ll-paper-shade); border-radius: 10px; padding: 12px; overflow-x: auto; } .prose-chat pre code { padding: 0; }
 }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+@keyframes to-and-fro { to { transform: translateX(228%); } }
+@keyframes breathe { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .groove.wait i { width: 100%; animation: none; opacity: .5; } *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 @media (prefers-contrast: more) { :root { --app-line: #6e675d; --ll-pencil-text: #3b362f; } :root.dark { --app-line: #a59d91; --ll-pencil-text: #e2dacd; } }

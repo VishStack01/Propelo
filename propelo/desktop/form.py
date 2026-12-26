@@ -109,7 +109,7 @@ LOOK = "(rows) => {" + LIB + r"""
     if (type === 'radio' || type === 'many') { const all = deep('[data-propelo-k^="' + k + '-"]'); if (!all.length) continue; here++; now[k] = all.map((x, i) => x.checked ? i : -1).filter(i => i >= 0); if (all.some(x => x.getAttribute('aria-invalid') === 'true')) bad.push(k); continue; }
     if (type === 'buttons') { const all = deep('[data-propelo-k^="' + k + '-"]'); if (!all.length) continue; here++; now[k] = all.map((b, i) => isOn(b) ? i : -1).filter(i => i >= 0); continue; }
     const e = at(k)[0]; if (!e) continue; here++;
-    now[k] = type === 'file' ? [...(e.files || [])].map(f => f.name).join(', ') : type === 'checkbox' ? e.checked : type === 'select' ? T(e.selectedOptions[0]) : type === 'combobox' ? chosen(e) : e.value;
+    now[k] = type === 'file' ? [...(e.files || [])].map(f => f.name).join(', ') : type === 'checkbox' ? e.checked : type === 'select' ? (e.value ? T(e.selectedOptions[0]) : '') : type === 'combobox' ? chosen(e) : e.value;
     if (e.getAttribute('aria-invalid') === 'true') bad.push(k);
   }
   return {now, here, bad, text: document.body ? document.body.innerText.slice(0, 200000) : '', url: location.href};

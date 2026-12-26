@@ -164,3 +164,24 @@ def test_today_lists_what_is_waiting_and_is_empty_when_nothing_is(crew):
     assert t2["items"] == [] and t2["visa"]["days"] == 400
     crew.do("gatekeeper", "visa", {"status": "uk-graduate", "permitEnd": (date.today() + timedelta(days=5)).isoformat()})
     assert crew.today()["items"][0]["bot"] == "gatekeeper"                    # a visa about to end comes before everything
+
+
+def test_the_analyst_counts_only_what_happened(tmp_path):
+    from propelo.desktop.hunt import Hunt
+    from propelo.desktop.store import Store
+    from propelo.desktop.team import Team
+    s = Store(tmp_path / "c.db")
+    t = Team(s, Hunt(s, tmp_path))
+    assert t.do("analyst", "progress", {})["headline"] == "Nothing sent yet"
+    day = lambda n: f"2026-11-{n:02d}T09:00:00+00:00"  # noqa: E731
+    base = {"title": "Dev", "location": "", "url": "https://x.example/1", "checks": [], "risk": {"level": "ok", "reasons": []}, "skills": []}
+    rows = [("a", "applied", {"apply": {"state": "sent", "how": "filled"}, "appliedAt": day(1)}), ("b", "interview", {"apply": {"state": "told", "how": "filled"}, "appliedAt": day(1), "timeline": [{"at": day(20), "event": "interview"}]}),
+            ("c", "approved", {"apply": {"state": "unsure", "how": "filled"}}), ("d", "approved", {"apply": {"state": "notsent", "how": "filled"}}), ("e", "applied", {"appliedAt": day(2)}), ("f", "approved", {})]
+    s.hunt_apply([{**base, "id": i, "company": i, **more} for i, _, more in rows], set())
+    for i, stage, _ in rows:
+        s.hunt_save(s.hunt_job(i), stage)
+    got = t.do("analyst", "progress", {})
+    assert got["headline"] == "3 applications sent" and [r["title"] for r in got["rows"]] == ["Filled in by Propelo", "Done by hand"]
+    assert got["rows"][0]["text"] == "2 sent. 1 confirmed by the employer's page, 1 on your word. 1 led to an interview within 30 days. 1 not confirmed either way. 1 started and not sent."
+    assert got["rows"][1]["text"] == "1 sent. 0 confirmed by the employer's page, 1 on your word. 0 led to an interview within 30 days." and "not proof" in got["foot"]
+    s.close()

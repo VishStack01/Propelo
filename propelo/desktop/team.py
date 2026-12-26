@@ -29,7 +29,7 @@ BOTS = [   # id, name, colour, part of the hunt, what it does in one line
     ("builder", "Brain builder", "pink", "Your resume and profile", "Reads your resume the way hiring software does and says what to fix."),
     ("scout", "Scout", "lav", "Finding jobs", "Reads employers' own career pages and keeps only the jobs that fit you."),
     ("researcher", "Researcher", "orange", "Other ways in", "Finds employers with a record of sponsoring people in your line of work."),
-    ("tailor", "Tailor", "pink", "Applications", "Compares your resume with the full posting before you apply."),
+    ("tailor", "Tailor", "pink", "Applications", "Fills in the employer's form with your answers and asks about the rest. You press Submit."),
     ("networker", "Networker", "lav", "People and messages", "Finds who to ask at a company and drafts what to say. You send it."),
     ("tracker", "Tracker", "yellow", "Keeping track", "Knows where every application stands and when to follow up."),
     ("coach", "Coach", "orange", "Interviews", "Asks about the lines on your resume, the way an interviewer would."),
@@ -44,7 +44,7 @@ FEATURES = [
     (2, "Shortage occupation match", "gatekeeper", "later", "Needs each country's official list, checked and dated."),
     (3, "Visas that need no employer", "gatekeeper", "later", "A checklist from the official pages, not a verdict: that is legal advice."),
     (4, "English test waivers", "gatekeeper", "later", ""),
-    (5, "Resume store and reader", "builder", "part", "One resume for now; several versions come in step 2."),
+    (5, "Resume store and reader", "builder", "part", "One resume for now, kept on this computer and attached for you."),
     (6, "Resume layout for each country", "builder", "next", "Step 2"),
     (7, "Work permission line for your resume", "builder", "next", "Step 2"),
     (8, "Explain local results to foreign employers", "builder", "next", "Step 2, with your figures only"),
@@ -62,9 +62,9 @@ FEATURES = [
     (20, "Remote first, move later", "researcher", "later", ""),
     (21, "E-Verify check for STEM OPT", "researcher", "part", "When the posting says so. The official list comes later."),
     (22, "Resume for each job", "tailor", "next", "Step 2. Reorders what is true, adds nothing."),
-    (23, "Fill in application forms", "tailor", "next", "Step 2, in your own Chrome. Not LinkedIn: it bans this and can close your account."),
-    (24, "Answer the sponsorship question", "tailor", "change", "Step 2. Always the true answer. It will never hide that you need a visa."),
-    (25, "Cover letters and written answers", "tailor", "next", "Step 2"),
+    (23, "Fill in application forms", "tailor", "part", "On a Mac, in a separate Chrome window. You press Submit. Not LinkedIn: it bans this and can close your account."),
+    (24, "Answer the sponsorship question", "tailor", "now", "Always your own answer, asked country by country. It never guesses and never hides that you need a visa."),
+    (25, "Cover letters and written answers", "tailor", "part", "Asks you and keeps your answers. Drafting them for you needs an AI key and comes next."),
     (26, "Find the hiring manager", "networker", "part", "Opens the right search for you to pick the person."),
     (27, "Work email addresses", "networker", "change", "Step 3. Only addresses published by the company. No guessing, no copying from LinkedIn."),
     (28, "People who made the same move", "networker", "part", "By shared school or employer. Never by nationality."),
@@ -75,7 +75,7 @@ FEATURES = [
     (33, "Recruiters who place people from abroad", "networker", "later", ""),
     (34, "Send in their morning", "networker", "next", "Step 3"),
     (35, "Follow-ups that stop on a reply", "networker", "next", "Step 4"),
-    (36, "Board of applications", "tracker", "part", "You move the cards. Moving them from your inbox is step 4."),
+    (36, "Board of applications", "tracker", "part", "Marks an application sent when the employer's page confirms it. Reading replies from your inbox is step 4."),
     (37, "Know when an email is opened", "tracker", "change", "Not hidden tracking: it breaks trust and many mail apps block it. Visits to your portfolio link could come later."),
     (38, "One inbox and reminders", "tracker", "part", "Follow-up reminders now; replies in step 4."),
     (39, "Company and interviewer brief", "coach", "next", "Step 5"),
@@ -115,12 +115,12 @@ TASKS = {   # bot -> [(task, button, fields)]. A task named "go:..." opens a scr
     "builder": [("resume", "Check my resume", [])],
     "scout": [("go:jobs", "Open Jobs", [])],
     "researcher": [("employers", "Find employers that sponsor", [])],
-    "tailor": [("compare", "Compare my resume with a job", [JOB])],
+    "tailor": [("go:apps", "Open Applications", []), ("compare", "Compare my resume with a job", [JOB])],
     "networker": [("people", "Find who to ask", [JOB, {"id": "me", "label": "Your name", "type": "text"}, {"id": "school", "label": "Your university", "type": "text"}]),
                   ("cost", "Write the sponsor cost sheet", [JOB])],
     "tracker": [("due", "What needs a follow-up?", []), ("go:apps", "Open Applications", [])],
     "coach": [("drill", "Practise my resume", [])],
-    "analyst": [("offer", "Check an offer", [{"id": "country", "label": "Where is the job?", "type": "select", "options": [
+    "analyst": [("progress", "How is it going?", []), ("offer", "Check an offer", [{"id": "country", "label": "Where is the job?", "type": "select", "options": [
         {"value": "GB", "label": "United Kingdom, pounds a year"}, {"value": "IE", "label": "Ireland, euros a year"}, {"value": "NL", "label": "Netherlands, euros a month"}]},
         {"id": "pay", "label": "Pay before tax", "type": "number"}])],
     "guide": [("dates", "Show my dates", [])],
@@ -132,6 +132,7 @@ INNER = {"coach": {"answer"}, "tracker": {"sent"}}
 class Team:
     def __init__(self, store: Store, hunt: Hunt, read_posting=jd.fetch):
         self.store, self.hunt, self.read_posting = store, hunt, read_posting
+        self.applying = lambda: None       # the application open in Chrome, if there is one
         self.links: list[str] = []         # addresses the last result offered; the window opens them by number only
 
     # ---- who is on the team
@@ -175,8 +176,23 @@ class Team:
         b = c and c["badge"]
         if b and b["tone"] in ("urgent", "over"):
             add("gatekeeper", "visa", f"{b['days']} {b['label']}", c["next"], ("See my dates", "task", {"bot": "guide", "task": "dates"}, True))
+        run = self.applying() or {}
+        run = {} if run.get("state") == "sent" else run
+        if run:
+            who, left, on = f"your application to {run['company']}", run["left"], {"id": run["id"]}
+            title, text, press = {
+                "asking": (f"{left} question{'' if left == 1 else 's'} about {who}" if left else f"Check {who}", "The form asks this and I don't know." if left else "Your answers are ready to type in.", "Answer" if left else "Check it"),
+                "yours": (f"Press Submit on {who}", "It's filled in and waiting in Chrome.", "Show it"),
+                "unsure": (f"Did {who} go through?", "I didn't see a confirmation.", "Tell me"),
+                "stuck": (f"I need a hand with {who}", run["say"], "Have a look"),
+            }.get(run["state"], (f"I'm working on {who}", run["say"], "Watch"))
+            add("tailor", "run:" + run["id"], title, text, (press, "app", on, True))
         for j in jobs:
-            if j["stage"] == "approved" and j.get("openedAt"):
+            if j["id"] == run.get("id"):
+                continue
+            if (j.get("apply") or {}).get("state") == "unsure" and j["stage"] == "approved":
+                add("tracker", "unsure:" + j["id"], f"Did your application to {j['company']} go through?", "I didn't see a confirmation. Look in your email too.", ("Tell me", "app", {"id": j["id"]}, True))
+            elif j["stage"] == "approved" and j.get("openedAt") and not j.get("apply"):
                 add("tailor", "sent:" + j["id"], f"Did you apply to {j['company']}?", f"You opened {j['title']}.", ("Yes, I applied", "move", {"id": j["id"], "to": "applied"}, True), ("Open it again", "open", {"id": j["id"]}, False))
         for r in self._due({})["rows"]:
             if r["act"]:
@@ -187,10 +203,10 @@ class Team:
         found = sum(1 for j in jobs if j["stage"] == "found")
         if found:
             add("scout", "found", f"{found} job{'' if found == 1 else 's'} to decide on", "Approve the ones you want. Skip the rest.", ("Go through them", "view", "jobs", True))
-        waiting = [j for j in jobs if j["stage"] == "approved" and not j.get("openedAt")]
+        waiting = [j for j in jobs if j["stage"] == "approved" and not j.get("openedAt") and j["id"] != run.get("id") and (j.get("apply") or {}).get("state") != "unsure"]
         if waiting:
             one = len(waiting) == 1
-            add("tailor", "apply", f"{len(waiting)} approved job{'' if one else 's'} to apply to", waiting[0]["title"] + " at " + waiting[0]["company"] + ("" if one else f" and {len(waiting) - 1} more"), ("Apply", "view", "apps", True))
+            add("tailor", "apply", f"{len(waiting)} approved job{'' if one else 's'} to apply to", waiting[0]["title"] + " at " + waiting[0]["company"] + ("" if one else f" and {len(waiting) - 1} more"), ("Start", "app", {"id": waiting[0]["id"]}, True))
         last = (state["run"] or {}).get("finishedAt")
         if (state["run"] or {}).get("state") != "running" and (not last or (datetime.now(UTC) - datetime.fromisoformat(last)).total_seconds() > 12 * 3600):
             add("scout", "look", "Look for new jobs", "The last search was more than 12 hours ago." if last else "I haven't looked yet.", ("Find new jobs", "find", None, True))
@@ -426,6 +442,27 @@ class Team:
                 "note": "They might ask next: " + drill.follow_up(got[n], answer)}
 
     # Analyst
+    def _progress(self, given: dict) -> dict:
+        """What happened to every application, with the ones Propelo filled in kept apart from the ones done by hand.
+        Counts only: this few applications can't prove that one way works better."""
+        jobs, rows = [j for j in self.hunt.jobs() if j["stage"] not in ("found", "skipped")], []
+
+        def quick(j):
+            start = datetime.fromisoformat(j["appliedAt"])
+            return any(t["event"] == "interview" and (datetime.fromisoformat(t["at"]) - start).days <= 30 for t in j.get("timeline") or [])
+        for title, mine in (("Filled in by Propelo", [j for j in jobs if (j.get("apply") or {}).get("how") == "filled"]), ("Done by hand", [j for j in jobs if j.get("appliedAt") and (j.get("apply") or {}).get("how") != "filled"])):
+            if not mine:
+                continue
+            sent = [j for j in mine if j.get("appliedAt") and j["stage"] != "approved"]
+            sure, open_, left = sum((j.get("apply") or {}).get("state") == "sent" for j in sent), sum((j.get("apply") or {}).get("state") == "unsure" for j in mine if j not in sent), sum((j.get("apply") or {}).get("state") == "notsent" for j in mine if j not in sent)
+            words = [f"{len(sent)} sent", f"{sure} confirmed by the employer's page, {len(sent) - sure} on your word", f"{sum(map(quick, sent))} led to an interview within 30 days"]
+            words += [f"{open_} not confirmed either way"] if open_ else []
+            words += [f"{left} started and not sent"] if left else []
+            rows.append({"title": title, "text": ". ".join(words) + "."})
+        n = sum(1 for j in jobs if j.get("appliedAt") and j["stage"] != "approved")
+        return {"headline": f"{n} application{'' if n == 1 else 's'} sent" if n else "Nothing sent yet", "rows": rows, "note": "" if rows else "Your numbers appear here after the first application.",
+                "foot": "These are counts, not proof that one way works better. That takes many more applications." if rows else "", "log": f"Counted your applications: {n} sent."}
+
     def _offer(self, given: dict) -> dict:
         c = given.get("country")
         try:

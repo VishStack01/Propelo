@@ -51,11 +51,21 @@ A change that touches a Done row must update the row, its test and, if the row h
 | DSK-HUNT-2 | A search can be stopped at once, by button or Esc, and then changes nothing | Jobs | `POST /v1/hunt/stop` | | test_stop_ends_the_search_and_changes_nothing | Done |
 | DSK-HUNT-3 | A failed or cut-off download says so and loses nothing | Jobs | | | test_a_broken_or_missing_job_file_is_reported_and_loses_nothing | Done |
 | DSK-HUNT-4 | Approve, skip, put back; every decision survives new searches and restarts | Jobs, Applications | `POST /v1/hunt/move` | | test_finding_again_adds_only_new_jobs_and_keeps_every_decision | Done |
-| DSK-HUNT-5 | "Applied" is only ever what the person said; opening a page is not applying | Applications | `POST /v1/hunt/open` | | test_applied_is_only_ever_what_the_person_said | Done |
-| DSK-HUNT-6 | A resume is read from a PDF or text file; only its text is kept, on this computer | Jobs | `PUT /v1/hunt/resume`, `DELETE /v1/hunt/resume` | | test_resume_is_read_from_pdf_or_text_and_only_its_text_is_kept | Done |
+| DSK-HUNT-5 | "Applied" is only ever what the person said or the employer's page confirmed; opening a page is not applying | Applications | `POST /v1/hunt/open` | | test_applied_is_only_ever_what_the_person_said | Done |
+| DSK-HUNT-6 | A resume is read from a PDF or text file and kept on this computer, so it can be attached to a form; nothing else is read | Jobs | `PUT /v1/hunt/resume`, `DELETE /v1/hunt/resume` | | test_resume_is_read_from_pdf_or_text_and_only_its_text_is_kept | Done |
 | DSK-HUNT-7 | Everything Propelo did is listed, with the bot that did it | Activity | `GET /v1/team/activity` | | test_first_run_find_approve_apply_and_the_record_of_it | Done |
 | DSK-HUNT-8 | Only web addresses Propelo itself stored or produced are opened | Runtime | `POST /v1/team/open` | Opened by number or saved job, never by an address from the page | test_links_are_opened_by_number_only_and_only_from_the_last_answer | Done |
 | DSK-HUNT-9 | Text from a posting can't run code in the window | All | | Escaped text, content security policy | test_a_posting_can_never_run_code_in_the_window | Done |
+| DSK-APPLY-1 | An approved job's form is read, filled in and left for the person to press Submit, in a separate Chrome window (Mac) | Applications | `GET /v1/apply`, `POST /v1/apply/start`, `POST /v1/apply/fill`, `POST /v1/apply/show`, `POST /v1/apply/again`, `POST /v1/apply/stop` | One at a time, only after Approve, and only after the person has seen every answer | test_from_the_form_to_the_employers_thank_you | Done |
+| DSK-APPLY-2 | There is no way in the code to press Submit | Runtime | | A test fails if one is added | test_nothing_in_the_app_can_press_submit | Done |
+| DSK-APPLY-3 | Work and visa questions are answered only from what the person said for that country, with the date, and never assumed | Applications, My details | `PUT /v1/apply/rights`, `PUT /v1/apply/details`, `POST /v1/apply/answer`, `POST /v1/apply/change`, `POST /v1/apply/forget` | Two plain questions with nothing chosen beforehand; one answer alone is never saved | test_details_and_rights_are_given_not_guessed | Done |
+| DSK-APPLY-4 | Dates of birth, ID and bank numbers and consent boxes are never filled in, and private numbers are never written in the record | Applications | | | test_from_the_form_to_the_employers_thank_you | Done |
+| DSK-APPLY-5 | "Sent" is shown only with the employer's own words. Without them the person is asked, and it is never tried twice | Applications | `POST /v1/apply/said` | | test_no_clear_yes_is_a_question_and_never_a_second_try | Done |
+| DSK-APPLY-6 | LinkedIn, Naukri, Indeed, Wellfound and likely scams are refused | Applications | | | test_what_it_refuses | Done |
+| DSK-APPLY-7 | The whole journey works in light, dark and narrow windows and passes the accessibility rules at every step | Applications, My details | | | test_one_application_from_the_first_word_to_the_employers_thank_you | Done |
+| DSK-APPLY-8 | Forms filled in on Windows | Applications | | | | Planned |
+| DSK-APPLY-9 | A real employer's form filled in on a real Mac, and a real submission confirmed | Applications | | Needs a person: nothing here sends an application on its own | | Planned |
+| DSK-VISA-1 | What the posting says about sponsorship, with its words and the date they were read, is kept apart from public records; E-Verify is not shown as sponsorship | Jobs | | | test_what_a_posting_says_is_kept_apart_from_public_records | Done |
 | DSK-NET-1 | The packaged app makes verified connections on a Mac that has no Python | Runtime | | macOS's own certificate list | test_the_app_uses_the_macs_own_certificates_when_it_carries_none | Done |
 | DSK-TEAM-1 | Ten bots, each doing at least one real task, on one shared engine | Team | `GET /v1/team`, `GET /v1/team/today`, `POST /v1/team/do` | | test_every_bot_works_from_its_own_page | Done |
 | DSK-TEAM-2 | Every requested feature has one owner and an honest state, in the app and in the plan | Team | | | test_all_56_features_have_one_owner_and_an_honest_state | Done |
@@ -63,7 +73,7 @@ A change that touches a Done row must update the row, its test and, if the row h
 | DSK-TEAM-4 | Bots draft; they send nothing | Team | | No code that sends | test_networker_drafts_and_sends_nothing | Done |
 | DSK-WIN-1 | Today lists what needs the person now, most urgent first, and is empty when nothing does | Today | `GET /v1/team/today` | | test_today_lists_what_is_waiting_and_is_empty_when_nothing_is | Done |
 | DSK-WIN-2 | Jobs can be worked from the keyboard, and a double press never decides a job that hasn't been shown | Jobs | | | test_stop_failure_and_empty_say_what_happened | Done |
-| DSK-WIN-3 | Applications move by dragging or from a menu without a mouse; a move that makes no sense is refused | Applications | | | test_the_board_moves_by_dragging_and_by_menu_and_refuses_what_makes_no_sense | Done |
+| DSK-WIN-3 | Applications move with a button or from a menu, without a mouse; a move that makes no sense isn't offered | Applications | | | test_an_application_moves_along_and_refuses_what_makes_no_sense | Done |
 | DSK-WIN-4 | Every screen, task and job can be found from one search | All | | | test_find_anything_opens_a_task_a_job_and_a_screen | Done |
 | DSK-WIN-5 | No screen fails the WCAG 2.2 A and AA rules a scanner can check, in light and dark | All | | | test_no_screen_fails_the_accessibility_scan | Done |
 | DSK-WIN-6 | The window fetches nothing from any other site | All | | Content security policy | test_one_version_everywhere_and_the_page_can_reach_only_the_shell | Done |
@@ -73,7 +83,6 @@ A change that touches a Done row must update the row, its test and, if the row h
 | DSK-WAKE-4 | The helper looks at the screen when asked, and shows what it is about to send | Helper | | Screen recording permission, asked for when first used | | Planned |
 | DSK-WIN-7 | The window works with a real screen reader (VoiceOver, Narrator) | All | | | | Planned |
 | DSK-WIN-8 | The click-through check of the installed Windows app (`desktop/audit/drive_ui.py`) follows the rebuilt window; it still looks for the old one | Workflow | | | | Planned |
-| DSK-TEAM-5 | Fill in the application form in the person's own Chrome after approval; they press Submit | Applications | | | | Planned |
 
 Blocked rows wait for: an Apple Developer ID certificate and an app-specific password (macOS signing and
 notarization), a Windows code-signing certificate, and a decision to create the update-signing key (its private

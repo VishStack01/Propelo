@@ -7,7 +7,7 @@ import { Head, Nothing, Problem, Said } from "@/app/bits"
 import { Face } from "@/app/crew"
 import { Look } from "@/views/look"
 import { find, move, nameOf, running, set, stopFind, useApp, type Job } from "@/lib/store"
-import { ago, clock } from "@/lib/words"
+import { ago, clock, day } from "@/lib/words"
 import { cn } from "@/lib/utils"
 
 export function JobsView() {
@@ -77,6 +77,7 @@ function Desk({ jobs }: { jobs: Job[] }) {
             <button type="button" data-job={j.id} aria-current={i === at} onClick={() => { pick(i); setOpen(true) }} className="row-link cursor-pointer px-3.5 py-3 hover:bg-paper-shade aria-[current=true]:bg-selected">
               <span className="block leading-snug font-semibold">{j.title}</span>
               <span className="block truncate text-[14px] text-quiet">{j.company}, {j.location || "place not stated"}</span>
+              {j.offers && j.risk.level !== "high" ? <span className="mt-0.5 flex items-center gap-1.5 text-[13.5px] font-semibold text-good"><Icon name="check" size={14} />Says it sponsors visas</span> : null}
               {j.risk.level === "high" ? <span className="text-[13.5px] font-semibold text-bad">Looks like a scam</span> : j.have.length ? <span className="text-[13.5px] text-quiet">{j.have.length} of {j.have.length + j.lack.length} skills in your resume</span> : null}
             </button>
           </li>
@@ -99,7 +100,7 @@ function Desk({ jobs }: { jobs: Job[] }) {
 const HIDE = new Set(["Company", "Open", "Language", "Posted"])
 export function JobSheet({ job }: { job: Job }) {
   const checks = job.checks.filter(c => !HIDE.has(c.gate) && c.value && c.value !== "None found" && c.value !== "Not stated" && c.value !== "Not stated in title" && c.value !== "No restriction stated")
-  const visa = checks.find(c => c.gate === "Visa sponsorship")
+  const v = job.visaSays, rest = checks.filter(c => c.gate !== "Visa sponsorship")
   const facts = [job.location, job.workMode ? { remote: "Remote", hybrid: "Hybrid", onsite: "On site" }[job.workMode] || "" : "", job.salary, ago(job.postedAt)].filter(Boolean)
   return (
     <div className="flex max-w-[680px] flex-col gap-5 px-6 pt-1 pb-10 max-[720px]:px-4">
@@ -111,12 +112,22 @@ export function JobSheet({ job }: { job: Job }) {
           {job.lack.length ? <><dt className="font-semibold">Not in your resume</dt><dd>{job.lack.join(", ")}</dd></> : null}
         </dl>
       ) : null}
+      {v.says || v.records.length ? (
+        <section aria-label="Visa sponsorship" className={cn("rounded-[16px] px-5 py-4", job.offers ? "bg-(--app-board)" : "bg-paper-shade")}>
+          <h3 className="mb-2 text-[18px] font-bold">Visa sponsorship</h3>
+          <dl className="grid grid-cols-[132px_1fr] gap-x-3 gap-y-2.5 max-[560px]:grid-cols-1 max-[560px]:gap-y-1">
+            <dt className="text-[14.5px] text-quiet">This posting</dt>
+            <dd>{v.says || "Doesn't mention sponsorship. Ask before you count on it."}{v.quote ? <span className="mt-0.5 block text-[14.5px]"><Said>{v.quote}</Said>{v.readOn ? <span className="text-quiet"> Read on {day(v.readOn)}.</span> : null}</span> : null}</dd>
+            {v.records.length ? <><dt className="text-[14.5px] text-quiet">Public records</dt><dd>{v.records.map(r => <span key={r} className="block">{r}</span>)}<span className="mt-0.5 block text-[13.5px] text-quiet">A record shows what the employer may do, not what it will do for this job.</span></dd></> : null}
+          </dl>
+        </section>
+      ) : null}
       <section>
         <h3 className="mb-2 text-[18px] font-bold">Why it's here</h3>
         <ul className="flex flex-col gap-3">
-          {(visa ? [visa, ...checks.filter(c => c !== visa)] : checks).map(c => (
+          {rest.map(c => (
             <li key={c.gate} className="grid grid-cols-[132px_1fr] gap-3 max-[560px]:grid-cols-1 max-[560px]:gap-0">
-              <span className="text-[14.5px] text-quiet">{c.gate === "Visa sponsorship" ? "Visa" : c.gate === "Role" ? "Job title" : c.gate}</span>
+              <span className="text-[14.5px] text-quiet">{c.gate === "Role" ? "Job title" : c.gate}</span>
               <span className="min-w-0">{c.gate === "Role" ? "Matches what you asked for" : c.value}{c.quote && c.quote !== c.value && c.quote !== job.location && c.quote !== job.title ? <span className="mt-0.5 block text-[14.5px]"><Said>{c.quote}</Said></span> : null}</span>
             </li>
           ))}

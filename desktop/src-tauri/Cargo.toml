@@ -1,6 +1,6 @@
 [package]
 name = "propelo-desktop"
-version = "0.3.0"
+version = "0.4.0"
 description = "Propelo Desktop: your AI assistant, on your computer"
 edition = "2021"
 publish = false

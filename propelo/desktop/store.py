@@ -213,7 +213,7 @@ class Store:
     def export_all(self) -> dict:
         resume = self.get("hunt:resume")
         return {"exported_at": now(), "conversations": [self.conversation(c["id"]) for c in self.conversations()],
-                "lookingFor": self.get("hunt:profile"), "visa": self.get("hunt:visa"), "resume": resume, "jobs": self.hunt_jobs(), "activity": self.activity()}
+                "lookingFor": self.get("hunt:profile"), "visa": self.get("hunt:visa"), "resume": resume, "details": self.get("hunt:details"), "workRights": self.get("hunt:rights"), "savedAnswers": self.get("hunt:answers"), "equalOpportunity": self.get("hunt:eeo"), "jobs": self.hunt_jobs(), "activity": self.activity()}
 
     def delete_everything(self) -> None:
         with self._lock:

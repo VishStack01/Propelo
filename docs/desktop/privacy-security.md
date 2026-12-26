@@ -1,6 +1,6 @@
 # Propelo Desktop: privacy and security
 
-This describes version 0.2 as built. It makes no claim of certification or outside audit; there has been none.
+This describes version 0.4 as built. It makes no claim of certification or outside audit; there has been none.
 
 ## What stays on your computer
 
@@ -8,6 +8,10 @@ This describes version 0.2 as built. It makes no claim of certification or outsi
 |---|---|---|
 | Chats, settings, token counts | One SQLite file in the app's data folder | Delete a chat, or Settings → Delete all |
 | What you are looking for, the text of your resume, your visa dates, your jobs, decisions and activity | The same file | Settings → Delete everything |
+| Your details, your work and visa answers for each country, the answers you chose to reuse, and what was in each form you sent | The same file | My details → Forget, or Settings → Delete everything |
+| Your resume file | A `resume` folder beside it, readable only by your user account | Settings → Delete everything |
+| A picture of the employer's confirmation page | A `records` folder beside it | Settings → Delete everything |
+| Sign-ins you make in the Chrome window Propelo opens | A `chrome` folder beside it, apart from your own Chrome | Settings → Delete everything |
 | The public list of jobs, about 60 MB | A `jobs` folder beside it | Settings → Delete everything |
 | API keys | macOS Keychain or Windows Credential Manager, under "Propelo Desktop" | Remove key, or Delete all |
 | Exports you make | Your Downloads folder | Delete the file |
@@ -24,6 +28,8 @@ Settings says so.
 | Your API key | That provider, as the sign-in for each request | With each request |
 | A request for the public list of jobs. It says nothing about you | GitHub | When you press Find, at most every 6 hours |
 | A request for one job's posting | The hiring system that published it | When you ask for your resume to be compared with it |
+| The answers you checked, and your resume | The employer's form, in the Chrome window you can see. The employer's page may save what is typed before you press Submit | When you press Fill in the form |
+| Your application | The employer | Only when you press Submit yourself |
 | A request for the list of releases | GitHub | Only when you press Check for updates |
 
 Nothing is sent to Propelo. There is no account, no analytics and no crash reporting in this version. With
@@ -41,12 +47,15 @@ in your browser only when you press a button. Copy puts a draft on your clipboar
 | Injected content in a model's reply running as code | Replies are shown as text; only code blocks, inline code, bold and lists get markup, built from escaped text. The content security policy allows scripts only from the app itself | test_first_run_to_first_answer_then_stop_and_restart (no script errors), the policy in `tauri.conf.json` |
 | The page doing more than it should | The shell exposes seven commands and no file, shell, network or clipboard plugin (`capabilities/default.json`) | Review of that file |
 | The runtime outliving the app | It exits when the shell's end of its input closes | test_the_runtime_announces_itself_and_stops_with_its_parent, and the build check on each system |
+| Propelo sending an application by itself | There is no code that presses Submit | test_nothing_in_the_app_can_press_submit |
+| Another program taking over the Chrome window Propelo opened | It is controlled over a private pipe, not a network port, and it is not your own Chrome | test_stopping_and_closing_send_nothing |
 | A posting causing actions or running code | Its text is data: shown escaped, never followed. Pages are opened by saved job or by number, never by an address the window supplies | test_a_posting_can_never_run_code_in_the_window, test_links_are_opened_by_number_only_and_only_from_the_last_answer |
 | A model's instructions causing actions | The chat has no tools. The bots use no model in this version | test_a_bot_does_only_its_own_tasks |
 | Spending more than intended | Token counts on every reply, a monthly limit you set, no automatic change of model | test_the_monthly_limit_the_user_set_is_kept_and_nothing_is_sent_past_it |
 
 ## Known gaps
 
+- Your details, visa answers and the record of each form are in the same unencrypted file as your chats.
 - Builds are not code-signed, so the operating system cannot confirm who made them.
 - Updates are not installed automatically, so a security fix needs a manual download.
 - The chat file is not encrypted at rest.

@@ -26,7 +26,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-from .. import countries, feed, gates, keywords, tags
+from .. import countries, feed, followups, gates, keywords, tags
 from ..scamcheck import check as scam_check
 from .store import Store, now
 
@@ -66,6 +66,23 @@ def can_sponsor(doc: dict) -> bool:
 def offers(doc: dict) -> bool:
     """This posting says it sponsors. A record of sponsoring others is something else, and E-Verify isn't sponsorship at all."""
     return (doc.get("visa") or {}).get("status") == "offers"
+
+
+def sponsoring(doc: dict) -> dict:
+    """What the posting says and what public records say, kept apart. A register says an employer may sponsor, never
+    that it will for this job, so the window shows the two as different things."""
+    v, out = doc.get("visa") or {}, []
+    uk, nl = v.get("ukRegister"), v.get("nlRegister")
+    if uk is not None:
+        out.append("On the UK register of licensed sponsors" + (f", as {uk['name']}" if uk.get("listed") and uk.get("name") else "") if uk.get("listed") else "Not on the UK register of licensed sponsors")
+    if nl is not None:
+        out.append("A recognised sponsor in the Netherlands" if nl.get("listed") else "Not on the Dutch register of recognised sponsors")
+    if v.get("usLca"):
+        out.append(f"{v['usLca'].get('n', 0):,} certified H-1B applications in the latest US Department of Labor data")
+    if v.get("iePermits"):
+        out.append(f"{v['iePermits'].get('n', 0):,} Irish employment permits this year")
+    says = {"offers": "Says it sponsors visas", "no": "Says it can't sponsor"}.get(v.get("status"), "")
+    return {"says": says, "quote": v.get("quote", "") if says else "", "readOn": doc.get("readOn", "") if says else "", "records": out, "eVerify": bool(v.get("eVerify"))}
 
 
 def read_resume(name: str, data: bytes) -> tuple[str, int]:
@@ -282,7 +299,7 @@ class Hunt:
         for did, doc in res["kept"]:
             if did in known_ids:
                 continue
-            doc = {**doc, "id": did, "description": about.get(did, "")}
+            doc = {**doc, "id": did, "description": about.get(did, ""), "readOn": summary.get("generatedAt", "")}
             doc["risk"] = scam_check(doc)
             added.append(doc)
         gone = (set(res["gone"]) | set(res["expired"]) | set(res["unfit"])) & undecided
@@ -305,7 +322,9 @@ class Hunt:
             named = j.get("skills") or []
             hit = {s for s in named if r and re.search(keywords._rx(s), r["text"], re.I)}
             j["have"], j["lack"] = [s for s in named if s in hit], [s for s in named if s not in hit] if r else []
-            j["sponsor"], j["offers"] = can_sponsor(j), offers(j)
+            if j["stage"] == "applied":
+                j["followUps"] = followups.seed(j)
+            j["sponsor"], j["offers"], j["visaSays"] = can_sponsor(j), offers(j), sponsoring(j)
         if stage == "found":   # likely scams last, then roles that may not take this person, then by sponsor and by fit
             rows.sort(key=lambda j: (j["risk"]["level"] == "high", j.get("region") == "remote-unclear", bool(p.get("needsVisa")) and (0 if j["offers"] else 1 if j["sponsor"] else 2), -len(j["have"])))
         return rows

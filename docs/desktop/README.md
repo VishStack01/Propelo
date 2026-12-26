@@ -3,14 +3,16 @@
 Your whole job hunt, on your own computer. This folder is the record of what Propelo Desktop is, why it is
 built the way it is, what is finished and what is not.
 
-**Status, 24 December 2026: version 0.3.0, step 1 of [the job hunt plan](job-hunt-plan.md).** It finds real jobs
-that fit, keeps track of what you decide, and has ten bots that each do a first task. It does not fill in forms or
-send anything yet, and says so on its own screens. Version 0.3.0 has a rebuilt window: a Today screen, jobs as a list
-with details beside it, a board for applications, a face for each bot, and one search for everything. Builds are unsigned test builds.
+**Status, 26 December 2026: version 0.4.0, step 2a of [the job hunt plan](job-hunt-plan.md).** It finds real jobs
+that fit, fills in the employer's form in a separate Chrome window (on a Mac), asks what it doesn't know, stops for you
+to press Submit, and keeps the employer's own confirmation. It has been tried on practice forms served from this
+computer and has read two real employers' forms. It has not been used to send a real application, and form filling has
+not been run on a real Mac. It doesn't write resumes or send emails yet. Builds are unsigned test builds.
 
 | Document | What it answers |
 |---|---|
 | [job-hunt-plan.md](job-hunt-plan.md) | What the app is for now, the ten bots, all 56 requested features and the steps |
+| [pilot.md](pilot.md) | How form filling will be tried with ten people first, what is counted and when to stop |
 | [research.md](research.md) | What agentes.chat, heyclicky, Hermes Agent and Wispr Flow do, and what their users complain about |
 | [adr-0001-desktop-framework.md](adr-0001-desktop-framework.md) | Why Tauri and a Python runtime, and what was measured |
 | [requirements.md](requirements.md) | Every requirement with a stable id, where it lives, how it is tested, and whether it is done |

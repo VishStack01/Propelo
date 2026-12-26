@@ -297,3 +297,23 @@ def test_the_windows_requests_need_the_token_and_refusals_are_in_plain_words(tmp
     finally:
         srv.shutdown()
         rt.store.close()
+
+
+def test_what_a_posting_says_is_kept_apart_from_public_records():
+    """A register says an employer may sponsor. Only the posting says it will, and E-Verify says neither."""
+    says = hunt.sponsoring({"visa": {"status": "offers", "quote": "We sponsor visas", "ukRegister": {"listed": True, "name": "Acme Ltd"}}, "readOn": "2026-12-26T06:00:00Z"})
+    assert (says["says"], says["quote"], says["readOn"][:10], says["records"]) == ("Says it sponsors visas", "We sponsor visas", "2026-12-26", ["On the UK register of licensed sponsors, as Acme Ltd"])
+    record = hunt.sponsoring({"visa": {"usLca": {"n": 1200}, "eVerify": True}, "readOn": "2026-12-26T06:00:00Z"})
+    assert record["says"] == record["quote"] == record["readOn"] == "" and "1,200 certified" in record["records"][0]
+    assert not hunt.offers({"visa": {"usLca": {"n": 1200}}}) and not hunt.can_sponsor({"visa": {"eVerify": True}}) and hunt.sponsoring({"visa": {"eVerify": True}})["records"] == []
+    assert hunt.sponsoring({})["records"] == []
+
+
+def test_postings_that_say_they_sponsor_come_first(tmp_path):
+    s = Store(tmp_path / "a.db")
+    h = hunt.Hunt(s, tmp_path)
+    s.put("hunt:profile", PROFILE)
+    row = lambda i, visa: {"id": i, "title": "Data Analyst", "company": i, "location": "London", "url": "https://x.example/" + i, "checks": [], "risk": {"level": "ok", "reasons": []}, "skills": [], "visa": visa}  # noqa: E731
+    s.hunt_apply([row("silent", {}), row("record", UK), row("says", {"status": "offers", "quote": "We sponsor"}), row("everify", {"eVerify": True})], set())
+    assert [j["id"] for j in h.jobs("found")][:2] == ["says", "record"]
+    s.close()

@@ -168,10 +168,22 @@ class Apply:
             j["apply"] = {"state": state, "say": say, "host": self.run["host"], "how": "filled", "at": now()}
             self.store.hunt_save(j, j["stage"])
 
+    def _from(self, r: dict) -> str:
+        """Where an answer came from, in words for the person."""
+        s, day = r["source"], lambda t: date.fromisoformat(t[-10:]).strftime("%-d %B")
+        if s == "you":
+            return "You, just now"
+        if s.startswith("what you checked for "):
+            return f"Your answer for {countries.name_of(s[21:-14])}, {day(s)}"
+        if s.startswith("you checked this on "):
+            return f"Your answer from {day(s)}"
+        return "Your resume" if "resume" in s else "You chose not to say" if "eeo" in s else "Your details"
+
     def public(self) -> dict | None:
         r = self.run
         return r and {k: v for k, v in r.items() if k not in ("place", "mine", "before")} | {
-            "rows": [{k: v for k, v in x.items() if k != "k"} | {"id": x["k"]} for x in r["rows"]], "left": sum(x["state"] in ("ask", "look") for x in r["rows"])}
+            "rows": [{k: v for k, v in x.items() if k not in ("k", "raw")} | {"id": x["k"], "from": self._from(x) if x.get("value") is not None else "", "once": x["type"] == "textarea" or bool(ONCE.search(x["raw"]))}
+                     for x in r["rows"]], "left": sum(x["state"] in ("ask", "look") for x in r["rows"])}
 
     def busy(self) -> bool:
         return bool(self.run and self.run["state"] in ("opening", "asking", "filling", "yours"))

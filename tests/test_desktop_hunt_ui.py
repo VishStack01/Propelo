@@ -98,7 +98,7 @@ def test_first_run_find_approve_apply_and_the_record_of_it(win):
     cards(page, 3)
     assert count(page, "Jobs") == "3"
     sheet = page.locator("main article")
-    assert "Tailspin" in sheet.inner_text() and "SQL, Tableau, Python" in sheet.inner_text() and "UK sponsor register" in sheet.inner_text()
+    assert "Tailspin" in sheet.inner_text() and "SQL, Tableau, Python" in sheet.inner_text() and "On the UK register of licensed sponsors, as Tailspin" in sheet.inner_text() and "Doesn't mention sponsorship" in sheet.inner_text()
     assert "Looks like a scam" in page.locator("main [data-job]").last.inner_text()
     page.locator("main [data-job]").last.click()
     assert "This looks like a scam" in sheet.inner_text()
@@ -127,24 +127,24 @@ def test_first_run_find_approve_apply_and_the_record_of_it(win):
     assert "1 job to decide on" in page.inner_text("main") and "Tell me about your visa" in page.inner_text("main")
     shot(page, "03-today")
     # Applications: opening the page is not applying; only the person can say they applied.
-    page.click("main button:has-text('Apply')")
-    ready, applied = page.locator("[data-column=approved] [data-job]"), page.locator("[data-column=applied] [data-job]")
+    page.click("main button:has-text('Start')")
+    ready, applied, tray = page.locator("[data-column=ready] [data-job]"), page.locator("[data-column=applied] [data-job]"), page.locator("[data-slot=tray]")
     ready.wait_for()
-    assert ready.count() == 1 and applied.count() == 0 and "doesn't fill in forms yet" in page.inner_text("main")
-    ready.locator("text=Open application").click()
+    assert ready.count() == 1 and applied.count() == 0
+    tray.locator("text=I'll do it myself").click()
     page.wait_for_selector("text=Did you send it?")
     assert win.opened == ["https://jobs.example.com/b-analyst"] and applied.count() == 0
     shot(page, "04-did-you-send-it")
     nav(page, "Today")
     assert page.locator("main li").first.inner_text().find("Did you apply to Tailspin?") >= 0       # the first thing asked
     nav(page, "Applications")
-    ready.locator("text=I applied").click()
+    tray.locator("button", has_text="I applied").click()
     applied.wait_for()
-    assert "You said you applied" in applied.inner_text() and "Not checked with the employer" in applied.inner_text()
-    page.click("main summary")
+    assert "You said so" in applied.inner_text() and "I haven't seen a confirmation" in page.inner_text("[role=log]")
+    page.click("nav summary:has-text('Skipped')")
     shot(page, "05-applied")
     page.click("text=Put back")
-    until(page, "!document.querySelector('main summary')")
+    until(page, "![...document.querySelectorAll('summary')].some(e => e.textContent.startsWith('Skipped'))")
     assert count(page, "Jobs") == "2"
     nav(page, "Activity")
     page.wait_for_selector("[data-slot=log] li")
@@ -158,7 +158,7 @@ def test_first_run_find_approve_apply_and_the_record_of_it(win):
     assert page.inner_text("main h1") == "Today" and count(page, "Jobs") == "2" and count(page, "Applications") == "1"
 
 
-def test_the_board_moves_by_dragging_and_by_menu_and_refuses_what_makes_no_sense(win):
+def test_an_application_moves_along_and_refuses_what_makes_no_sense(win):
     page = win.start()
     fill(page, win.tmp, resume=False)
     page.click("main button[type=submit]")
@@ -166,19 +166,16 @@ def test_the_board_moves_by_dragging_and_by_menu_and_refuses_what_makes_no_sense
     page.keyboard.press("a")
     cards(page, 2)
     nav(page, "Applications")
-    card = page.locator("[data-column=approved] [data-job]")
-    card.wait_for()
-    card.drag_to(page.locator("[data-column=offer]"))                # an offer for a job nobody applied to: it stays where it is
-    page.wait_for_timeout(300)
-    assert page.locator("[data-column=approved] [data-job]").count() == 1
-    card.drag_to(page.locator("[data-column=applied]"))
-    page.wait_for_selector("[data-column=applied] [data-job]")
-    page.focus("[data-column=applied] [aria-label^=Move]")            # the same move without a mouse
+    page.wait_for_selector("[data-column=ready] [data-job]")
+    page.focus("[aria-label^=Move]")                                  # every move works without a mouse
     page.keyboard.press("Enter")
     page.wait_for_selector("[role=menu]")
+    assert "offer" not in page.inner_text("[role=menu]")              # nobody has an offer from a job they haven't applied to
     page.keyboard.press("Enter")
+    page.wait_for_selector("[data-column=applied] [data-job]")
+    page.locator("[data-slot=tray] button", has_text="I have an interview").click()
     page.wait_for_selector("[data-column=interview] [data-job]")
-    shot(page, "07-board")
+    shot(page, "07-interview")
     nav(page, "Today")
     page.wait_for_selector("text=Get ready for")
     assert page.errors == [], page.errors

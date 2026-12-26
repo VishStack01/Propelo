@@ -1,75 +1,92 @@
+/* Applications: the list on the left says where each one stands; the board on the right is one application from "found" to
+   the answer, and the tray under it always holds the one thing the person can do next. */
 import * as React from "react"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Icon } from "@/components/ui/icon"
 import { Head, LinkButton, Nothing } from "@/app/bits"
 import { Face } from "@/app/crew"
-import { go, move, openJob, useApp, type Job } from "@/lib/store"
-import { clock, day } from "@/lib/words"
+import { Tray, Thread } from "@/views/apply"
+import { JobSheet } from "@/views/jobs"
+import { go, move, openJob, set, useApp, type ApplyRun, type Job } from "@/lib/store"
+import { day } from "@/lib/words"
 import { cn } from "@/lib/utils"
 
-const COLUMNS: [string, string][] = [["approved", "Ready to apply"], ["applied", "Applied"], ["interview", "Interview"], ["offer", "Offer"], ["rejected", "Turned down"]]
 /* The same moves the local service allows. It has the last word. */
 const MOVES: Record<string, [string, string][]> = {
-  approved: [["applied", "I applied"], ["found", "Put back in Jobs"], ["skipped", "Skip it"]], applied: [["interview", "Got an interview"], ["offer", "Got an offer"], ["rejected", "Turned down"], ["approved", "I haven't applied yet"]],
-  interview: [["offer", "Got an offer"], ["rejected", "Turned down"], ["applied", "Back to applied"]], offer: [["interview", "Back to interview"], ["rejected", "Turned down"]], rejected: [["applied", "Back to applied"]],
+  approved: [["applied", "I applied"], ["found", "Put back in Jobs"], ["skipped", "Skip it"]], applied: [["interview", "I have an interview"], ["offer", "I have an offer"], ["rejected", "They turned me down"], ["approved", "I haven't applied yet"]],
+  interview: [["offer", "I have an offer"], ["rejected", "They turned me down"], ["applied", "Back to applied"]], offer: [["interview", "Back to interview"], ["rejected", "They turned me down"]], rejected: [["applied", "Back to applied"]],
+}
+const GROUPS: [string, string, (j: Job, r: ApplyRun | null) => boolean][] = [
+  ["now", "Needs you", (j, r) => j.stage === "approved" && (r?.id === j.id || !!j.openedAt && !j.apply || j.apply?.state === "unsure")],
+  ["ready", "Ready to apply", j => j.stage === "approved"],
+  ["applied", "Applied", j => j.stage === "applied"], ["interview", "Interview", j => j.stage === "interview"], ["offer", "Offer", j => j.stage === "offer"], ["rejected", "Turned down", j => j.stage === "rejected"],
+]
+export function standing(j: Job, r: ApplyRun | null): [string, "you" | "busy" | "good" | ""] {
+  if (r?.id === j.id) return r.state === "opening" ? ["Reading the form", "busy"] : r.state === "filling" ? [`Typing, ${r.done} of ${r.total}`, "busy"] : r.state === "asking" ? [r.left ? `${r.left} question${r.left === 1 ? "" : "s"} for you` : "Check it, then fill it in", "you"] : r.state === "yours" ? ["Press Submit in Chrome", "you"] : r.state === "unsure" ? ["Did it go through?", "you"] : [r.why === "closed" ? "Looks closed" : "Needs a hand", "you"]
+  if (j.stage === "approved") return j.apply?.state === "unsure" ? ["Did it go through?", "you"] : j.openedAt && !j.apply ? ["Did you send it?", "you"] : ["Not started", ""]
+  if (j.stage === "applied") return j.apply?.state === "sent" ? [`Confirmed, ${day(j.appliedAt)}`, "good"] : [`You said so, ${day(j.appliedAt)}`, ""]
+  return [j.appliedAt ? `Applied ${day(j.appliedAt)}` : "", ""]
 }
 
 export function AppsView() {
-  const jobs = useApp(s => s.jobs), [drag, setDrag] = React.useState<Job | null>(null), [over, setOver] = React.useState("")
-  const skipped = jobs.filter(j => j.stage === "skipped").reverse(), any = jobs.some(j => j.stage in MOVES)
-  const may = (to: string) => !!drag && MOVES[drag.stage].some(m => m[0] === to)
+  const jobs = useApp(s => s.jobs), run = useApp(s => s.run), picked = useApp(s => s.app), [open, setOpen] = React.useState(false)
+  const left = jobs.filter(j => j.stage in MOVES), skipped = jobs.filter(j => j.stage === "skipped").reverse(), seen = new Set<string>()
+  const groups = GROUPS.map(([id, title, fits]) => ({ id, title, mine: left.filter(j => !seen.has(j.id) && fits(j, run) && seen.add(j.id)) })).filter(g => g.mine.length)
+  const order = groups.flatMap(g => g.mine), job = order.find(j => j.id === picked) || order.find(j => j.id === run?.id) || order[0]
+  // The one on show stays on show when it moves to another group, above all at the moment the employer confirms it.
+  React.useEffect(() => { if (job && job.id !== picked) set({ app: job.id }) }, [job, picked])
+  const pick = (j: Job) => { set({ app: j.id }); setOpen(true) }
+  const sent = jobs.filter(j => j.appliedAt && j.stage !== "approved"), sure = sent.filter(j => j.apply?.state === "sent").length
+  if (!job) return (
+    <><Head title="Applications"><Button variant="outline" onClick={() => go("me")}>My details</Button></Head>
+      <Nothing face={<Face bot="tailor" full className="h-40 w-36" />} title="Nothing here yet" actions={<Button onClick={() => go("jobs")}>See jobs</Button>}>Approve a job and it moves here. I'll open the employer's form, fill in what I know, and ask you the rest.</Nothing>
+      {skipped.length ? <div className="px-7 pb-6"><Skipped jobs={skipped} /></div> : null}</>
+  )
   return (
     <>
-      <Head title="Applications" sub={any ? "Propelo doesn't fill in forms yet. Open an application, send it yourself, then say you applied." : undefined} />
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-auto px-7 pb-8 max-[720px]:px-4">
-        {any ? (
-          <div className="flex gap-3 max-[720px]:min-w-0 max-[720px]:flex-col">
-            {COLUMNS.map(([stage, title]) => {
-              const mine = jobs.filter(j => j.stage === stage)
-              return (
-                <section key={stage} aria-label={title} data-column={stage} onDragOver={e => { if (may(stage)) { e.preventDefault(); setOver(stage) } }} onDragLeave={() => setOver("")}
-                  onDrop={e => { e.preventDefault(); const j = drag; setDrag(null); setOver(""); if (j && may(stage)) void move(j.id, stage) }}
-                  className={cn("flex min-w-0 flex-col gap-2 rounded-[14px] bg-paper-shade p-2.5 transition-colors max-[720px]:w-full", mine.length ? "min-w-[210px] flex-1" : "w-[122px] max-[720px]:hidden", drag && !may(stage) && drag.stage !== stage && "opacity-45", over === stage && "bg-selected")}>
-                  <h2 className="flex justify-between px-1.5 pt-1 text-[17px] font-bold">{title}<span className="font-sans text-[14px] font-medium text-quiet tabular-nums">{mine.length || ""}</span></h2>
-                  {mine.map(j => <Card key={j.id} job={j} onDrag={setDrag} />)}
-                  {!mine.length ? <p className="px-1.5 pb-2 text-[13.5px] text-quiet">{may(stage) ? "Drop it here" : "None yet"}</p> : null}
-                </section>
-              )
-            })}
-          </div>
-        ) : <Nothing face={<Face bot="tracker" full className="h-40 w-36" />} title="Nothing here yet" actions={<Button onClick={() => go("jobs")}>See jobs</Button>}>Approve a job and it moves here, ready for you to apply.</Nothing>}
-        {skipped.length ? (
-          <details className="max-w-[760px]"><summary className="w-fit cursor-pointer text-quiet">Skipped, {skipped.length}</summary>
-            <ul className="mt-2 flex flex-col">{skipped.map(j => <li key={j.id} data-job={j.id} className="flex items-center gap-4 border-t border-line py-2.5"><span className="min-w-0 flex-1 truncate">{j.title} <span className="text-quiet">{j.company}</span></span><Button size="sm" variant="ghost" onClick={() => void move(j.id, "found")}>Put back</Button></li>)}</ul>
-          </details>
-        ) : null}
+      <div className={cn(open && "max-[720px]:hidden")}><Head title="Applications" sub={sent.length ? `${sent.length} sent, ${sure} confirmed by the employer's page` : "I fill the form in. You press Submit."}><Button variant="outline" onClick={() => go("me")}>My details</Button></Head></div>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(230px,280px)_minmax(0,1fr)] border-t border-line max-[860px]:grid-cols-1">
+        <nav aria-label="Your applications" className={cn("flex min-h-0 flex-col gap-4 overflow-y-auto border-r border-line p-2 pt-3 max-[860px]:border-r-0", open && "max-[860px]:hidden")}>
+          {groups.map(g => (
+            <section key={g.id} data-column={g.id}><h2 className="flex justify-between px-3 pb-1 font-sans! text-[13.5px] font-semibold tracking-normal! text-quiet">{g.title}<span className="tabular-nums">{g.mine.length}</span></h2>
+              {g.mine.map(j => { const [text, tone] = standing(j, run); return (
+                <button key={j.id} type="button" data-job={j.id} aria-current={j.id === job.id} onClick={() => pick(j)} className="row-link cursor-pointer px-3 py-2.5 hover:bg-paper-shade aria-[current=true]:bg-selected">
+                  <span className="block truncate leading-snug font-semibold">{j.company}</span><span className="block truncate text-[14px]">{j.title}</span>
+                  <span className={cn("mt-0.5 flex items-center gap-2 text-[13.5px]", tone === "good" ? "text-good" : tone === "you" ? "font-semibold" : "text-quiet")}>{tone === "busy" ? <i aria-hidden className="pulse" /> : tone === "good" ? <Icon name="check" size={14} /> : null}{text}</span>
+                </button>) })}
+            </section>))}
+          {skipped.length ? <div className="mt-auto px-3 pb-2"><Skipped jobs={skipped} /></div> : null}
+        </nav>
+        <One key={job.id} job={job} run={run?.id === job.id ? run : null} back={() => setOpen(false)} className={cn(!open && "max-[860px]:hidden")} />
       </div>
     </>
   )
 }
 
-function Card({ job: j, onDrag }: { job: Job; onDrag: (j: Job | null) => void }) {
-  const opened = j.stage === "approved" && !!j.openedAt
+const Skipped = ({ jobs }: { jobs: Job[] }) => (
+  <details className="max-w-[760px]"><summary className="w-fit cursor-pointer text-[14px] text-quiet">Skipped, {jobs.length}</summary>
+    <ul className="mt-1 flex flex-col">{jobs.map(j => <li key={j.id} data-job={j.id} className="flex items-center gap-2 border-t border-line py-1.5"><span className="min-w-0 flex-1 truncate text-[14px]">{j.company} <span className="text-quiet">{j.title}</span></span><Button size="sm" variant="ghost" onClick={() => void move(j.id, "found")}>Put back</Button></li>)}</ul>
+  </details>
+)
+
+function One({ job, run, back, className }: { job: Job; run: ApplyRun | null; back: () => void; className?: string }) {
+  const [see, setSee] = React.useState(false)
   return (
-    <article draggable onDragStart={e => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", j.title); onDrag(j) }} onDragEnd={() => onDrag(null)} data-job={j.id} aria-label={`${j.title} at ${j.company}`}
-      className="flex cursor-grab flex-col gap-2 rounded-[10px] bg-paper p-3 shadow-[0_1px_2px_rgb(var(--ll-shade)/.16)] active:cursor-grabbing">
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1"><h3 className="font-sans text-[15px] leading-snug font-semibold">{j.title}</h3><p className="truncate text-[14px] text-quiet">{j.company}</p></div>
+    <article aria-label={`${job.title} at ${job.company}`} data-application={job.id} className={cn("flex min-h-0 min-w-0 flex-col", className)}>
+      <header className="flex items-center gap-3 border-b border-line px-6 py-3 max-[720px]:px-4">
+        <Button variant="ghost" size="sm" className="-ml-2 hidden max-[860px]:inline-flex" onClick={back}>All</Button>
+        <div className="min-w-0 flex-1"><h2 className="truncate font-sans! text-[16.5px] leading-snug font-semibold tracking-normal!">{job.title}</h2><p className="truncate text-[14px] text-quiet">{job.company}{job.location ? `, ${job.location}` : ""}</p></div>
+        <Button size="sm" variant="outline" onClick={() => setSee(true)}>See the job</Button>
         <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild><Button size="icon-sm" variant="ghost" aria-label={`Move ${j.title} at ${j.company}`} className="-mt-1 -mr-1"><Icon name="ellipsis" /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end"><DropdownMenuGroup>{MOVES[j.stage].map(([to, label]) => <DropdownMenuItem key={to} onSelect={() => void move(j.id, to)}>{label}</DropdownMenuItem>)}</DropdownMenuGroup></DropdownMenuContent>
+          <DropdownMenuTrigger asChild><Button size="icon-sm" variant="ghost" aria-label={`Move ${job.title} at ${job.company}`}><Icon name="ellipsis" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end"><DropdownMenuGroup>{MOVES[job.stage].map(([to, label]) => <DropdownMenuItem key={to} disabled={!!run} onSelect={() => void move(job.id, to)}>{label}</DropdownMenuItem>)}<DropdownMenuItem onSelect={() => void openJob(job.id)}>Open in my browser</DropdownMenuItem></DropdownMenuGroup></DropdownMenuContent>
         </DropdownMenu>
-      </div>
-      {j.risk.level === "high" && j.stage === "approved" ? <p className="text-[13.5px] font-semibold text-bad">This looks like a scam. {j.risk.reasons[0]?.why}</p> : null}
-      {opened ? <p className="text-[13.5px]"><b className="font-semibold">Did you send it?</b> Opened {clock(j.openedAt)}.</p> : null}
-      {j.stage === "applied" ? <p className="text-[13.5px] text-quiet">You said you applied on {day(j.appliedAt)}. Not checked with the employer.</p> : null}
-      {j.stage === "approved" ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {opened ? <><Button size="sm" onClick={() => void move(j.id, "applied")}>I applied</Button><LinkButton className="text-[14px]" onClick={() => void openJob(j.id)}>Open again</LinkButton></> : <Button size="sm" onClick={() => void openJob(j.id)}>Open application</Button>}
-        </div>
-      ) : j.stage === "interview" ? <LinkButton className="self-start text-[14px]" onClick={() => go("team", { bot: "coach", task: "drill" })}>Practise</LinkButton>
-        : j.stage === "offer" ? <LinkButton className="self-start text-[14px]" onClick={() => go("team", { bot: "analyst", task: "offer" })}>Check the offer</LinkButton> : null}
+      </header>
+      <Thread job={job} run={run} />
+      <Tray job={job} run={run} />
+      <Dialog open={see} onOpenChange={setSee}><DialogContent className="max-h-[84vh] max-w-[680px] overflow-y-auto p-0 pt-6"><DialogTitle className="sr-only">{job.title} at {job.company}</DialogTitle><DialogDescription className="sr-only">What the posting says and why it was found</DialogDescription><JobSheet job={job} /></DialogContent></Dialog>
     </article>
   )
 }
