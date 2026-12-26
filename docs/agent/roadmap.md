@@ -1,6 +1,6 @@
 # Roadmap: stages 2 to 12
 
-Proposed 26 December 2026. **Not approved yet.** Each stage ends with its pass marks met and shown, or it doesn't end.
+Proposed on 26 December 2026 and approved by the owner the same day ("Complete it!"). Each stage ends with its pass marks met and shown, or it doesn't end.
 
 ## The direction this assumes
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import sqlite3
@@ -23,9 +24,20 @@ CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS hunt_jobs(id TEXT PRIMARY KEY, stage TEXT NOT NULL, doc TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS hunt_activity(n INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, kind TEXT NOT NULL, state TEXT NOT NULL,
   text TEXT NOT NULL, job_id TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, kind TEXT NOT NULL, goal TEXT NOT NULL, about TEXT NOT NULL DEFAULT '', state TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS steps(id TEXT PRIMARY KEY, task TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, n INTEGER NOT NULL, tool TEXT NOT NULL, args TEXT NOT NULL,
+  seal TEXT NOT NULL, key TEXT NOT NULL DEFAULT '', state TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, result TEXT NOT NULL, proof TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+  at TEXT NOT NULL, UNIQUE(task, n));
+CREATE INDEX IF NOT EXISTS steps_key ON steps(key) WHERE key<>'';
+CREATE TABLE IF NOT EXISTS grants(id TEXT PRIMARY KEY, task TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, scope TEXT NOT NULL, target TEXT NOT NULL, seal TEXT NOT NULL,
+  by TEXT NOT NULL, at TEXT NOT NULL, used_at TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS gate(n INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, task TEXT NOT NULL, step TEXT NOT NULL, tool TEXT NOT NULL, scope TEXT NOT NULL,
+  target TEXT NOT NULL, decision TEXT NOT NULL, why TEXT NOT NULL);
 """
 # 2: usage is kept on its own, so deleting a chat can't bring a used-up monthly limit back. 3: jobs and what was done about them.
-VERSION = 3
+# 4: tasks, their steps, what the person allowed and what the gate answered.
+VERSION = 4
 MAX_ACTIVITY = 1000
 
 
@@ -40,7 +52,7 @@ def now() -> str:
 class Store:
     def __init__(self, path: str | Path):
         self.path, self.damaged_copy = str(path), ""
-        self._lock = threading.RLock()
+        self._lock, self._deep = threading.RLock(), 0
         if self.path != ":memory:":
             p = Path(self.path)
             p.parent.mkdir(parents=True, exist_ok=True)
@@ -106,8 +118,25 @@ class Store:
         with self._lock:
             cur = self._c.execute(sql, args)
             rows = [dict(r) for r in cur.fetchall()]
-            self._c.commit()
+            if not self._deep:
+                self._c.commit()
             return rows
+
+    @contextlib.contextmanager
+    def together(self):
+        """Everything inside is written, or none of it, even if the app dies half way."""
+        with self._lock:
+            self._deep += 1
+            try:
+                yield
+            except BaseException:
+                self._deep -= 1
+                if not self._deep:
+                    self._c.rollback()
+                raise
+            self._deep -= 1
+            if not self._deep:
+                self._c.commit()
 
     # settings
     def get(self, key: str, default=None):
@@ -207,17 +236,20 @@ class Store:
         with self._lock, self._c:
             self._c.execute("DELETE FROM hunt_jobs")
             self._c.execute("DELETE FROM hunt_activity")
+            self._c.execute("DELETE FROM tasks")                 # its steps and grants go with it
+            self._c.execute("DELETE FROM gate")
             self._c.execute("DELETE FROM settings WHERE key LIKE 'hunt:%' OR key LIKE 'team:%'")
         self._wipe_log()
 
     def export_all(self) -> dict:
         resume = self.get("hunt:resume")
         return {"exported_at": now(), "conversations": [self.conversation(c["id"]) for c in self.conversations()],
-                "lookingFor": self.get("hunt:profile"), "visa": self.get("hunt:visa"), "resume": resume, "details": self.get("hunt:details"), "workRights": self.get("hunt:rights"), "savedAnswers": self.get("hunt:answers"), "equalOpportunity": self.get("hunt:eeo"), "jobs": self.hunt_jobs(), "activity": self.activity()}
+                "lookingFor": self.get("hunt:profile"), "visa": self.get("hunt:visa"), "resume": resume, "details": self.get("hunt:details"), "workRights": self.get("hunt:rights"), "savedAnswers": self.get("hunt:answers"), "equalOpportunity": self.get("hunt:eeo"), "jobs": self.hunt_jobs(), "activity": self.activity(),
+                **{t: self._q(f"SELECT * FROM {t} ORDER BY rowid") for t in ("tasks", "steps", "grants", "gate")}}
 
     def delete_everything(self) -> None:
         with self._lock:
-            self._c.executescript("DELETE FROM messages; DELETE FROM conversations; DELETE FROM settings; DELETE FROM usage; DELETE FROM hunt_jobs; DELETE FROM hunt_activity;")
+            self._c.executescript("DELETE FROM messages; DELETE FROM conversations; DELETE FROM settings; DELETE FROM usage; DELETE FROM hunt_jobs; DELETE FROM hunt_activity; DELETE FROM tasks; DELETE FROM gate;")
             self._c.commit()
             self._c.execute("VACUUM")
         self._wipe_log()

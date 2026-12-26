@@ -20,6 +20,7 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 - **How is it going?** Analyst counts what was sent, confirmed and answered, with forms Propelo filled in kept apart from ones done by hand.
 - **Fixed before release: private things.** A practice form built to misbehave showed the app would ask for one-time codes, birthdays, a mother's maiden name and visa numbers. It now leaves those, every password box and every typed signature to you, and never reads what you put there. The Chrome extension's list was brought in line.
 - **Fixed before release: links that lead elsewhere.** The app follows the address the form is really on, refuses the sites it promises to leave alone even after a redirect, and stops if the page moves while it is typing.
+- **Applying now survives anything.** Every step is written down before it starts. The app was killed at 44 different moments of an application, and each time it opened again with the truth or a question, and nothing was sent twice. Your yes to filling in the form counts only for the answers on your screen.
 - Not in this version: writing a resume or answers for a job, email, form filling on Windows. No real application has been sent with it yet. How it will be tried first: [docs/desktop/pilot.md](docs/desktop/pilot.md).
 
 ### Propelo Desktop 0.2.0: the job hunt

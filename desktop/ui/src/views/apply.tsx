@@ -120,7 +120,7 @@ export function Tray({ job, run }: { job: Job; run: ApplyRun | null }) {
     : <Bottom><Button onClick={() => void applyDo("again")}>Look again</Button>{run.why !== "chrome" ? <Button variant="outline" onClick={() => void applyDo("show")}>Show me the window</Button> : null}{stop}</Bottom>
   if (run?.state === "yours") return <Bottom><Button onClick={() => void applyDo("show")}>Show me the form</Button>{stop}</Bottom>
   if (run && q) return <Bottom><Reply key={q.id + q.state} q={q} stop={stop} /></Bottom>
-  if (run) return <Bottom note="Typing it in doesn't send it."><Button size="lg" onClick={() => void applyDo("fill")}>Fill in the form</Button>{stop}</Bottom>
+  if (run) return <Bottom note="Typing it in doesn't send it."><Button size="lg" onClick={() => void applyDo("fill", { seal: run.seal })}>Fill in the form</Button>{stop}</Bottom>
   if (job.stage === "approved") {
     const byHand = <Button variant={me.why ? "default" : "outline"} onClick={() => void openJob(job.id)}>{job.openedAt ? "Open it again" : "I'll do it myself"}</Button>
     if (job.openedAt && !job.apply) return <Bottom><Button onClick={() => void move(job.id, "applied")}>I applied</Button>{byHand}</Bottom>

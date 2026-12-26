@@ -14,4 +14,5 @@
 | AG-10 | Medium | Forms can't be filled in on Windows | Open. Stage 6 |
 | AG-11 | Medium | GitHub is connected to the wrong Cloudflare account, so one check fails on every change | Open. Only the owner can change it |
 | AG-12 | Low | The secrets check fails on old commits that hold made-up test values | Open. Goes away when the branch is squashed into main |
+| AG-14 | Low | After a crash a step could stay "ready" in a task that was over | Found by the kill run and fixed on 26 December 2026. Test: `test_a_crash_leaves_each_step_in_its_true_state` |
 | AG-13 | Low | Making a new Chrome profile asks Google for its own updates; Propelo doesn't control what Chrome itself sends | Open. Say so in the privacy page |

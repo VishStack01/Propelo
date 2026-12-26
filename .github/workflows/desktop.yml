@@ -49,12 +49,12 @@ jobs:
           npm ci
           npm run build
       - name: Runtime tests on this system
-        run: python -m pytest -q tests/test_desktop_runtime.py tests/test_desktop_hunt.py tests/test_desktop_team.py
+        run: python -m pytest -q tests/test_desktop_runtime.py tests/test_desktop_hunt.py tests/test_desktop_team.py tests/test_desktop_models.py
       # The real Google Chrome that comes with the Mac fills in a practice form served from this machine. A skip here is a failure.
       - name: Fill in a form in Google Chrome
         if: runner.os == 'macOS'
         shell: bash
-        run: python -m pytest -q -rs tests/test_desktop_apply.py | tee apply.txt && ! grep -q "SKIPPED" apply.txt
+        run: python -m pytest -q -rs tests/test_desktop_apply.py tests/test_desktop_engine.py | tee apply.txt && ! grep -q "SKIPPED" apply.txt
       - name: Package the runtime
         run: python desktop/build_runtime.py
       - name: The packaged runtime can make a secure connection

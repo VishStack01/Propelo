@@ -41,9 +41,9 @@ in [dependencies.md](dependencies.md).
 | Capability map | Yes | [feature-matrix.csv](feature-matrix.csv): 14 functional, 2 built, 1 blocked, 7 not built, 0 production-ready |
 | Architecture baseline | Yes | Below |
 | Known-issues register | Yes | [issues.md](issues.md) |
-| **Approved** implementation roadmap | **No** | [roadmap.md](roadmap.md) is written. Only the owner can approve it |
+| **Approved** implementation roadmap | Yes | The owner, later the same day: "Complete it!" |
 
-**9. Is this stage ready to proceed?** Not yet. One criterion is open.
+**9. Is this stage ready to proceed?** Yes. It waited for one thing, the owner's approval, and got it.
 
 ## What is in the repository
 

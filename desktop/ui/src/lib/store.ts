@@ -20,7 +20,7 @@ export interface TodayItem { id: string; bot: string; name: string; title: strin
 export interface Today { items: TodayItem[]; ready: boolean; visa: { days: number; label: string; tone: string; total: number | null } | null }
 export interface Applied { state: string; how: string; at: string; host?: string; say?: string; line?: string; record?: { label: string; value: string; by: string }[] }
 export interface Row { id: string; label: string; type: string; required: boolean; options: string[]; max: number; value: any; state: "ok" | "look" | "ask" | "blank" | "hand"; topic: string; country: string; both?: boolean; file?: string; from: string; once: boolean }
-export interface ApplyRun { id: string; title: string; company: string; host: string; state: string; say: string; why?: string; rows: Row[]; left: number; done: number; total?: number; captcha: boolean; bad?: string[]; startedAt: string }
+export interface ApplyRun { id: string; title: string; company: string; host: string; state: string; say: string; why?: string; rows: Row[]; left: number; done: number; total?: number; captcha: boolean; bad?: string[]; startedAt: string; seal: string }
 export interface Me { details: Record<string, string>; saved: boolean; hint: Record<string, string>; rights: Record<string, { authorized: boolean; needs_sponsorship: boolean; checked_on: string }>; answers: { question: string; label: string; answer: string; at: string; for: string }[]; eeo: string; resume: string; why: string }
 export type View = "me" | "today" | "jobs" | "apps" | "team" | "activity" | "chat" | "settings"
 export interface Note { id: number; text: string; bad?: boolean; undo?: () => void }

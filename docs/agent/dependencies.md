@@ -5,8 +5,8 @@ folder. "Size" includes everything it pulls in. No code from any of these is in 
 
 | Candidate | Version | Licence | Packages, size | For | Against | Proposal |
 |---|---|---|---|---|---|---|
-| [Pydantic AI](https://pydantic.dev/docs/ai/overview/) (slim) | 2.84.0 | MIT | 17, 31 MB | Typed tools; tool calls that [wait for approval](https://pydantic.dev/docs/ai/tools-toolsets/deferred-tools/) and carry on later; many providers; MCP | Moves fast; would replace our own provider code | **Try in Stage 2** against a small loop of our own |
-| Our own loop on `providers.py` | in the repo | MIT | 0 new | Nothing to follow; five providers already streamed | Tool calling for five providers is ours to write and keep up | **Try in Stage 2** |
+| [Pydantic AI](https://pydantic.dev/docs/ai/overview/) (slim) | 2.84.0 | MIT | 17, 31 MB | Typed tools; tool calls that [wait for approval](https://pydantic.dev/docs/ai/tools-toolsets/deferred-tools/) and carry on later; many providers; MCP | Moves fast; would replace our own provider code | No, [decided in Stage 2](adr-0001-model-loop.md) |
+| Our own loop on `providers.py` | in the repo | MIT | 0 new | Nothing to follow; five providers already streamed | Tool calling for five providers is ours to write and keep up | **Chosen in Stage 2** |
 | LangGraph | 1.3.6 | MIT | 38, 58 MB | Checkpoints and interrupts | [Checkpoints alone don't keep a run alive](https://temporal.io/blog/temporal-langgraph-plugin-durable-execution); we already keep state in SQLite | No |
 | Claude Agent SDK | 0.2.205 | MIT | 30, 346 MB | Strong hooks and permissions | [Runs the Claude Code program](https://code.claude.com/docs/en/agent-sdk/overview.md), with file and shell tools; one provider; ten times the size of our installer | No |
 | OpenAI Agents SDK | 0.30.0 | MIT | 38, 63 MB | Simple | Nothing the first two lack | No |
@@ -18,4 +18,5 @@ folder. "Size" includes everything it pulls in. No code from any of these is in 
 | Hermes Agent | not installed | MIT | not measured | Skills and memory to learn from | A whole product, not a library | Ideas only |
 | agentes.chat, Skyvern | not installed | AGPL 3.0 (recorded 24 December) | | | Copying code would put Propelo under the same licence | Ideas only |
 
-Not checked: open security reports for each package. That is part of Stage 2, before anything is added.
+Open security reports: on 26 December 2026 PyPI listed none for the 66 packages that Pydantic AI and the MCP SDK bring.
+The others were not looked up, because they were not chosen.

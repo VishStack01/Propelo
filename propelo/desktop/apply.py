@@ -26,6 +26,7 @@ from .. import countries
 from ..apply import answers as A
 from ..apply.runner import CONFIRM, NEVER_SUBMIT
 from ..textutil import norm
+from .engine import Engine, NotDone, Proof, Tool, seal
 from .form import FILE, LOOK, MARK, READ, TYPE
 from .store import Store, now
 
@@ -62,10 +63,49 @@ class Apply:
         self._lock, self._thread, self._stop = threading.Lock(), None, threading.Event()
         self.run: dict | None = None
         self.patience = 10.0         # seconds without a confirmation before asking
+        self.engine = Engine(store)
+        self.engine.add(*self._tools())
+        self._recover()
         for j in store.hunt_jobs("approved"):      # the app closed in the middle: Chrome closed with it
             if (a := j.get("apply") or {}).get("state") == "yours":
                 j["apply"] = {**a, "state": "unsure", "say": "Propelo closed while this form was open."}
                 store.hunt_save(j, "approved")
+
+    # ---- the steps of an application, as the engine sees them. What is typed is never copied into a step, only counted and sealed.
+    def _tools(self) -> list[Tool]:
+        def opened(task, a, r):
+            return Proof(True, "Chrome", "The page is open.")
+
+        def went(task, a, r):           # a step that ended by telling the person it is stuck did not work
+            ok = self.run and self.run["state"] not in ("stuck", "opening", "filling")
+            return Proof(bool(ok), "read back from the page", str(r.get("words", "")) if ok else (self.run or {}).get("say", ""))
+        return [
+            Tool("page.open", "Open the application's page in a separate Chrome window", "web:open", lambda t, a: self.chrome().go(a["url"]) and None, {"url": str}, lambda a: host_of(a["url"]), repeat=True, check=opened),
+            Tool("form.read", "Read the questions on the form", "web:read", lambda t, a: self._read(self.hunt._one(t["about"])), {"host": str}, lambda a: a["host"], repeat=True, check=went),
+            Tool("form.type", "Type the answers you checked into the form", "form:type", lambda t, a: self._fill(), {"host": str, "answers": int, "seal": str}, lambda a: a["host"], check=went,
+                 settle=lambda t, a: Proof(False, "Chrome", "The window closed with the app, so nothing typed was sent.")),
+            Tool("application.submitted", "Wait while you press Submit, and look for the employer's confirmation", "web:read", lambda t, a: self._watch(), {"job": str, "host": str}, lambda a: a["host"],
+                 check=lambda t, a, r: Proof(True, "the employer's page", r["line"]) if r.get("line") else Proof(None, "", r.get("say", "")),
+                 settle=lambda t, a: Proof(None, "", "Propelo closed while this form was open."), key=lambda a: "apply:" + a["job"]),
+            Tool("job.record", "Keep the employer's confirmation and what was in the form", "jobs:write", self._record_sent, {"step": str}, repeat=True, check=lambda t, a, r: Proof(True, "your own list", "Moved to Applied.")),
+        ]
+
+    def _recover(self) -> None:
+        """The app died, or was closed, with an application open. Say what is known, finish what was only bookkeeping, and ask about the rest."""
+        for t in self.engine.recover("apply"):
+            sub = next((s for s in reversed(t["steps"]) if s["tool"] == "application.submitted"), None)
+            j = self.store.hunt_job(t["about"])
+            if sub and sub["state"] == "done":
+                self.engine.do(t["id"], "job.record", {"step": sub["id"]})
+                self.engine.mark(t["id"], "done")
+            elif sub and sub["state"] == "unsure":
+                self.engine.mark(t["id"], "unsure", sub["proof"].get("words", ""))
+                if j and j["stage"] == "approved" and (j.get("apply") or {}).get("state") != "unsure":
+                    self.store.hunt_save({**j, "apply": {"state": "unsure", "how": "filled", "at": now(), "host": sub["args"]["host"], "say": "Propelo closed while this form was open."}}, "approved")
+            else:
+                self.engine.mark(t["id"], "stopped", "The app closed before this was sent.")
+                if j and j["stage"] == "approved" and (j.get("apply") or {}).get("state") not in ("unsure", "told", "sent"):
+                    self.store.hunt_save({**j, "apply": {"state": "notsent", "how": "filled", "at": now(), "host": t["data"].get("host", "")}}, "approved")
 
     # ---- what the person told us about themselves
     def details(self) -> dict:
@@ -167,6 +207,7 @@ class Apply:
         if j and state in ("yours", "unsure", "stuck", "asking"):
             j["apply"] = {"state": state, "say": say, "host": self.run["host"], "how": "filled", "at": now()}
             self.store.hunt_save(j, j["stage"])
+        self.engine.mark(self.run["task"], "unsure" if state == "unsure" else "waiting" if state in ("asking", "yours", "stuck") else "running", say)
 
     def _from(self, r: dict) -> str:
         """Where an answer came from, in words for the person."""
@@ -181,9 +222,14 @@ class Apply:
 
     def public(self) -> dict | None:
         r = self.run
-        return r and {k: v for k, v in r.items() if k not in ("place", "mine", "before")} | {
+        return r and {k: v for k, v in r.items() if k not in ("place", "mine", "before", "task")} | {
+            "seal": self._seal(),
             "rows": [{k: v for k, v in x.items() if k not in ("k", "raw")} | {"id": x["k"], "from": self._from(x) if x.get("value") is not None else "", "once": x["type"] == "textarea" or bool(ONCE.search(x["raw"]))}
                      for x in r["rows"]], "left": sum(x["state"] in ("ask", "look") for x in r["rows"])}
+
+    def _seal(self) -> str:
+        """What the person has in front of them. Fill in the form only counts for exactly this."""
+        return seal([[r["raw"], r["value"], r["state"]] for r in (self.run or {}).get("rows", [])])
 
     def busy(self) -> bool:
         return bool(self.run and self.run["state"] in ("opening", "asking", "filling", "yours"))
@@ -200,6 +246,10 @@ class Apply:
                 raise ValueError("Approve this job first." if j["stage"] in ("found", "skipped") else "You've already applied to this one.")
             if (j.get("apply") or {}).get("state") == "unsure":
                 raise ValueError("Say first whether your last try was sent, so the same application never goes twice.")
+            if before := self.engine.taken("apply:" + jid):
+                if before["proof"].get("by") != "you":
+                    raise ValueError(f"{j['company']} already confirmed this application, so Propelo won't send it twice.")
+                self.engine.settle(before["id"], Proof(False, "you", "You moved it back: you haven't applied."))
             if j["risk"]["level"] == "high":
                 raise ValueError("This looks like a scam, so Propelo won't fill it in.")
             if not self.store.get("hunt:details"):
@@ -214,12 +264,14 @@ class Apply:
                 raise ValueError(why)
             self._stop.clear()
             self.run = {"id": jid, "title": j["title"], "company": j["company"], "location": j.get("location", ""), "host": host, "url": url, "state": "opening", "say": "",
-                        "rows": [], "done": 0, "place": None, "mine": [], "captcha": False, "startedAt": now()}
+                        "rows": [], "done": 0, "place": None, "mine": [], "captcha": False, "startedAt": now(),
+                        "task": self.engine.begin("apply", f"Apply to {j['title']} at {j['company']}", jid, {"host": host})["id"]}
+            self.engine.grant(self.run["task"], "page.open", {"url": url}, "you, by pressing Start the application")
 
             def work():
                 try:
-                    self.chrome().go(url)
-                    self._read(j)
+                    self.engine.do(self.run["task"], "page.open", {"url": url})
+                    self.engine.do(self.run["task"], "form.read", {"host": host})
                 except BrowserGone as e:
                     self._say("stuck", str(e), why="chrome")
                 except Exception as e:  # noqa: BLE001 - the person must always see how it ended
@@ -366,11 +418,14 @@ class Apply:
                 raise ValueError("There is no form waiting to be filled in.")
             if left := [r["label"] for r in self.run["rows"] if r["state"] in ("ask", "look")]:
                 raise ValueError(f"{len(left)} question{'' if len(left) == 1 else 's'} still {'needs' if len(left) == 1 else 'need'} you.")
-            self._say("filling", "", done=0, total=sum(r["state"] == "ok" for r in self.run["rows"]))
+            args = {"host": self.run["host"], "answers": sum(r["state"] == "ok" for r in self.run["rows"]), "seal": self._seal()}
+            self.engine.grant(self.run["task"], "form.type", args, "you, by pressing Fill in the form")
+            self._say("filling", "", done=0, total=args["answers"])
 
             def work():
                 try:
-                    self._fill()
+                    if self.engine.do(self.run["task"], "form.type", args)["state"] == "done" and not self._stop.is_set():
+                        self._finish()
                 except (BrowserGone, LookupError) as e:
                     self._say("stuck", (str(e) if isinstance(e, BrowserGone) else "The page changed while Propelo was typing.") + " Nothing was sent.", why="chrome")
                 except Exception as e:  # noqa: BLE001
@@ -378,7 +433,22 @@ class Apply:
             self._go(work)
         return self.public()
 
-    def _fill(self) -> None:
+    def _finish(self) -> None:
+        """Filled in. From here the person acts, and Propelo looks."""
+        tid = self.run["task"]
+        try:
+            step = self.engine.do(tid, "application.submitted", {"job": self.run["id"], "host": self.run["host"]})
+        except NotDone:                         # the person pressed Stop, and the form was still there
+            return
+        if step["state"] == "done":
+            line = step["result"]["line"]
+            self.engine.do(tid, "job.record", {"step": step["id"]})
+            self.engine.mark(tid, "done")
+            self.run = {**self.run, "state": "sent", "say": line}
+        else:
+            self._say("unsure", step["result"]["say"], kept=step["result"]["record"])
+
+    def _fill(self) -> dict | None:
         c, place, rows = self.chrome(), self.run["place"], []
         c.show()
         for r in self.run["rows"]:
@@ -408,23 +478,28 @@ class Apply:
         left = sum(r["state"] == "hand" for r in rows)
         self.store.log("fill", "done", f"Filled in {self.run['done']} answers for {j['title']} at {j['company']}. {f'{left} left for you. ' if left else ''}It isn't sent.", j["id"])
         self._say("yours", "")
-        self._watch()
+        return {"typed": self.run["done"], "left": left, "words": f"{self.run['done'] - len(gone)} answers read back from the form."}
 
     # ---- the person presses Submit; Propelo only looks
-    def _watch(self) -> None:
+    def _watch(self) -> dict:
         from .browser import BrowserGone
         c, place = self.chrome(), self.run["place"]
         rows = [{"k": r["k"], "type": "secret" if r["topic"] == "private" else r["type"]} for r in self.run["rows"]]      # what is in a private box is never even read
         known = {x.strip() for x in self.run["before"].splitlines()}
         kept, since = None, None
-        while not self._stop.wait(.6):
+        def lost(say):
+            return {"say": say, "record": self._record(kept)}
+        while True:
+            stopped = self._stop.wait(.6)
             try:
                 look = c.run(place, LOOK, rows)
             except LookupError:                     # the page, or the part of it with the form, was replaced
                 look = {"here": 0, "text": "", "now": {}, "bad": []}
             except BrowserGone:
-                return self._say("unsure", "The Chrome window was closed. Did you press Submit first?")
+                return lost("The Chrome window was closed. Did you press Submit first?")
             if look["here"] >= max(1, len(rows) // 2):
+                if stopped:
+                    raise NotDone("You stopped it. The form was still there, so nothing was sent.")
                 kept, since = look["now"], None
                 bad = [r["label"] for r in self.run["rows"] if r["k"] in look["bad"]]
                 if bad != self.run.get("bad", []):
@@ -435,13 +510,15 @@ class Apply:
             except LookupError:
                 texts = [look["text"]]
             except BrowserGone:
-                return self._say("unsure", "The Chrome window was closed. Did you press Submit first?")
+                return lost("The Chrome window was closed. Did you press Submit first?")
             line = next((x.strip() for t in texts for x in t.splitlines() if CONFIRM.search(x) and x.strip() not in known), "")
             if line:
-                return self._sent(line[:300], kept)
+                return {"line": line[:300], "record": self._record(kept), "picture": self._picture()}
+            if stopped:
+                return lost("The form is gone. Did you press Submit first?")
             since = since or time.monotonic()
             if time.monotonic() - since > self.patience:
-                return self._say("unsure", "The form is gone, but the page didn't say your application arrived.", kept=self._record(kept))
+                return lost("The form is gone, but the page didn't say your application arrived.")
 
     def _record(self, kept: dict | None) -> list[dict]:
         """What was in the form at the last look before it went. Private numbers are named, never written down."""
@@ -458,28 +535,31 @@ class Apply:
             out.append({"label": r["label"], "value": "Not kept" if private else str(v or "")[:4000], "by": "you" if r["state"] == "hand" or not r["value"] else r["source"]})
         return out
 
-    def _sent(self, line: str, kept: dict | None) -> None:
+    def _picture(self) -> str:
+        """A picture of the confirmation page. The page's own words are the record; this is extra."""
         try:
             picture = self.chrome().picture()
-        except Exception:  # noqa: BLE001 - the page's own words are the record; the picture is extra
-            picture = b""
-        self._keep("sent", line, self._record(kept), picture)
-
-    def _keep(self, state: str, line: str, record: list[dict], picture: bytes = b"") -> None:
-        j = self.store.hunt_job(self.run["id"])
-        folder = self.hunt.dir.parent / "records"
-        name = ""
-        if picture:
+            folder = self.hunt.dir.parent / "records"
             folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-            name = re.sub(r"[^\w-]+", "-", j["id"])[:80] + ".jpg"
+            name = re.sub(r"[^\w-]+", "-", self.run["id"])[:80] + ".jpg"
             (folder / name).write_bytes(picture)
             (folder / name).chmod(0o600)
-        j["apply"] = {"state": state, "how": "filled", "at": now(), "host": self.run["host"], "line": line, "record": record, "picture": name}
-        self.store.hunt_save(j, j["stage"])
-        self.hunt.move(j["id"], "applied")
-        if state == "sent":
-            self.store.log("confirmed", "done", f"{j['company']}'s page said: \"{line}\"", j["id"])
-        self.run = {**self.run, "state": state, "say": line}
+            return name
+        except Exception:  # noqa: BLE001
+            return ""
+
+    def _record_sent(self, task: dict, a: dict) -> dict:
+        """Write the confirmation into the job and move it to Applied: both, or neither. Doing it again changes nothing."""
+        sub = self.engine._one(a["step"])
+        r, j = sub["result"], self.store.hunt_job(task["about"])
+        if not j or j["stage"] != "approved":           # gone from the list, or already moved
+            return {}
+        with self.store.together():
+            j["apply"] = {"state": "sent", "how": "filled", "at": sub["at"], "host": sub["args"]["host"], "line": r["line"], "record": r["record"], "picture": r["picture"]}
+            self.store.hunt_save(j, "approved")
+            self.hunt.move(j["id"], "applied")
+            self.store.log("confirmed", "done", f"{j['company']}'s page said: \"{r['line']}\"", j["id"])
+        return {}
 
     def said(self, jid: str, sent: bool) -> dict:
         """The person settles one that Propelo couldn't confirm."""
@@ -488,13 +568,18 @@ class Apply:
         if a.get("state") != "unsure" or j["stage"] != "approved":
             raise ValueError("There is nothing to settle for this job.")
         mine = self.run and self.run["id"] == jid
-        if sent:
-            j["apply"] = {**a, "state": "told", "at": now(), "line": "", "record": (self.run or {}).get("kept") or [] if mine else []}
-            self.store.hunt_save(j, "approved")
-            self.hunt.move(jid, "applied")
-        else:
-            j["apply"] = {**a, "state": "notsent", "at": now()}
-            self.store.hunt_save(j, "approved")
+        step = self.engine.taken("apply:" + jid)
+        with self.store.together():
+            if step:
+                self.engine.settle(step["id"], Proof(sent, "you", "You said it went through." if sent else "You said it wasn't sent."))
+                self.engine.mark(step["task"], "done" if sent else "stopped", "You settled this one.")
+            if sent:
+                j["apply"] = {**a, "state": "told", "at": now(), "line": "", "record": (step or {}).get("result", {}).get("record") or []}
+                self.store.hunt_save(j, "approved")
+                self.hunt.move(jid, "applied")
+            else:
+                j["apply"] = {**a, "state": "notsent", "at": now()}
+                self.store.hunt_save(j, "approved")
         if mine:
             self.run = None
         return {"ok": True}
@@ -515,6 +600,7 @@ class Apply:
             raise ValueError("There is nothing to look at again.")
         j = self.hunt._one(self.run["id"])
         if not self.chrome().open:
+            self.engine.mark(self.run["task"], "stopped", "Chrome was closed, so this starts again.")
             self.run = None
             return self.start(j["id"])
         self._stop.clear()
@@ -522,7 +608,7 @@ class Apply:
 
         def work():
             try:
-                self._read(j)
+                self.engine.do(self.run["task"], "form.read", {"host": self.run["host"]})
             except BrowserGone as e:
                 self._say("stuck", str(e), why="chrome")
         self._go(work)
@@ -535,17 +621,9 @@ class Apply:
             return {"ok": True}
         self._stop.set()
         self.wait(8)
+        if self.run and self.run["state"] == "unsure":           # the form had gone before Stop was pressed: ask, don't assume
+            return {"ok": True}
         if self.run and self.run["state"] in ("opening", "asking", "filling", "yours", "stuck"):
-            was = self.run["state"]
-            here = 1
-            if was == "yours":
-                try:
-                    here = self.chrome().run(r["place"], LOOK, [{"k": x["k"], "type": x["type"]} for x in self.run["rows"]])["here"]
-                except Exception:  # noqa: BLE001
-                    here = 0
-            if not here:
-                self._say("unsure", "The form is gone. Did you press Submit first?")
-                return {"ok": True}
             if self._chrome:
                 self._chrome.close()
             j = self.store.hunt_job(r["id"])
@@ -553,6 +631,7 @@ class Apply:
                 j["apply"] = {"state": "notsent", "how": "filled", "host": r["host"], "at": now()}
                 self.store.hunt_save(j, j["stage"])
                 self.store.log("fill", "stopped", f"You stopped the application to {j['company']}. Nothing was sent.", j["id"])
+            self.engine.mark(r["task"], "stopped", "You stopped it. Nothing was sent.")
         self.run = None
         return {"ok": True}
 
@@ -587,6 +666,8 @@ class Apply:
         if route == ("POST", "/change"):
             return {"run": self.change(str(body().get("key") or ""))}
         if route == ("POST", "/fill"):
+            if self.run and self.run["state"] == "asking" and body().get("seal") != self._seal():
+                raise ValueError("An answer changed since you looked. Check them once more.")
             return {"run": self.fill()}
         if route == ("POST", "/show"):
             return self.show()

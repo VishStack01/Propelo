@@ -9,6 +9,7 @@ This describes version 0.4 as built. It makes no claim of certification or outsi
 | Chats, settings, token counts | One SQLite file in the app's data folder | Delete a chat, or Settings → Delete all |
 | What you are looking for, the text of your resume, your visa dates, your jobs, decisions and activity | The same file | Settings → Delete everything |
 | Your details, your work and visa answers for each country, the answers you chose to reuse, and what was in each form you sent | The same file | My details → Forget, or Settings → Delete everything |
+| Each step of an application, what you said yes to, and what the app was refused | The same file | Settings → Delete everything |
 | Your resume file | A `resume` folder beside it, readable only by your user account | Settings → Delete everything |
 | A picture of the employer's confirmation page | A `records` folder beside it | Settings → Delete everything |
 | Sign-ins you make in the Chrome window Propelo opens | A `chrome` folder beside it, apart from your own Chrome | Settings → Delete everything |

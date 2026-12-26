@@ -28,5 +28,6 @@ window.sends = 0;
 $('f').addEventListener('submit', e => { e.preventDefault(); window.sends++;
   const bad = [...e.target.querySelectorAll('[required]')].filter(x => x.type === 'radio' ? !document.querySelector('[name=sp]:checked') : x.type === 'checkbox' ? !x.checked : x.type === 'file' ? !x.files.length : !x.value).concat(picked ? [] : [$('work')]);
   document.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid')); bad.forEach(x => x.setAttribute('aria-invalid', 'true')); if (bad.length) return;
+  if (q.has('post')) fetch('/sent', {method: 'POST', keepalive: true});      // the employer's side, which outlives our window
   document.body.innerHTML = q.has('quiet') ? '<h1>Northwind careers</h1><p>See our other jobs.</p>' : '<h1>Thank you for applying!</h1><p>We have received your application for Data Analyst.</p>'; });
 </script></body></html>
