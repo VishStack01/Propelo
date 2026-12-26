@@ -8,7 +8,7 @@ something is written.
 |---|---|---|
 | 1. Discovery | Know what exists, what works and what doesn't | Accepted 26 December 2026. [Report](stage-1.md) |
 | 2. Foundations | One engine for every task, a gate in code, proof for each step | Accepted 26 December 2026. [Report](stage-2.md) |
-| 3. Intelligence | From an instruction to a checked plan | **Blocked: built, but not judged by a real AI model, which needs a key from the owner.** [Report](stage-3.md) |
+| 3. Intelligence | From an instruction to a checked plan | **Not accepted. A real model got 56 of 60 on 26 December, and one failure was hidden, which must be 0. Fixed, not measured again.** [Report](stage-3.md) |
 | 4 to 12 | See the [roadmap](roadmap.md) | Not started |
 
 | Document | What it holds |

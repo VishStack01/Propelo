@@ -101,6 +101,14 @@ def test_asking_from_the_first_word_to_what_was_really_done(win, model, look):  
     assert board.locator("[data-step=no]").count() == 1 and "0 steps done" in tray.inner_text()
     pic("8-partly")
     page.click("main button:has-text('Ask something else')")
+    # A step the plan no longer needs stays on the board, marked, so nothing is dropped quietly.
+    model.says[:] = [plan("jobs.look", "jobs.decide"), [("jobs.look", {"job": "t1"})], [("plan.make", {"steps": [{"tool": "jobs.look", "why": "Read the posting"}]})], "Its posting doesn't say it, so I left the job as it is."]
+    page.fill("textarea", "Approve Tailspin only if it pays over 90,000")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("text=What I did")
+    assert board.locator("[data-step=out]").count() == 1 and "Left out when the plan changed" in board.inner_text() and "1 step done" in tray.inner_text()
+    pic("8b-left-out")
+    page.click("main button:has-text('Ask something else')")
     model.says[:] = [404]
     page.fill("textarea", "Hello")
     page.keyboard.press("Enter")

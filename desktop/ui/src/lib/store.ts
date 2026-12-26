@@ -23,7 +23,7 @@ export interface Row { id: string; label: string; type: string; required: boolea
 export interface ApplyRun { id: string; title: string; company: string; host: string; state: string; say: string; why?: string; rows: Row[]; left: number; done: number; total?: number; captcha: boolean; bad?: string[]; startedAt: string; seal: string }
 export interface Me { details: Record<string, string>; saved: boolean; hint: Record<string, string>; rights: Record<string, { authorized: boolean; needs_sponsorship: boolean; checked_on: string }>; answers: { question: string; label: string; answer: string; at: string; for: string }[]; eeo: string; resume: string; why: string }
 export interface Goal { goal: string; startedAt: string; state: "thinking" | "doing" | "yes" | "question" | "done" | "partly" | "answered" | "failed" | "stopped" | "closed"; say: string; why: string; missed: string[]; wants: { tool?: string; text: string; choices?: string[]; seal: string } | null
-  plan: { tool: string; why: string; asks: boolean; state: "todo" | "now" | "done" | "no"; times: number }[]; said: [string, string][]; did: string[]; provider: string; model: string; tokens: number }
+  plan: { tool: string; why: string; asks: boolean; state: "todo" | "now" | "done" | "no" | "out"; times: number }[]; said: [string, string][]; did: string[]; provider: string; model: string; tokens: number }
 export interface Asking { run: Goal | null; why: string; past: { goal: string; at: string; state: string; say: string }[] }
 export type View = "ask" | "me" | "today" | "jobs" | "apps" | "team" | "activity" | "chat" | "settings"
 export interface Note { id: number; text: string; bad?: boolean; undo?: () => void }

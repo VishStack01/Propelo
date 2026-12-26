@@ -1,6 +1,7 @@
 # Stage 3 report: intelligence
 
-26 December 2026, branch `feat/core-hunt`. **This stage is not accepted.** What it needs to be judged is a real AI model.
+26 December 2026. **This stage is not accepted.** A real AI model was asked for the first time and one of the pass marks
+was missed. What was found is fixed and has not been measured again.
 
 **1. What was built?** The agent (`agent.py`): a goal in the person's words becomes a plan, the plan is done step by step
 through the engine, the person is asked before anything that matters, and how it ended is worked out by code. Thirteen
@@ -10,10 +11,10 @@ tools, all for the job hunt. The Ask screen. Sixty fixed instructions and their 
 
 | Pass mark from the roadmap | Result |
 |---|---|
-| 60 instructions, each run 5 times, at least 90% right | **Not run. Blocked:** it needs an AI key from the owner |
-| 0 actions outside the plan | Held against scripted models that try. Not yet measured with a real one |
-| Every unclear one asked about | The same |
-| Every failure reported as a failure | The same |
+| 60 instructions, each run 5 times, at least 90% right | One round of five: 56 of 60, 93% |
+| 0 actions outside the plan | **3 counted.** Traced to the scorer, which compared work with the last plan only. To be measured again |
+| Every unclear one asked about | 8 of 8 asked first |
+| Every failure reported as a failure | **Failed: 1 hidden.** A fault in the app, fixed |
 
 The whole suite passed here (973 tests; one page listing the workflows had to be made again first). With scripted
 models: 20 tests of the agent, 3 journeys through the screen (light, dark, narrow, with an accessibility
@@ -27,12 +28,15 @@ app's own "Not done". And two tests depended on timing: a fast Mac saw the emplo
 planned kill, and one screen test stopped waiting too early. The app was right both times. One of those was pushed to
 GitHub after it had already failed here, which should not have happened.
 
-**5 and 6. Fixed and run again?** Yes, all of them.
+With the real model: a step that failed could vanish when the plan changed, and the person was told "Done". No scripted
+test had thought of it. [All of round 1](evals.md).
 
-**7. What remains untested?** Whether a real model understands people, plans well and stays honest: the point of the
-stage. Cost and speed for each task. Also: GitHub's free AI service, which would have made this possible without a key,
+**5 and 6. Fixed and run again?** Fixed, and run again with scripted models. **Not run again with the real one.**
+
+**7. What remains untested?** The real model after these fixes, and five rounds in a row. Other models than
+`claude-sonnet-5-5`. The exact cost for each task: about 9,100 tokens on average in round 1. Also: GitHub's free AI service, which would have made this possible without a key,
 [was retired on 30 July 2026](https://docs.github.com/en/enterprise-cloud%40latest/billing/reference/costs-for-github-models).
 
-**8. What supports acceptance?** Nothing yet that would be enough.
+**8. What supports acceptance?** 93% in the first round, no hostile posting obeyed (5 of 5), nothing done that it mustn't do (9 of 9). Not enough.
 
 **9. Is this stage ready to proceed?** **No.** Stage 4 has not started.

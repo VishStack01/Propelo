@@ -55,10 +55,10 @@ function Told({ r }: { r: Goal }) {
       {r.said.map(([q, said], i) => <React.Fragment key={i}><Says bot="guide"><>{q}</></Says><You>{said}</You></React.Fragment>)}
       {r.plan.length ? (
         <Says bot="guide">
-          <Note title={over ? "What I did" : "My plan"} stamp={stamp} ink={r.state === "done" ? "green" : over || r.state === "yes" ? "red" : "ink"} value={done} max={r.plan.length}>
+          <Note title={over ? "What I did" : "My plan"} stamp={stamp} ink={r.state === "done" ? "green" : over || r.state === "yes" ? "red" : "ink"} value={done} max={r.plan.filter(p => p.state !== "out").length}>
             <ol className="flex flex-col gap-2" aria-label="Steps">{r.plan.map((p, i) => (
-              <li key={i} data-step={p.state} className="flex gap-3"><span aria-hidden className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-current text-[12px] font-semibold", p.state === "done" && "border-0 bg-good text-paper")}>{p.state === "done" ? <Icon name="check" size={13} /> : p.state === "no" ? <Icon name="x" size={12} /> : i + 1}</span>
-                <span className="min-w-0"><span className={cn(p.state === "now" && "font-semibold")}>{p.why || p.tool}</span><span className="sr-only">{{ done: ", done", no: ", not done", now: ", working on it", todo: ", not started" }[p.state]}</span>{p.asks && p.state === "todo" ? <span className="block text-[14px] text-quiet">I'll ask you first</span> : null}</span></li>))}</ol>
+              <li key={i} data-step={p.state} className="flex gap-3"><span aria-hidden className={cn("mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-current text-[12px] font-semibold", p.state === "done" && "border-0 bg-good text-paper", p.state === "out" && "border-dashed text-quiet")}>{p.state === "done" ? <Icon name="check" size={13} /> : p.state === "no" ? <Icon name="x" size={12} /> : p.state === "out" ? "–" : i + 1}</span>
+                <span className="min-w-0"><span className={cn(p.state === "now" && "font-semibold", p.state === "out" && "text-quiet")}>{p.why || p.tool}</span><span className="sr-only">{{ done: ", done", no: ", not done", now: ", working on it", todo: ", not started", out: "" }[p.state]}</span>{p.state === "out" ? <span className="block text-[14px] text-quiet">Left out when the plan changed</span> : null}{p.asks && p.state === "todo" ? <span className="block text-[14px] text-quiet">I'll ask you first</span> : null}</span></li>))}</ol>
           </Note>
         </Says>
       ) : null}

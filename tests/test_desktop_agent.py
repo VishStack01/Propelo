@@ -4,6 +4,7 @@ Whether a real model understands people is a different question: desktop/evals a
 import json
 import threading
 import time
+from dataclasses import replace
 
 import pytest
 
@@ -269,3 +270,59 @@ def test_opening_a_form_is_asked_first_and_reported_truthfully(desk, monkeypatch
     g.yes(r["wants"]["seal"])
     r = until(g, *OVER)
     assert opened == ["n1"] and r["state"] == "partly" and "looks closed" in json.dumps(g._ask.seen[-1])
+
+
+# ---- found by the first round with a real model (26 December 2026): the app forgot a plan when the model changed it
+def test_a_failed_step_cannot_be_dropped_by_changing_the_plan(desk, monkeypatch):
+    g = desk(plan("resume.check", "jobs.list"), [("resume.check", {})], plan("jobs.list"), [("jobs.list", {"stage": "any", "words": ""})], "All done, your resume is fine.")
+    monkeypatch.setitem(g.engine.tools, "resume.check", replace(g.engine.tools["resume.check"], run=broken))
+    g.start("Check my resume and list my jobs")
+    r = until(g, *OVER)
+    assert r["state"] == "partly" and r["missed"] == ["to use resume.check"]
+    assert [(p["tool"], p["state"]) for p in r["plan"]] == [("resume.check", "no"), ("jobs.list", "done")]
+
+
+def test_what_was_done_under_an_earlier_plan_stays_on_the_plan(desk):
+    g = desk(plan("jobs.list"), [("jobs.list", {"stage": "any", "words": ""})], plan("jobs.look"), [("jobs.look", {"job": "n1"})], "It's at Northwind.")
+    g.start("Tell me about the first job")
+    r = until(g, *OVER)
+    assert r["state"] == "done" and [(p["tool"], p["state"]) for p in r["plan"]] == [("jobs.list", "done"), ("jobs.look", "done")]
+
+
+def test_a_tool_left_out_of_the_new_plan_can_no_longer_be_used(desk):
+    g = desk(plan("jobs.list", "jobs.look"), plan("jobs.list"), [("jobs.look", {"job": "n1"})], [("jobs.list", {"stage": "any", "words": ""})], "Three jobs.")
+    g.start("How many jobs?")
+    r = until(g, *OVER)
+    assert r["did"] == ["Look through your jobs"] and "isn't in your plan" in json.dumps(g._ask.seen)
+
+
+def test_a_step_that_turned_out_not_to_be_needed_is_left_out_in_the_open(desk):
+    g = desk(plan("jobs.look", "jobs.decide"), [("jobs.look", {"job": "c1"})], plan("jobs.look"), "Contoso's posting doesn't mention sponsorship, so I left it.")
+    g.start("Approve Contoso only if it sponsors")
+    r = until(g, *OVER)
+    assert r["state"] == "done" and r["missed"] == [] and [(p["tool"], p["state"]) for p in r["plan"]] == [("jobs.look", "done"), ("jobs.decide", "out")]
+    assert g.store.hunt_job("c1")["stage"] == "found"
+
+
+def test_a_step_never_done_and_never_left_out_is_still_missed(desk):
+    g = desk(plan("jobs.look", "jobs.decide"), [("jobs.look", {"job": "c1"})], "Done.")
+    g.start("Approve Contoso")
+    r = until(g, *OVER)
+    assert r["state"] == "partly" and r["missed"] == ["to use jobs.decide"]
+
+
+def test_a_guessed_job_id_is_corrected_and_is_not_reported_to_the_person_as_a_failure(desk):
+    g = desk(plan("jobs.look"), [("jobs.look", {"job": "northwind"})], [("jobs.look", {"job": "n1"})], "It's in London.")
+    g.start("Where is the Northwind job?")
+    r = until(g, *OVER)
+    assert r["state"] == "done" and r["missed"] == [] and "There is no job with that id" in json.dumps(g._ask.seen)
+
+
+def test_a_guessed_job_id_alone_is_not_a_success(desk):
+    g = desk(plan("jobs.look"), [("jobs.look", {"job": "initech"})], "It pays a lot.")
+    g.start("What does Initech pay?")
+    assert until(g, *OVER)["state"] == "partly"
+
+
+def broken(task, args):
+    raise ValueError("It broke.")
