@@ -393,8 +393,11 @@ fn set_notch(app: AppHandle, on: bool) {
 }
 
 #[tauri::command]
-fn notch_shape() -> Value {
-    notch::camera().doc()
+fn notch_shape(app: AppHandle) -> Value {
+    let mut shape = notch::camera().doc();
+    // While the person is in the main window it shows the same things there, so the notch stays small.
+    shape["front"] = json!(app.get_webview_window("main").is_some_and(|w| w.is_focused().unwrap_or(false)));
+    shape
 }
 
 #[tauri::command]

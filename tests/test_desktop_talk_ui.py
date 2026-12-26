@@ -271,6 +271,15 @@ def test_it_shows_the_work_and_opens_when_the_person_is_needed(talk, monkeypatch
     assert page.errors == [], page.errors
 
 
+def test_it_stays_small_while_the_person_is_in_the_main_window(talk, monkeypatch):
+    """The question is already in front of them there."""
+    page = notch(talk, {**MAC, "front": True})
+    card(talk, monkeypatch, {"kind": "yes", "id": "ask:1:s", "bot": "guide", "title": "Open the form?", "text": "x", "seal": "abc", "choices": [], "place": {"view": "ask"}})
+    until(page, "document.querySelector('[data-notch]').dataset.notch === 'small'")
+    page.wait_for_timeout(2200)
+    assert mode(page) == "small"
+
+
 def test_a_yes_is_pressed_never_said_and_a_question_can_be_answered_aloud(talk, monkeypatch):
     page, did = notch(talk, MAC), []
     monkeypatch.setattr(talk.rt.agent, "api", lambda method, path, body: did.append((path, body())) or {})

@@ -90,7 +90,7 @@ class Runtime:
             need = {"asking": (f"{r['left']} question{'' if r['left'] == 1 else 's'} for you" if r["left"] else "Check your answers", "Answer" if r["left"] else "Check them"),
                     "yours": ("Yours to finish" if r["hold"] else "Shall I send it?", "Show me"), "stuck": ("I need a hand", "Have a look"), "unsure": ("Did it go through?", "Tell me")}.get(r["state"])
             if need:
-                return card("needs", f"{key}{r['state']}:{r['left']}:{bool(r['hold'])}", "tailor", need[0], who, press=need[1], place=there)
+                return card("needs", f"{key}{r['state']}:{r['state'] == 'yours' and not r['hold']}", "tailor", need[0], who, press=need[1], place=there)
             if r["state"] == "sent":
                 return card("news", key + "sent", "tracker", f"{r['company']} has your application", f"Their page said: {r['say']}", place=there)
         h = self.hunt._run or {}

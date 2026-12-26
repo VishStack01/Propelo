@@ -15,29 +15,29 @@ import { cn } from "@/lib/utils"
 
 interface Card { kind: "busy" | "needs" | "news" | "yes" | "question"; id: string; bot: string; title: string; text: string; done?: number; total?: number; stop?: string; press?: string; place?: Record<string, unknown>; seal?: string; choices?: string[] }
 interface Talk { state: "listening" | "writing" | "said" | "sorry"; text: string }
-interface Housing { real: boolean; width: number; height: number }
+interface Housing { real: boolean; width: number; height: number; front?: boolean }
 
 const main = (place: Record<string, unknown> | null) => void shell?.core.invoke("open_main", { conversation: null, place })
 const LOOK = 6000, READ = 11000                  // how long it stays open for something new, and for an answer
 
 /** What is worth showing, asked for more often while something is going on. */
-function useNow(): [Card | null, () => void] {
-  const [card, set] = React.useState<Card | null>(null), live = React.useRef(false), again = React.useRef(() => {})
+function useNow(): [Card | null, () => void, boolean] {
+  const [card, set] = React.useState<Card | null>(null), [front, setFront] = React.useState(false), live = React.useRef(false), again = React.useRef(() => {})
   React.useEffect(() => {
     let timer = 0, over = false
     const look = async () => {
       clearTimeout(timer)
-      try { const c = (await api("GET", "/v1/now")).body.card as Card | null; if (over) return; live.current = c?.kind === "busy"; set(o => JSON.stringify(o) === JSON.stringify(c) ? o : c) } catch { /* the service is starting again */ }
+      try { const c = (await api("GET", "/v1/now")).body.card as Card | null; if (c) setFront(!!((await shell?.core.invoke("notch_shape")) as Housing | null)?.front); if (over) return; live.current = c?.kind === "busy"; set(o => JSON.stringify(o) === JSON.stringify(c) ? o : c) } catch { /* the service is starting again */ }
       if (!over) timer = window.setTimeout(look, live.current ? 700 : 1800)
     }
     again.current = () => void look(); void look()
     return () => { over = true; clearTimeout(timer) }
   }, [])
-  return [card, React.useCallback(() => again.current(), [])]
+  return [card, React.useCallback(() => again.current(), []), front]
 }
 
 export function Notch() {
-  const ear = useEar(), [card, look] = useNow(), [talk, setTalk] = React.useState<Talk | null>(null), [cam, setCam] = React.useState<Housing>({ real: false, width: 0, height: 0 })
+  const ear = useEar(), [card, look, front] = useNow(), [talk, setTalk] = React.useState<Talk | null>(null), [cam, setCam] = React.useState<Housing>({ real: false, width: 0, height: 0 })
   const [over, setOver] = React.useState(false), [open, setOpen] = React.useState(""), [on, setOn] = React.useState(() => get().settings.notch !== false), [key, setKey] = React.useState("Command")
   const seen = React.useRef<Set<string> | null>(null), now = React.useRef(card); now.current = card
   const asked = useApp(s => s.asking)
@@ -74,8 +74,8 @@ export function Notch() {
     if (!seen.current) { seen.current = new Set([card.id]); return }
     if (seen.current.has(card.id)) return
     seen.current.add(card.id)
-    if (card.kind !== "busy") setOpen(card.id)
-  }, [card])
+    if (card.kind !== "busy" && !front) setOpen(card.id)
+  }, [card, front])
   const answered = help.shown && help.shown.kind !== "busy"
   React.useEffect(() => {                                   // it closes by itself, never while the pointer is on it or a yes is waiting
     if (over || card?.kind === "yes" || card?.kind === "question") return
@@ -84,7 +84,7 @@ export function Notch() {
     return () => clearTimeout(t)
   }, [open, answered, talk, over, card, help])
 
-  const waits = card?.kind === "yes" || card?.kind === "question", full = !!talk || !!help.shown || over || waits || (!!open && card?.id === open)
+  const waits = !front && (card?.kind === "yes" || card?.kind === "question"), full = !!talk || !!help.shown || over || waits || (!!open && card?.id === open)
   const quiet = !talk && !help.shown && (!card || card.kind === "news" && !full)
   const mode = full ? "open" : quiet ? "rest" : "small"
   const hide = !on && !talk && !help.shown || mode === "rest" && !cam.real
