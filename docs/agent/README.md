@@ -7,12 +7,14 @@ something is written.
 | Stage | Objective | State |
 |---|---|---|
 | 1. Discovery | Know what exists, what works and what doesn't | Accepted 26 December 2026. [Report](stage-1.md) |
-| 2. Foundations | One engine for every task, a gate in code, proof for each step | Last checks running on GitHub. [Report](stage-2.md) |
-| 3 to 12 | See the [roadmap](roadmap.md) | Not started |
+| 2. Foundations | One engine for every task, a gate in code, proof for each step | Accepted 26 December 2026. [Report](stage-2.md) |
+| 3. Intelligence | From an instruction to a checked plan | **Blocked: built, but not judged by a real AI model, which needs a key from the owner.** [Report](stage-3.md) |
+| 4 to 12 | See the [roadmap](roadmap.md) | Not started |
 
 | Document | What it holds |
 |---|---|
-| [stage-1.md](stage-1.md), [stage-2.md](stage-2.md) | A report for each stage: what was run, what failed, what was fixed, what isn't tested |
+| [stage-1.md](stage-1.md), [stage-2.md](stage-2.md), [stage-3.md](stage-3.md) | A report for each stage: what was run, what failed, what was fixed, what isn't tested |
+| [evals.md](evals.md) | The sixty instructions that judge Stage 3, and how they are scored |
 | [contracts.md](contracts.md) | How the layers talk to each other, and what the gate always refuses |
 | [adr-0001-model-loop.md](adr-0001-model-loop.md) | Why our own model turn and not a framework, with measurements |
 | [feature-matrix.csv](feature-matrix.csv) | Every feature with its tests, evidence, limits and status |

@@ -8,7 +8,8 @@
 | AG-04 | Medium | A required box without a readable title was left out without saying so | Fixed 26 December 2026. Same test as AG-01 |
 | AG-05 | High | Nothing has been typed into a real employer's form, and no real application has been confirmed | Open. Needs a person |
 | AG-06 | High | Installers are unsigned, so Mac and Windows warn on opening, and there are no automatic updates | Open. Needs certificates, which cost money |
-| AG-07 | High | The chat has never been run with a real provider | Open. Needs a key in the build settings |
+| AG-07 | High | Neither the chat nor the agent has been run with a real AI provider, so nobody knows how well it understands people | Open. Blocks Stage 3. Needs the secret `PROPELO_EVAL_KEY` |
+| AG-15 | Medium | A finished search was reported by the agent as failed | Found by reading, fixed 26 December 2026. Test: `test_a_search_that_works_is_done_and_one_that_fails_is_not` |
 | AG-08 | Medium | Private things and confirmations are recognised by English words only | Open |
 | AG-09 | Medium | The local file with details, visa answers and records is not encrypted by Propelo | Open. Stage 8 |
 | AG-10 | Medium | Forms can't be filled in on Windows | Open. Stage 6 |

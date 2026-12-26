@@ -13,12 +13,13 @@ import { ActivityView } from "@/views/activity"
 import { AppsView } from "@/views/apps"
 import { ChatView } from "@/views/chat"
 import { JobsView } from "@/views/jobs"
+import { GoalView } from "@/views/goal"
 import { MeView } from "@/views/me"
 import { SettingsView } from "@/views/settings"
 import { TeamView } from "@/views/team"
 import { TodayView } from "@/views/today"
 
-const VIEWS = { me: MeView, today: TodayView, jobs: JobsView, apps: AppsView, team: TeamView, activity: ActivityView, chat: ChatView, settings: SettingsView }
+const VIEWS = { ask: GoalView, me: MeView, today: TodayView, jobs: JobsView, apps: AppsView, team: TeamView, activity: ActivityView, chat: ChatView, settings: SettingsView }
 
 function App() {
   const view = useApp(s => s.view), View = VIEWS[view]

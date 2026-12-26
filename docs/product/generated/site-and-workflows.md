@@ -13,6 +13,7 @@
 
 ## GitHub workflows
 
+- `agent-evals.yml`: agent-evals: workflow_dispatch
 - `codeql.yml`: codeql: schedule 17 3 * * 1, push, pull_request
 - `desktop-audit.yml`: desktop-audit: push, workflow_dispatch
 - `desktop.yml`: desktop: push, pull_request, workflow_dispatch

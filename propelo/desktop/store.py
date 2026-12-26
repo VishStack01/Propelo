@@ -195,9 +195,11 @@ class Store:
         self._q("UPDATE messages SET content=?, status=?, error=?, input_tokens=?, output_tokens=? WHERE id=?",
                 (content, status, error[:500], int(input_tokens or 0), int(output_tokens or 0), mid))
         if provider:
-            self._q("INSERT INTO usage(month, provider, model, input_tokens, output_tokens, replies) VALUES(?,?,?,?,?,1) ON CONFLICT(month, provider, model) DO UPDATE SET "
-                    "input_tokens=input_tokens+excluded.input_tokens, output_tokens=output_tokens+excluded.output_tokens, replies=replies+1",
-                    (now()[:7], provider, model, int(input_tokens or 0), int(output_tokens or 0)))
+            self.count_usage(provider, model, input_tokens, output_tokens)
+
+    def count_usage(self, provider: str, model: str, input_tokens: int, output_tokens: int) -> None:
+        self._q("INSERT INTO usage(month, provider, model, input_tokens, output_tokens, replies) VALUES(?,?,?,?,?,1) ON CONFLICT(month, provider, model) DO UPDATE SET "
+                "input_tokens=input_tokens+excluded.input_tokens, output_tokens=output_tokens+excluded.output_tokens, replies=replies+1", (now()[:7], provider, model, int(input_tokens or 0), int(output_tokens or 0)))
 
     def usage_this_month(self) -> dict:
         month = now()[:7]

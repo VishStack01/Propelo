@@ -26,6 +26,7 @@ Settings says so.
 | What | To whom | When |
 |---|---|---|
 | The messages of the chat you are in | The AI provider you picked for that chat | When you press Send |
+| What you ask on the Ask screen, and what the tools found for it: jobs, skills found in your resume, your visa dates, notes on your applications. Your email address, phone number and profile links are taken out | The AI provider marked as default in Settings | When you press Ask, and again after each step |
 | Your API key | That provider, as the sign-in for each request | With each request |
 | A request for the public list of jobs. It says nothing about you | GitHub | When you press Find, at most every 6 hours |
 | A request for one job's posting | The hiring system that published it | When you ask for your resume to be compared with it |
@@ -51,7 +52,7 @@ in your browser only when you press a button. Copy puts a draft on your clipboar
 | Propelo sending an application by itself | There is no code that presses Submit | test_nothing_in_the_app_can_press_submit |
 | Another program taking over the Chrome window Propelo opened | It is controlled over a private pipe, not a network port, and it is not your own Chrome | test_stopping_and_closing_send_nothing |
 | A posting causing actions or running code | Its text is data: shown escaped, never followed. Pages are opened by saved job or by number, never by an address the window supplies | test_a_posting_can_never_run_code_in_the_window, test_links_are_opened_by_number_only_and_only_from_the_last_answer |
-| A model's instructions causing actions | The chat has no tools. The bots use no model in this version | test_a_bot_does_only_its_own_tasks |
+| A model's instructions causing actions | The chat has no tools. On the Ask screen a model may only propose: a tool outside its plan is refused, and anything that matters needs your yes to exactly that | test_a_posting_that_gives_orders_gets_nothing_and_private_details_stay_here |
 | Spending more than intended | Token counts on every reply, a monthly limit you set, no automatic change of model | test_the_monthly_limit_the_user_set_is_kept_and_nothing_is_sent_past_it |
 
 ## Known gaps

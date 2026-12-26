@@ -27,7 +27,7 @@ from .store import Store, now
 
 # What a tool can touch. "allow" needs no question, "ask" needs a grant.
 SCOPES = {
-    "jobs:read": "allow", "jobs:write": "allow", "details:read": "allow",
+    "jobs:read": "allow", "jobs:write": "allow", "jobs:decide": "ask", "details:read": "allow",
     "web:open": "ask", "web:read": "allow", "form:type": "ask",
     "model:ask": "ask", "message:draft": "allow",
 }
@@ -154,6 +154,11 @@ class Engine:
         if grant and got[0] == "allow":
             self.store._q("UPDATE grants SET used_at=? WHERE id=?", (now(), grant[0]["id"]))
         return got
+
+    def refuse(self, tid: str, name: str, why: str) -> None:
+        """Written down when a layer above the gate already said no, so the record holds every attempt."""
+        t = self.tools.get(name)
+        self.store._q("INSERT INTO gate(at, task, step, tool, scope, target, decision, why) VALUES(?,?,'',?,?,'','refuse',?)", (now(), tid, name[:60], t.scope if t else "", why))
 
     def grant(self, tid: str, name: str, args: dict, by: str) -> None:
         """A person's yes to exactly this. `by` is who said it: only code that runs on a press of a button may call this."""

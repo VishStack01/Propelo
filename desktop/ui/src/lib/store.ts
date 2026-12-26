@@ -22,14 +22,17 @@ export interface Applied { state: string; how: string; at: string; host?: string
 export interface Row { id: string; label: string; type: string; required: boolean; options: string[]; max: number; value: any; state: "ok" | "look" | "ask" | "blank" | "hand"; topic: string; country: string; both?: boolean; file?: string; from: string; once: boolean }
 export interface ApplyRun { id: string; title: string; company: string; host: string; state: string; say: string; why?: string; rows: Row[]; left: number; done: number; total?: number; captcha: boolean; bad?: string[]; startedAt: string; seal: string }
 export interface Me { details: Record<string, string>; saved: boolean; hint: Record<string, string>; rights: Record<string, { authorized: boolean; needs_sponsorship: boolean; checked_on: string }>; answers: { question: string; label: string; answer: string; at: string; for: string }[]; eeo: string; resume: string; why: string }
-export type View = "me" | "today" | "jobs" | "apps" | "team" | "activity" | "chat" | "settings"
+export interface Goal { goal: string; startedAt: string; state: "thinking" | "doing" | "yes" | "question" | "done" | "partly" | "answered" | "failed" | "stopped" | "closed"; say: string; why: string; missed: string[]; wants: { tool?: string; text: string; choices?: string[]; seal: string } | null
+  plan: { tool: string; why: string; asks: boolean; state: "todo" | "now" | "done" | "no"; times: number }[]; said: [string, string][]; did: string[]; provider: string; model: string; tokens: number }
+export interface Asking { run: Goal | null; why: string; past: { goal: string; at: string; state: string; say: string }[] }
+export type View = "ask" | "me" | "today" | "jobs" | "apps" | "team" | "activity" | "chat" | "settings"
 export interface Note { id: number; text: string; bad?: boolean; undo?: () => void }
 
 export interface State {
   view: View; bot: string | null; task: string | null; editing: boolean; hunt: Hunt | null; jobs: Job[]; team: TeamInfo | null; today: Today | null
-  settings: any; providers: any[]; note: Note | null; picked: string | null; command: boolean; run: ApplyRun | null; me: Me | null; app: string | null
+  settings: any; providers: any[]; note: Note | null; picked: string | null; command: boolean; run: ApplyRun | null; me: Me | null; app: string | null; asking: Asking | null
 }
-let state: State = { view: "today", bot: null, task: null, editing: false, hunt: null, jobs: [], team: null, today: null, settings: {}, providers: [], note: null, picked: null, command: false, run: null, me: null, app: null }
+let state: State = { view: "today", bot: null, task: null, editing: false, hunt: null, jobs: [], team: null, today: null, settings: {}, providers: [], note: null, picked: null, command: false, run: null, me: null, app: null, asking: null }
 const subs = new Set<() => void>()
 export const get = () => state
 export function set(patch: Partial<State>) { state = { ...state, ...patch }; subs.forEach(f => f()) }
@@ -91,6 +94,13 @@ export const resumeWatch = () => { if (running()) watch(); follow() }
 
 /** Once the employer has confirmed it, the application itself holds the story and nothing is running. */
 const live = (r: ApplyRun | null) => (r?.state === "sent" ? null : r)
+/* What was asked for in the person's own words. Answers to older questions are dropped, as below. */
+let asked = 0, beat = 0
+export async function loadAsk() { const mine = ++asked, r = (await sure("GET", "/v1/agent")).body as Asking; if (mine === asked) { set({ asking: r }); clearTimeout(beat); if (["thinking", "doing"].includes(r.run?.state || "")) beat = window.setTimeout(() => void loadAsk().catch(() => {}), 400) } }
+export async function askDo(path: string, body: unknown = {}): Promise<boolean> {
+  asked++; clearTimeout(beat)
+  try { await must("POST", "/v1/agent/" + path, body); await loadAsk(); return true } catch (e) { oops(e); await loadAsk().catch(() => {}); return false }
+}
 /* The application being worked on. While Propelo or the person is busy in Chrome, ask how it is going twice a second. */
 const LIVE = new Set(["opening", "filling", "yours"])
 let pace = 0

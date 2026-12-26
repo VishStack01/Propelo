@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/icon"
 import { Face } from "@/app/crew"
 import { find, go, set, useApp, type View } from "@/lib/store"
 
-const PLACES: [View, string, string][] = [["today", "Today", "sun"], ["jobs", "Jobs", "search"], ["apps", "Applications", "clipboard"], ["me", "My details", "user"], ["team", "Team", "users"], ["activity", "Activity", "list"], ["chat", "Chat", "message-square"], ["settings", "Settings", "settings"]]
+const PLACES: [View, string, string][] = [["today", "Today", "sun"], ["jobs", "Jobs", "search"], ["ask", "Ask", "sparkles"], ["apps", "Applications", "clipboard"], ["me", "My details", "user"], ["team", "Team", "users"], ["activity", "Activity", "list"], ["chat", "Chat", "message-square"], ["settings", "Settings", "settings"]]
 
 /** Every screen, every bot's task and every job, one search away. */
 export function CommandMenu() {

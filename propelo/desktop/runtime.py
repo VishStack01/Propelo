@@ -28,6 +28,7 @@ from pathlib import Path
 from ..llm import LLMError
 from . import VERSION, hunt, net, providers
 from . import keys as keystore
+from .agent import Agent
 from .apply import Apply
 from .store import NewerData, Store
 from .team import Team
@@ -52,6 +53,7 @@ class Runtime:
         self.apply = Apply(store, the_hunt) if the_hunt else None
         if the_hunt:
             self.team.applying = self.apply.public
+        self.agent = Agent(store, self.apply.engine, the_hunt, self.team, self.apply, self.ai) if the_hunt else None
         # Development and tests only (--serve-ui): the pages this runtime may hand out, listed once at start.
         # A request picks one of these by name; no path is ever built from what a request says.
         self.ui_files: dict[str, tuple[bytes, str]] = {}
@@ -67,6 +69,24 @@ class Runtime:
         self.server: ThreadingHTTPServer | None = None
 
     # ---- providers and settings
+    def ai(self) -> dict:
+        """The provider the person chose for work, or a plain reason why there isn't one. Never another one instead."""
+        pid = self.settings()["defaultProvider"]
+        if pid not in providers.PROVIDERS:              # none marked: the only one that is set up is meant
+            has = [p for p in providers.PROVIDERS if self.provider_public(p)["ready"]]
+            pid = has[0] if len(has) == 1 else ""
+        if not pid:
+            raise ValueError("I need an AI provider to understand requests. Add one in Settings.")
+        p = self.provider_public(pid)
+        if not p["ready"]:
+            raise ValueError(f"{p['name']} isn't set up yet. Finish it in Settings.")
+        if providers.PROVIDERS[pid]["needsKey"] and not providers.safe_address(p["baseUrl"]):
+            raise ValueError(f"The address for {p['name']} must start with https://. Change it in Settings.")
+        limit, used = self.store.get("monthlyTokenLimit", 0), self.store.usage_this_month()
+        if limit and used["inputTokens"] + used["outputTokens"] >= limit:
+            raise ValueError(f"You've reached the monthly limit you set ({limit:,} tokens). Raise it in Settings to keep going.")
+        return {"provider": pid, "key": self.keys.get(pid) if p["needsKey"] else "", "base": p["baseUrl"], "model": p["model"]}
+
     def provider_conf(self, pid: str) -> dict:
         c = self.store.get(f"provider:{pid}", {}) or {}
         return {"baseUrl": c.get("baseUrl") or providers.PROVIDERS[pid]["baseUrl"], "model": c.get("model") or providers.default_model(pid),
@@ -251,9 +271,10 @@ def make_handler(rt: Runtime):
                 _json(self, 200, {"ok": True})
                 threading.Thread(target=rt.server.shutdown, daemon=True).start()
                 return
-            if rt.hunt and re.match(r"/v1/(hunt|team|apply)(/|$)", path):
+            if rt.hunt and re.match(r"/v1/(hunt|team|apply|agent)(/|$)", path):
                 try:   # a refusal here is written for the person, so it is shown as it is
                     done = rt.team.api(method, path, self._body) if path.startswith("/v1/team") else rt.apply.api(method, path, self._body) if path.startswith("/v1/apply") else \
+                        rt.agent.api(method, path, self._body) if path.startswith("/v1/agent") else \
                         rt.hunt.api(method, path, q, lambda: self._body(MAX_FILE_BODY, "That file is larger than 5 MB."))
                 except ValueError as e:
                     return _json(self, 400, {"error": str(e)})
@@ -325,6 +346,7 @@ def make_handler(rt: Runtime):
                 for pid in providers.PROVIDERS:
                     rt.keys.delete(pid)
                 if rt.hunt:
+                    rt.agent.stop()
                     rt.apply.delete_everything()
                     rt.hunt.delete_everything()
                 s.delete_everything()
@@ -558,6 +580,7 @@ def main(argv: list[str] | None = None) -> int:
         pass
     finally:
         srv.server_close()
+        rt.agent.close()
         rt.apply.close()
         rt.store.close()
     return 0

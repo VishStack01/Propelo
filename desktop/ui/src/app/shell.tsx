@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { go, nameOf, running, set, stopFind, useApp, type View } from "@/lib/store"
 import { key } from "@/lib/words"
 
-const NAV: [View, string, string][] = [["today", "Today", "sun"], ["jobs", "Jobs", "search"], ["apps", "Applications", "clipboard"], ["team", "Team", "users"], ["activity", "Activity", "list"], ["chat", "Chat", "message-square"]]
+const NAV: [View, string, string][] = [["today", "Today", "sun"], ["ask", "Ask", "sparkles"], ["jobs", "Jobs", "search"], ["apps", "Applications", "clipboard"], ["team", "Team", "users"], ["activity", "Activity", "list"], ["chat", "Chat", "message-square"]]
 const COUNTED = ["approved", "applied", "interview", "offer", "rejected"]
 
 export function Shell({ children }: { children: React.ReactNode }) {
