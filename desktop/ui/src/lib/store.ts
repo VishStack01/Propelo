@@ -2,12 +2,12 @@
    corner. Screens read it with useApp and change it only through the functions below. */
 import type { Voice } from "@/lib/mic"
 import { useSyncExternalStore } from "react"
-import { api, must, shell, sure } from "@/lib/api"
+import { api, must, shell, sure, notch } from "@/lib/api"
 
 export interface Check { gate: string; passed: boolean; value: string; quote: string }
 export interface Job {
   id: string; stage: string; title: string; company: string; location: string; workMode: string; salary: string; postedAt: string; url: string; region: string
-  checks: Check[]; have: string[]; lack: string[]; sponsor: boolean; offers: boolean; visaSays: { says: string; quote: string; readOn: string; records: string[]; eVerify: boolean }; approvedAt?: string; timeline?: { at: string; event: string }[]; followUps?: { due: string; done?: boolean }[]; apply?: Applied; risk: { level: string; reasons: { why: string; quote: string }[] }
+  checks: Check[]; have: string[]; lack: string[]; sponsor: boolean; offers: boolean; visaSays: { says: string; quote: string; readOn: string; records: string[]; eVerify: boolean }; approvedAt?: string; timeline?: { at: string; event: string }[]; followUps?: { due: string; done?: boolean }[]; apply?: Applied; today?: Read; risk: { level: string; reasons: { why: string; quote: string }[] }
   brief?: { about: string }; openedAt?: string; appliedAt?: string; source?: string
 }
 export interface Run { state: string; text: string; read: number; added: number; jobsAt?: string; finishedAt?: string }
@@ -19,9 +19,10 @@ export interface TeamInfo { bots: Bot[]; jobs: { id: string; label: string }[]; 
 export interface Act { label: string; do: string; arg: any; main: boolean }
 export interface TodayItem { id: string; bot: string; name: string; title: string; text: string; acts: Act[] }
 export interface Today { items: TodayItem[]; ready: boolean; visa: { days: number; label: string; tone: string; total: number | null } | null }
+export interface Read { at: string; state: "fits" | "no" | "gone" | "unread"; no: { what: string; why: string; quote: string }[]; said: string[] }
 export interface Applied { state: string; how: string; at: string; host?: string; say?: string; line?: string; record?: { label: string; value: string; by: string }[]; pressed?: string }
 export interface Row { id: string; label: string; type: string; required: boolean; options: string[]; max: number; value: any; state: "ok" | "look" | "ask" | "blank" | "hand"; topic: string; country: string; both?: boolean; file?: string; from: string; once: boolean; filled?: boolean }
-export interface ApplyRun { id: string; title: string; company: string; host: string; state: string; say: string; why?: string; rows: Row[]; left: number; done: number; total?: number; captcha: boolean; bad?: string[]; startedAt: string; seal: string; can: boolean; hold: string; button: string; pressed: string; sending?: boolean; no?: string }
+export interface ApplyRun { id: string; title: string; company: string; host: string; state: string; say: string; why?: string; rows: Row[]; left: number; done: number; total?: number; captcha: boolean; bad?: string[]; startedAt: string; seal: string; can: boolean; hold: string; button: string; pressed: string; sending?: boolean; no?: string; today?: Read | null }
 export interface Me { details: Record<string, string>; saved: boolean; hint: Record<string, string>; rights: Record<string, { authorized: boolean; needs_sponsorship: boolean; checked_on: string }>; answers: { question: string; label: string; answer: string; at: string; for: string }[]; eeo: string; resume: string; why: string }
 export interface Goal { goal: string; startedAt: string; state: "thinking" | "doing" | "yes" | "question" | "done" | "partly" | "answered" | "failed" | "stopped" | "closed"; say: string; why: string; missed: string[]; wants: { tool?: string; text: string; choices?: string[]; seal: string } | null
   plan: { tool: string; why: string; asks: boolean; state: "todo" | "now" | "done" | "no" | "out"; times: number }[]; said: [string, string][]; did: string[]; provider: string; model: string; tokens: number }
@@ -56,7 +57,7 @@ export async function load() {
 export async function loadCore() {
   const [p, s] = await Promise.all([sure("GET", "/v1/providers"), sure("GET", "/v1/settings")])
   set({ providers: p.body.providers || [], settings: s.body || {} })
-  const dark = s.body.theme === "dark" || (s.body.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+  const dark = notch || s.body.theme === "dark" || (s.body.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
   document.documentElement.classList.toggle("dark", dark)
   shell?.core.invoke("set_wake", { on: s.body.wake !== false }).catch(() => {})
 }

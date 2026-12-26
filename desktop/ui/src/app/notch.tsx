@@ -107,7 +107,7 @@ export function Notch() {
 
   const top = cam.real ? cam.height : 0
   return (
-    <div className="dark flex h-full items-start justify-center overflow-hidden text-white">
+    <div className="flex h-full items-start justify-center overflow-hidden text-white">
       <div ref={shape} data-notch={hide ? "hidden" : mode} onMouseEnter={() => setOver(true)} onMouseLeave={() => setOver(false)} className={cn("relative overflow-hidden bg-black", mode === "open" ? "rounded-b-[26px]" : "rounded-b-[12px]")}>
         <div ref={inner} className="absolute top-0 left-1/2 w-max -translate-x-1/2">
           {mode === "open" ? <div key="open" className="w-[404px] px-4 pb-4" ref={e => { if (e) e.style.paddingTop = Math.max(14, top + 8) + "px" }}><Open talk={talk} card={card} help={help} levels={ear.levels} seconds={ear.seconds} name={key} look={look} close={() => { setTalk(null); help.clear(); setOpen(""); setOver(false) }} goal={asked?.run?.goal} /></div>

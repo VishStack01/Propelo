@@ -372,7 +372,8 @@ async fn mic_stop(app: AppHandle, keep: bool) -> Result<Value, String> {
 }
 
 /// Whether holding the wake key talks to Propelo. The page says so once the speech model is ready.
-#[tauri::command]
+/// `async` keeps it off the main thread: on Windows, a window made while the page waits for its answer there never comes.
+#[tauri::command(async)]
 fn set_talk(app: AppHandle, on: bool) {
     wake::TALK.store(on && wake::supported(), Ordering::Relaxed);
     if on {
@@ -381,7 +382,7 @@ fn set_talk(app: AppHandle, on: bool) {
 }
 
 /// Whether the notch is there at all. Turned off, its window is gone, unless talking needs it.
-#[tauri::command]
+#[tauri::command(async)]
 fn set_notch(app: AppHandle, on: bool) {
     if on {
         let _ = notch::window(&app);

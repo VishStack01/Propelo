@@ -97,7 +97,7 @@ class Runtime:
         if h.get("state") == "running":
             return card("busy", "find:" + h.get("startedAt", ""), "scout", "Looking for jobs", h.get("text", ""), done=0, total=0, stop="hunt")
         if h.get("state") == "completed" and h.get("added"):
-            return card("news", "found:" + h.get("startedAt", ""), "scout", f"{h['added']} new job{'' if h['added'] == 1 else 's'} fit", h.get("text", ""), place={"view": "jobs"})
+            return card("news", "found:" + h.get("startedAt", ""), "scout", f"{h['added']} new job{'' if h['added'] == 1 else 's'} fit", h.get("text", ""), press="Go through them", place={"view": "jobs"})
         if a:
             return card("news", f"ask:{a['startedAt']}:{a['state']}", "guide", {"done": "Done", "answered": "Here's what I found", "stopped": "Stopped"}.get(a["state"], "Not all of it worked"), (a["say"] or a["why"])[:600], place={"view": "ask"})
         return None

@@ -16,7 +16,9 @@ from propelo.desktop import apply as apply_mod
 from propelo.desktop.apply import Apply, apply_url, own_words
 from propelo.desktop.engine import SCOPES
 from propelo.desktop.hunt import Hunt
+from propelo.desktop.reading import read_today, said
 from propelo.desktop.store import Store
+from propelo.sources.http import FetchError
 
 pytest.importorskip("fcntl")
 from propelo.desktop.browser import Chrome, find_chrome
@@ -56,6 +58,10 @@ def job(url, jid="n1", **more):
     return {"id": jid, "title": "Data Analyst", "company": "Northwind", "location": "London, United Kingdom", "url": url, "checks": [], "risk": {"level": "ok", "reasons": []}, "skills": [], **more}
 
 
+def unread(url):
+    raise FetchError("no posting here")
+
+
 @pytest.fixture()
 def desk(tmp_path):
     made = []
@@ -68,6 +74,7 @@ def desk(tmp_path):
         hunt.move("n1", "approved")
         a = Apply(store, hunt, Chrome(tmp_path / "chrome", CHROME, ("--headless=new", "--no-sandbox", "--disable-background-networking")) if chrome else None)
         a.patience = 2
+        a.read_posting = unread
         if me:
             a.save_details(ME)
         if resume:
@@ -613,3 +620,55 @@ def test_agreeing_is_the_persons_and_never_kept(desk, site):
     ("We do not use AI to read applications.", False), ("We don't just build AI, we ship it.", False), ("Do not send your application twice.", False), ("You will answer questions about AI.", False), ("Never stop learning about AI and language models.", False)])
 def test_employers_who_ask_for_applications_without_ai(text, found):
     assert (own_words("About us. " + text + " Thank you.") == text) is found
+
+
+# ---- reading the posting again first
+POSTING = """About Northwind. We make forecasts for shops across Europe and we publish how well they did. You will build dashboards in SQL and Python
+with a team of six, talk to shop owners, and write down what you find in plain words. {} We care about good questions more than long hours.
+We are an equal opportunity employer and hire regardless of national origin or citizenship status. Send us your resume and a few lines about work you are proud of."""
+
+
+@pytest.mark.parametrize(("line", "state", "what"), [
+    ("", "fits", None),
+    ("You need at least 8 years of experience with SQL.", "no", "Experience"),
+    ("You must be fluent in German, spoken and written.", "no", "Language"),
+    ("We are unable to sponsor visas for this role.", "no", "Visa sponsorship"),
+    ("Applicants must be US citizens due to government contracts.", "no", "Work authorization"),
+    ("This position has been filled.", "gone", None)])
+def test_the_posting_is_read_again_and_only_its_own_words_can_rule_someone_out(desk, line, state, what):
+    a = desk("https://jobs.example.com/1", chrome=False)
+    got = read_today(a.hunt._one("n1"), a.hunt._settings(a.store.get("hunt:profile")), lambda url: {"text": POSTING.format(line)})
+    assert got["state"] == state and [n["what"] for n in got["no"]] == ([what] if what else [])
+    if what:
+        assert line.rstrip(".") in got["no"][0]["quote"]
+    assert not any("equal opportunity" in s for s in got["said"])
+
+
+def test_the_sentences_about_who_can_apply_are_shown_as_written():
+    text = "Great team.\n- Must be based in Ireland or the UK.\n- You should overlap with EST hours for four hours a day.\nWe hire regardless of citizenship.\nWe like cats. You will need to be on-site two days a week in Dublin."
+    assert said(text) == ["Must be based in Ireland or the UK.", "You should overlap with EST hours for four hours a day.", "You will need to be on-site two days a week in Dublin."]
+
+
+def test_a_page_that_cannot_be_read_rules_nobody_out(desk):
+    a = desk("https://jobs.example.com/1", chrome=False)
+    j, s = a.hunt._one("n1"), a.hunt._settings(a.store.get("hunt:profile"))
+
+    def gone(url):
+        raise FetchError("404", 404)
+
+    def broken(url):
+        raise OSError("no internet")
+    assert [read_today(j, s, f)["state"] for f in (unread, broken, lambda url: {"text": "Sign in to continue. You must be a US citizen."}, gone)] == ["unread", "unread", "unread", "gone"]
+
+
+@needs_chrome
+def test_a_posting_that_rules_you_out_stops_before_the_form_is_opened(desk, site):
+    a = desk(site + "/form.html")
+    a.read_posting = lambda url: {"text": POSTING.format("We are unable to sponsor visas for this role.")}
+    a.start("n1")
+    run = until(a, "stuck")
+    assert run["why"] == "doubt" and "We are unable to sponsor visas for this role." in run["say"] and not a.chrome().open
+    assert a.store.hunt_job("n1")["posting"].startswith("About Northwind")                    # kept, for the interview
+    a.start("n1", anyway=True)                                                                # it is the person's decision
+    assert until(a, "asking")["rows"]
+    assert [t["state"] for t in a.store._q("SELECT state FROM tasks ORDER BY created_at")] == ["stopped", "waiting"]

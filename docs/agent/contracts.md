@@ -44,6 +44,7 @@ to every answer in the form. The form is read again just before the press, and a
 
 | Step | Scope | Needs a yes | Repeat | Proof |
 |---|---|---|---|---|
+| `posting.read` | web:read | No | Harmless | The posting's own sentences, or that it couldn't be read |
 | `page.open` | web:open | Yes: Start the application | Harmless | The page is open |
 | `form.read` | web:read | No | Harmless | The questions read |
 | `form.type` | form:type | Yes: Fill in the form, for exactly the answers on the screen | No | Read back from the form |

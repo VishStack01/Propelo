@@ -46,6 +46,7 @@ def main(folder: str, url: str, program: str, die_at: int, truth: str) -> None:
         hunt.save_resume("cv.txt", base64.b64encode(b"Asha Rao asha@example.com analyst with SQL and Python").decode())
     a = Apply(store, hunt, Chrome(here / "chrome", program, ("--headless=new", "--no-sandbox", "--disable-background-networking")))
     a.patience = 2
+    a.read_posting = lambda url: {"text": "We want to hear from analysts who care about numbers. " * 12}
     if fresh:
         a.save_details(ME)
         a.save_rights({"country": "GB", "authorized": True, "needs_sponsorship": True})

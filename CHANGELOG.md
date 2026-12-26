@@ -11,6 +11,10 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 - **What you say is tidied, by rules that never lose a word they aren't sure of.** "Um" goes, "in London, no wait, in Leeds" becomes "in Leeds", names are spelled your way, and your own shortcuts are filled in.
 - **A yes is pressed, never said**, because speech can be misheard.
 
+### Propelo Desktop: it reads the posting again first
+- **Before a form is opened, the whole posting is read once more.** If a sentence in it rules you out (years, language, where you live, work permission, no sponsorship) or the job is gone, Propelo stops and shows you that sentence. You can still apply anyway.
+- What the posting says about who can apply is shown in its own words, and its full text is kept for the interview.
+
 ### Propelo Desktop: one yes sends it
 - **Propelo presses Submit after your yes, once.** You see every answer, press *Send it* (or *Fill it in and send*), and it presses the form's own button one time. The form is read again just before; if anything differs from what you agreed to, it stops and says so. This was the owner's decision on 27 December; before it, no code in the app could press Submit.
 - **It doesn't press** when there is a check that you're a person, when the employer asks for applications without AI (their sentence is shown), when a required question turned up that it hasn't read, when the browser would hold the form back, when it can't tell which button sends it, on sites that forbid software, or for a posting the scam check marks high risk.

@@ -10,7 +10,7 @@ sync_api = pytest.importorskip("playwright.sync_api")
 pytest.importorskip("fcntl")
 
 from desktop_window import SRC, until
-from test_desktop_apply import CHROME, ME, WHY, job, js, needs_chrome, site  # noqa: F401 - site is a fixture
+from test_desktop_apply import CHROME, ME, POSTING, WHY, job, js, needs_chrome, site, unread  # noqa: F401 - site is a fixture
 from test_desktop_hunt import feed_server  # noqa: F401 - a fixture
 from test_desktop_hunt_ui import fits, nav, shot, unnamed, win  # noqa: F401 - win is a fixture
 
@@ -25,6 +25,7 @@ def desk(win, tmp_path, site):  # noqa: F811
         a, h = win.rt.apply, win.rt.hunt
         a._chrome = Chrome(tmp_path / "chrome", CHROME, ("--headless=new", "--no-sandbox", "--disable-background-networking"))
         a.patience = 2
+        a.read_posting = unread
         a.store.put("hunt:profile", {"roles": ["data analyst"], "years": 2, "home": "GB", "countries": ["GB"], "remote": False, "needsVisa": True})
         a.store.hunt_apply([job(site + url, source="Greenhouse", visa=VISA, readOn="2026-12-26T06:00:00Z", **more), job(site + url, "n2", company="Tailspin", title="BI Analyst")], set())
         h.move("n1", "approved")
@@ -189,6 +190,32 @@ def test_when_there_is_no_form_it_says_so(win, desk, url, words, press):  # noqa
     tray(page).locator("button", has_text=press).click()
     if press == "Skip this job":
         page.wait_for_selector("text=Skipped, 1")
+    assert page.errors == [], page.errors
+
+
+@needs_chrome
+def test_it_reads_the_posting_first_and_shows_the_sentence_that_rules_you_out(win, desk):  # noqa: F811
+    a = desk()
+    a.save_details(ME)
+    a.hunt.save_resume("cv.txt", "QXNoYSBSYW8gYW5hbHlzdCB3aXRoIFNRTCBhbmQgUHl0aG9u")
+    a.read_posting = lambda url: {"text": POSTING.format("You must be based in London three days a week. We are unable to sponsor visas for this role.")}
+    page = win.start()
+    nav(page, "Applications")
+    page.click("[data-job=n1]")
+    tray(page).locator("button", has_text="Start the application").click()
+    page.wait_for_selector("text=Have a look at this first.", timeout=20_000)
+    assert "We are unable to sponsor visas for this role." in page.locator("[role=log]").inner_text() and not a.chrome().open
+    page.wait_for_timeout(400)
+    shot(page, "35-ruled-out")
+    a.read_posting = lambda url: {"text": POSTING.format("You must be based in London three days a week.")}
+    tray(page).locator("button", has_text="Stop").click()
+    tray(page).locator("button", has_text="Start the application").click()
+    page.wait_for_selector("text=Nothing in it rules you out", timeout=30_000)
+    page.wait_for_selector("text=May you work in", timeout=30_000)
+    assert "You must be based in London three days a week." in page.locator("[role=log]").inner_text()
+    page.locator("text=Nothing in it rules you out").scroll_into_view_if_needed()
+    page.wait_for_timeout(400)
+    shot(page, "36-read-again")
     assert page.errors == [], page.errors
 
 

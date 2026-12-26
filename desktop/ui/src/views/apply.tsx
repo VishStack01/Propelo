@@ -12,7 +12,7 @@ import { Mic } from "@/app/mic"
 import { join } from "@/lib/mic"
 import { Board, Note, Paper, Says, You } from "@/app/talk"
 import { DetailsForm, ResumePicker } from "@/views/me"
-import { applyDo, go, move, openJob, useApp, type ApplyRun, type Job, type Row } from "@/lib/store"
+import { applyDo, go, move, openJob, useApp, type ApplyRun, type Job, type Read, type Row } from "@/lib/store"
 import { clock, day, inside } from "@/lib/words"
 
 const n = (k: number, one: string, many = one + "s") => `${k} ${k === 1 ? one : many}`
@@ -43,7 +43,8 @@ export function Thread({ job, run }: { job: Job; run: ApplyRun | null }) {
       {waiting && me.why && !job.openedAt ? <Says bot="tailor"><>{me.why}</><>You can still open the application and fill it in yourself. I'll keep track of it.</></Says> : null}
       {waiting && job.openedAt ? <Says bot="tailor" when={clock(job.openedAt)}><>I opened it in your browser. Did you send it?</></Says> : null}
 
-      {run?.state === "opening" ? <Says bot="tailor"><Note title={`Reading ${job.company}'s form`} stamp="Reading" ink="ink">Nothing is being typed.</Note></Says> : null}
+      {!did && job.today && (run || a) ? <Today r={job.today} readOn={visa.readOn} /> : null}
+      {run?.state === "opening" ? <Says bot="tailor"><Note title={run.today ? `Reading ${job.company}'s form` : "Reading the whole posting first"} stamp="Reading" ink="ink">{run.today ? "Nothing is being typed." : "To see who may apply, in their own words."}</Note></Says> : null}
       {rows.length ? <Says bot="tailor"><>I've read the form on {run!.host}. {n(rows.length, "question")}{known.length ? `, and I know ${known.length} of them` : ""}.</>{q || mine.length ? <>{q ? "The rest is quick. I'll ask one at a time." : "You answered the rest."}</> : null}</Says> : null}
       {mine.map(r => <React.Fragment key={r.id}><Says bot="tailor"><>{r.label}</></Says><You>{r.type === "checkbox" ? (r.value ? "I agree" : "No, leave it empty") : shown(r)}</You></React.Fragment>)}
       {q ? <Question key={q.id} q={q} job={job} place={country(q.country, places)} left={run!.left} /> : null}
@@ -61,11 +62,22 @@ export function Thread({ job, run }: { job: Job; run: ApplyRun | null }) {
         {run.bad?.length ? <><b className="font-semibold">The form won't send yet.</b> It marks: {run.bad.map(b => b.replace(/\s*[*✱]\s*$/, "")).join(", ")}.</> : run.hold || run.sending ? <span className="flex items-center gap-3"><i aria-hidden className="pulse" />I'm watching for {job.company}'s confirmation.</span> : null}
         <Paper><details open={!run.hold && !run.sending}><summary className="w-fit cursor-pointer font-medium">What's in the form now</summary><div className="mt-3"><Answers rows={rows} bare /></div></details></Paper>
       </Says> : null}
-      {run?.state === "stuck" ? <Says bot="tailor"><><b className="font-semibold">{run.why === "closed" ? "I think this one is gone." : "I need a hand."}</b> {run.say}</></Says> : null}
+      {run?.state === "stuck" ? <Says bot="tailor"><><b className="font-semibold">{run.why === "closed" ? "I think this one is gone." : run.why === "doubt" ? "Have a look at this first." : "I need a hand."}</b> {run.say}</></Says> : null}
       {!did && (run?.state === "unsure" || !run && a?.state === "unsure") ? <Says bot="tracker"><Note title="I couldn't confirm it" stamp="Not sure" ink="red">{run?.say || a?.say} Look for a confirmation email too. I won't fill this one in again until I know, so it can't go twice.</Note></Says> : null}
 
       {did ? <Sent job={job} /> : null}
     </Board>
+  )
+}
+
+/** What the posting said about who can apply when it was read again, before the form was opened. */
+function Today({ r, readOn }: { r: Read; readOn: string }) {
+  if (r.state === "no" || r.state === "gone") return null                    // said where the decision is
+  return (
+    <Says bot="gatekeeper" when={clock(r.at)}>
+      {r.state === "unread" ? <>I couldn't read the posting again just now, so this goes by what it said{readOn ? ` on ${day(readOn)}` : " when I found it"}.</> : <>I read the whole posting again. Nothing in it rules you out.</>}
+      {r.said.length ? <><p>What it says about who can apply:</p><ul className="mt-1.5 flex flex-col gap-1.5">{r.said.map(s => <li key={s}><Said>{s}</Said></li>)}</ul></> : null}
+    </Says>
   )
 }
 
@@ -122,7 +134,7 @@ export function Tray({ job, run }: { job: Job; run: ApplyRun | null }) {
   const stop = <Button variant="ghost" onClick={() => void applyDo("stop")}>Stop</Button>
   if (!run && job.stage === "approved" && job.apply?.state === "unsure" || run?.state === "unsure") return <Bottom><Button onClick={() => void applyDo("said", { id: job.id, sent: true })}>Yes, it went through</Button><Button variant="outline" onClick={() => void applyDo("said", { id: job.id, sent: false })}>No, I didn't send it</Button></Bottom>
   if (run?.state === "opening" || run?.state === "filling") return <Bottom><Button variant="destructive" onClick={() => void applyDo("stop")}>Stop</Button><span className="text-quiet">{run.state === "filling" ? "Nothing is sent while I'm typing." : "This can take a few seconds."}</span></Bottom>
-  if (run?.state === "stuck") return run.why === "closed" ? <Bottom><Button onClick={async () => { await applyDo("stop"); await move(job.id, "skipped") }}>Skip this job</Button><Button variant="outline" onClick={() => void applyDo("again")}>Look again</Button></Bottom>
+  if (run?.state === "stuck") return run.why === "doubt" || run.why === "closed" ? <Bottom><Button onClick={async () => { await applyDo("stop"); await move(job.id, "skipped") }}>Skip this job</Button>{["no", "gone"].includes(run.today?.state || "") ? <Button variant="outline" onClick={() => void applyDo("start", { id: job.id, anyway: true })}>{run.why === "doubt" ? "Apply anyway" : "Open it anyway"}</Button> : <Button variant="outline" onClick={() => void applyDo("again")}>Look again</Button>}{run.why === "doubt" ? stop : null}</Bottom>
     : run.why === "refused" ? <Bottom><Button onClick={async () => { await applyDo("stop"); await openJob(job.id) }}>I'll do it myself</Button>{stop}</Bottom>
     : <Bottom><Button onClick={() => void applyDo("again")}>Look again</Button>{run.why !== "chrome" ? <Button variant="outline" onClick={() => void applyDo("show")}>Show me the window</Button> : null}{stop}</Bottom>
   if (run?.state === "yours") return !run.hold && run.button && !run.sending ? <Bottom note={`I press "${run.button}" once, for exactly what's listed above.`}><Button size="lg" onClick={() => void applyDo("send", { seal: run.seal })}>Send it to {job.company}</Button><Button variant="outline" onClick={() => void applyDo("show")}>Show me the form</Button>{stop}</Bottom>

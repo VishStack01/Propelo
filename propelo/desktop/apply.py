@@ -27,11 +27,12 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .. import countries
+from .. import countries, jd
 from ..apply import answers as A
 from ..apply.runner import CONFIRM, NEVER_SUBMIT
 from ..textutil import norm
 from .engine import Engine, NotDone, Proof, Tool, seal
+from . import reading
 from .form import FILE, LOOK, MARK, PRESS, READ, TYPE
 from .store import Store, now
 
@@ -80,6 +81,7 @@ class Apply:
         self._lock, self._thread, self._stop = threading.Lock(), None, threading.Event()
         self.run: dict | None = None
         self.patience = 10.0         # seconds without a confirmation before asking
+        self.read_posting = jd.fetch        # the posting itself, read again in full before its form is opened
         self._yes: dict | None = None       # what the person agreed to send, until it is tried
         self.engine = Engine(store)
         self.engine.add(*self._tools())
@@ -98,6 +100,8 @@ class Apply:
             ok = self.run and self.run["state"] not in ("stuck", "opening", "filling")
             return Proof(bool(ok), "read back from the page", str(r.get("words", "")) if ok else (self.run or {}).get("say", ""))
         return [
+            Tool("posting.read", "Read the whole posting again, for who may apply", "web:read", lambda t, a: self._reread(self.hunt._one(t["about"])), {"host": str}, lambda a: a["host"], repeat=True,
+                 check=lambda t, a, r: Proof(r["state"] != "unread", "the posting", {"fits": "Nothing in it rules you out.", "no": "A sentence in it rules you out.", "gone": "It is no longer open."}.get(r["state"], "It couldn't be read."))),
             Tool("page.open", "Open the application's page in a separate Chrome window", "web:open", lambda t, a: self.chrome().go(a["url"]) and None, {"url": str}, lambda a: host_of(a["url"]), repeat=True, check=opened),
             Tool("form.read", "Read the questions on the form", "web:read", lambda t, a: self._read(self.hunt._one(t["about"])), {"host": str}, lambda a: a["host"], repeat=True, check=went),
             Tool("form.type", "Type the answers you checked into the form", "form:type", lambda t, a: self._fill(), {"host": str, "answers": int, "seal": str}, lambda a: a["host"], check=went,
@@ -265,7 +269,17 @@ class Apply:
     def busy(self) -> bool:
         return bool(self.run and self.run["state"] in ("opening", "asking", "filling", "yours"))
 
-    def start(self, jid: str) -> dict:
+    def _reread(self, j: dict) -> dict:
+        """The posting as it is today, kept with the job: they vanish between applying and the interview."""
+        p = self.store.get("hunt:profile")
+        got = reading.read_today(j, self.hunt._settings(p), self.read_posting) if p else {"at": now(), "state": "unread", "no": [], "said": [], "text": ""}
+        text = got.pop("text")
+        j = {**self.hunt._one(j["id"]), "today": got, **({"posting": text[:60_000]} if text else {})}
+        self.store.hunt_save(j, j["stage"])
+        self.run = {**self.run, "today": got}
+        return {"state": got["state"]}
+
+    def start(self, jid: str, anyway: bool = False) -> dict:
         from .browser import BrowserGone
         j = self.hunt._one(jid)
         with self._lock:
@@ -295,13 +309,23 @@ class Apply:
                 raise ValueError(why)
             self._stop.clear()
             self._yes = None
+            if self.run and self.run["state"] == "stuck":           # tried again: the first try is over
+                self.engine.mark(self.run["task"], "stopped", "Started again.")
             self.run = {"id": jid, "title": j["title"], "company": j["company"], "location": j.get("location", ""), "host": host, "url": url, "state": "opening", "say": "",
-                        "rows": [], "done": 0, "place": None, "mine": [], "captcha": False, "own": "", "hold": "", "button": "", "pressed": "", "base": {}, "startedAt": now(),
+                        "rows": [], "done": 0, "place": None, "mine": [], "captcha": False, "own": "", "hold": "", "button": "", "pressed": "", "base": {}, "today": None, "startedAt": now(),
                         "task": self.engine.begin("apply", f"Apply to {j['title']} at {j['company']}", jid, {"host": host})["id"]}
             self.engine.grant(self.run["task"], "page.open", {"url": url}, "you, by pressing Start the application")
 
             def work():
                 try:
+                    read = self.engine.do(self.run["task"], "posting.read", {"host": host_of(j["url"])})["result"]["state"]
+                    if self._stop.is_set():
+                        return
+                    if read == "gone" and not anyway:
+                        return self._say("stuck", "The posting is gone, or says it's closed.", why="closed")
+                    if read == "no" and not anyway:
+                        n = self.run["today"]["no"][0]
+                        return self._say("stuck", f"The posting seems to rule you out, so I haven't opened the form. {n['why']} Their words: \"{n['quote']}\"", why="doubt")
                     self.engine.do(self.run["task"], "page.open", {"url": url})
                     self.engine.do(self.run["task"], "form.read", {"host": host})
                 except BrowserGone as e:
@@ -853,7 +877,8 @@ class Apply:
         if route == ("POST", "/forget"):
             return {"me": self.forget(body())}
         if route == ("POST", "/start"):
-            return {"run": self.start(str(body().get("id") or ""))}
+            b = body()
+            return {"run": self.start(str(b.get("id") or ""), b.get("anyway") is True)}
         if route == ("POST", "/answer"):
             return {"run": self.answer(body())}
         if route == ("POST", "/change"):

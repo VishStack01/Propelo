@@ -6,6 +6,7 @@
 //! (which are GPL), is used here.
 
 use serde_json::{json, Value};
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 pub const NAME: &str = "notch";
@@ -111,8 +112,13 @@ pub fn camera() -> Housing {
     place::camera()
 }
 
+/// Two windows can ask for it in the same moment, and there is only one.
+static MAKING: Mutex<()> = Mutex::new(());
+
 /// The window, made the first time it is needed and kept after that. It starts hidden and out of the way.
+/// Never call it on the main thread: on Windows that stops the whole app (found by the build check on 27 December 2026).
 pub fn window(app: &AppHandle) -> Option<WebviewWindow> {
+    let _one = MAKING.lock().ok()?;
     if let Some(w) = app.get_webview_window(NAME) {
         return Some(w);
     }
@@ -120,7 +126,8 @@ pub fn window(app: &AppHandle) -> Option<WebviewWindow> {
         .title("Propelo").inner_size(260.0, 40.0).resizable(false).decorations(false).transparent(true).shadow(false)
         .always_on_top(true).skip_taskbar(true).visible_on_all_workspaces(true)
         .focused(false).focusable(false).accept_first_mouse(true).visible(false).build().ok()?;
-    place::put(&w, 260.0, 40.0);
+    let to = w.clone();
+    let _ = app.run_on_main_thread(move || place::put(&to, 260.0, 40.0));
     Some(w)
 }
 
