@@ -121,6 +121,7 @@ class Worker:
                 cancel_superseded(self.cfg, payload)
             elif task["kind"] == "alerts":
                 with self.db.tx() as c:
+                    flag_unreported(c)
                     paused = concierge.pause_lapsed(c)
                     moved = guarantee.refresh(c, self.cfg) if self.cfg.guarantee_enabled else []
                     for to, kind, event in moved:
@@ -234,6 +235,21 @@ def cancel_superseded(cfg: Config, payload: dict) -> None:
             log.info("billing_cancel %s: %s", provider, e)
             return
         raise
+
+
+def flag_unreported(c, minutes: int = 30) -> int:
+    """A computer that began an application and never reported back (it slept, crashed or lost its connection)
+    may or may not have sent it. Nobody retries it, so the person has to be told; otherwise it just looks approved forever."""
+    n = 0
+    for a in c.all("SELECT user_id, job_id FROM applications WHERE state = 'submitting' AND updated_at < ?", (now_iso(timedelta(minutes=-minutes)),)):
+        d = (repo.get_doc(c, a["user_id"], "jobs", a["job_id"]) or {}).get("data")
+        if not d or d.get("needsYou") or d.get("appliedAt") or d.get("stage") in ("skipped", "withdrawn", "archived", "rejected"):
+            continue
+        repo.update_doc(c, a["user_id"], "jobs", a["job_id"], {
+            "needsYou": "Your computer started this application but never reported back. Check the site or your email before trying again.",
+            "needsYouAt": now_iso(), "autoApply": "done", "timeline": repo.append_timeline(d, "Auto-apply: started, then no report from the computer")})
+        n += 1
+    return n
 
 
 def cleanup(db: Database) -> dict:
