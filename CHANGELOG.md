@@ -7,6 +7,11 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 ### Website and documents
 - **The website shows the app as it is now.** The story ends with one yes, there are new sections for filling in forms, asking and talking, and a "What works today" list that also says what isn't ready. The privacy page says what leaves your computer and when.
 - **Corrected:** the website said Propelo doesn't read Indeed or Naukri. No job comes from them and nothing is applied to there, but the scan does search them for the names of companies that are hiring. The site says so now.
+- **The website is for everyone who is looking for work.** The job board opens on every country instead of four, has quick searches such as Nurse, Driver and Chef, and lists the countries with the most jobs. The home page says who it's for.
+- **A guide to the whole product** at `guide.html`: using the website today, the app step by step, what the words mean, what it won't do, and what to do when something goes wrong.
+- **A menu on phones.** Only Pricing and Jobs could be reached before.
+- **Signing up and signing in are two clear pages** with the website's own header and footer, a second step that says where to look, and buttons that say they're working. The account page's "Sign out" buttons had lost their style.
+- A page for wrong addresses that looks like the rest of the site. Nothing on the job board is smaller than 14 pixels.
 - **The README, architecture, roadmap and requirements describe the app**, with six diagrams. The pictures of the app are made by a script from the real screens, with made-up people and employers.
 
 ### Propelo Desktop: talk to it, and the notch

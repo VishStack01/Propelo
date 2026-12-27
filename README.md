@@ -21,7 +21,7 @@
   <a href="https://propelo.org/jobs.html"><b>Live job board</b></a> ·
   <a href="#architecture"><b>Architecture</b></a> ·
   <a href="#what-works-today"><b>What works today</b></a> ·
-  <a href="https://propelo.org/docs.html"><b>Docs</b></a>
+  <a href="https://propelo.org/guide.html"><b>How to use it</b></a>
 </p>
 
 ![The Jobs screen of the app with example jobs. One job is open. The sentence in its posting that offers visa sponsorship is marked in yellow, and the employer is found on the UK sponsor register.](website/assets/home/jobs.webp)
@@ -38,6 +38,7 @@ judgement is needed, and code decides what the AI may do. It can't promise you a
 | Part | State | Where |
 |---|---|---|
 | Hourly job scan, every country | **Live** | [workflow](.github/workflows/scan.yml), [how it works](docs/feed.md) |
+| How to use it, step by step | **On the website** | [the guide](https://propelo.org/guide.html) |
 | Job board, JSON and RSS | **Live** | [propelo.org/jobs.html](https://propelo.org/jobs.html) |
 | Visa lists, sponsor check, scam check | **Live** | [visa jobs](https://propelo.org/visa-jobs.html), [sponsor check](https://propelo.org/sponsor-check.html), [scam check](https://propelo.org/check.html) |
 | Command line, local dashboard, agent skills | **Works** from this repository | [Run it yourself](#run-it-yourself) |

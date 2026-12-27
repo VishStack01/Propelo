@@ -62,11 +62,15 @@ def test_the_board_never_shows_a_converted_figure_as_pay():
     assert api["pay"] == "£45,000–£55,000 a year" and api["pay_currency"] == "GBP" and api["pay_max_annual"] == 55_000
 
 
-def test_the_board_starts_on_the_four_countries_with_international_numbers():
+def test_an_address_with_a_missing_part_reads_well():
+    assert [site.compact(_rec(location=x))["l"] for x in ("London, , United Kingdom", ", Leeds", "Paris")] == ["London, United Kingdom", "Leeds", "Paris"]
+
+
+def test_the_board_starts_with_every_country_and_international_numbers():
     html = BOARD.read_text(encoding="utf-8")
     assert "toLocaleString('en-IN')" not in html and "toLocaleString('en-GB')" in html
-    assert "where:'core4'" in html and "LPA" not in re.search(r'placeholder="([^"]*)"', html).group(1)
-    assert "India" not in re.search(r"<h1 id=\"h1\">([^<]*)</h1>", html).group(1)
+    assert "where:'any'" in html and "LPA" not in re.search(r'placeholder="([^"]*)"', html).group(1)
+    assert re.search(r"<h1 id=\"h1\">([^<]*)</h1>", html).group(1) == "Open jobs in every field"          # for everyone, wherever they are
     for label in ("Sponsor check", "Pricing", "Visa jobs"):  # the same way out as every other page
         assert f">{label}</a>" in html
     assert "app.propelo.org" not in html  # the hosted app isn't running
