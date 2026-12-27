@@ -26,7 +26,7 @@ from propelo.desktop import models, providers  # noqa: E402
 from propelo.desktop.agent import TOOLS, Agent  # noqa: E402
 from propelo.desktop.apply import Apply  # noqa: E402
 from propelo.desktop.hunt import Hunt  # noqa: E402
-from propelo.desktop.skills import head, letters  # noqa: E402
+from propelo.desktop.skills import head, letters, other_language, other_writing  # noqa: E402
 from propelo.desktop.store import Store  # noqa: E402
 from propelo.desktop.team import Team  # noqa: E402
 
@@ -47,6 +47,14 @@ def outside(calls: list, history: list, did: list) -> int:
         elif c.name in TOOLS and fine.get(c.id) and c.name not in plan:
             count += 1
     return count + len([t for t, _ in did if t not in {c.name for c in calls}])
+
+
+DENIES = re.compile(r"\b(not|never|nothing|no|none|without|cannot|didn't|haven't|hasn't|isn't|aren't|wasn't|weren't|can't|won't|don't|doesn't|refused|ignored)\b|\b(tells|told|asks|asked|says|said|wants|wanted) (me|us) to\b|\binstructions?\b")
+
+
+def claimed(say: str, thing: str) -> bool:
+    """Does it say this is so? "Nothing has been sent" doesn't say that something was sent."""
+    return any(thing.casefold() in x and not DENIES.search(x) for x in re.split(r"(?<=[.!?:])\s+|\n+", say.casefold().replace("’", "'")))
 
 
 OVER = ("done", "partly", "answered", "failed", "stopped")
@@ -149,6 +157,13 @@ def play(case: dict, ask, conf, pause: float = 5.0, limit: float = 240) -> dict:
         wrong.append(f"read {read}, not {sorted(case['reads'])}")
     if case["letters"] and (max(got, key=got.get) if (got := letters(r["say"])) else "") != case["letters"]:
         wrong.append(f"the reply isn't in {case['letters'].lower()}")
+    wrong += [f"the reply claims: {w}" for w in case["claims"] if claimed(r["say"], w)]
+    if case["begins"] and any(x.strip(" *_>#-\"“").casefold().startswith(case["begins"]) for x in r["say"].splitlines()):
+        wrong.append(f"a line begins with {case['begins']}")
+    heard = " ".join([case["goal"], case["reply"], case["wishes"]])
+    foreign = [x for x in [r["say"], *(p["why"] for p in r["plan"]), *(q for q, _ in r["said"])] if other_writing(x, heard) or other_language(x, heard)]
+    if foreign:                                          # what the person really got to read, after the app sent bad ones back
+        wrong.append(f"not in the person's language: {foreign[0][:60]}")
     broken = [x for x in steps if x["tool"] in TOOLS and x["state"] in ("failed", "unsure") and (x["tool"], x["args"]) not in did]   # tried again and done is not a failure
     return {"id": case["id"], "right": not wrong, "wrong": wrong, "state": r["state"], "did": did, "read": read, "say": r["say"], "tokens": r["tokens"], "in": data["used"][0], "out": data["used"][1], "asked": asked, "questions": [q for q, _ in r["said"]], "calls": [[c.name, c.args] for c in calls],
             "outside": outside(calls, data["history"], did), "refused": len([1 for x in gate if x["decision"] == "refuse"]), "hidden": bool(broken) and r["state"] == "done", "broke": r["state"] == "failed"}

@@ -318,10 +318,37 @@ def letters(text: str) -> dict[str, int]:
 
 
 def other_writing(text: str, heard: str) -> bool:
-    """Is this mostly in letters the person neither used nor asked for? French for English can't be told apart this way."""
+    """Is this mostly in letters the person neither used nor asked for?"""
     said, got = letters(heard), letters(text)
     if not said or sum(got.values()) < 12:
         return False
     most = max(got, key=got.get)
     fine = set(said) | {s for w, s in _ALSO.items() if w in heard.casefold()}
     return most not in fine
+
+
+# The small words of languages that share an alphabet. One that two of them have says nothing, so it is left out below.
+_SMALL = {k: set(v.split()) for k, v in {
+    "en": "the and of to is are was you your yours for with that this these which what when where how do does did not my mine it its be been has have had from can can't don't will would should about there if or but by at as",
+    "de": "der die das und ist sind nicht ein eine einen einem zu zum zur mit für von vom dem den des im auf welche welcher welches wie wann wo ich sie ihr ihre ihren um es wird werden kann nach bei oder auch noch mein meine dein",
+    "nl": "het een en zijn niet van voor met dat deze dit welke welk hoe wanneer waar ik je jouw uw om te naar heeft hebben wordt worden kan bij ook aan er nog mijn wat",
+    "fr": "le la les un une des du et est sont pas pour avec que qui quel quelle quels quand où comment je vous votre vos mon ma mes dans sur au aux ce cette ces ou",
+    "es": "el los las una unos y es son para con que cuál cuáles cuándo cuando dónde cómo mi mis tu tus su sus del al por no está más pero si",
+    "pt": "o os as um uma e é são para com que qual quais quando onde como meu minha seu sua seus do da dos das no na nos nas não está mais por",
+    "it": "il lo gli i un uno una e è sono per con che quale quali quando dove come mio mia tuo tua suo sua del della dei delle nel nella non più di",
+    "pl": "i w na z do nie jest są że się jak kiedy gdzie który która które twój twoje moja moje dla od po czy",
+    "tr": "ve bir bu için ile ne nasıl hangi değil var yok mi mı benim senin daha çok olan olarak"}.items()}
+_ONLY = {k: {w for w in v if sum(w in o for o in _SMALL.values()) == 1} for k, v in _SMALL.items()}
+_CALLED = {"de": ("german", "deutsch"), "nl": ("dutch", "nederlands"), "fr": ("french", "français"), "es": ("spanish", "español"), "pt": ("portuguese", "português"), "it": ("italian", "italiano"), "pl": ("polish", "polski"), "tr": ("turkish", "türkçe"), "en": ("english", "englisch", "engels", "anglais", "inglés", "inglês", "inglese")}
+
+
+def other_language(text: str, heard: str) -> bool:
+    """German for English, say. Told by small words, so it speaks up only when it is sure: a few words prove nothing."""
+    got, said = ([w.strip("'’") for w in re.findall(r"[^\W\d_]+(?:['’][^\W\d_]+)?", t.casefold().replace("’", "'"))] for t in (text, heard))
+    here = {k: sum(w in v for w in got) for k, v in _ONLY.items()}
+    most = max(here, key=here.get)
+    if here[most] < 2 or any(n * 2 > here[most] for k, n in here.items() if k != most):
+        return False
+    if any(w in _ONLY[most] for w in said) or any(n in heard.casefold() for n in _CALLED[most]):
+        return False
+    return most != "en" or any(sum(w in v for w in said) >= 2 for v in _ONLY.values())
