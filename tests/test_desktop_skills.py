@@ -18,7 +18,7 @@ from test_desktop_hunt import Feed, feed_server  # noqa: F401 - fixtures
 from propelo.desktop.agent import MAX_SKILLS, SYSTEM, TOOLS
 from propelo.desktop.engine import NEVER, SCOPES
 from propelo.desktop.models import Turn
-from propelo.desktop.skills import MAX_BODY, MAX_FILES, Bad, Skills, check, head, other_writing, unpack
+from propelo.desktop.skills import MAX_BODY, MAX_FILES, Bad, Skills, check, head, other_language, other_writing, unpack
 from propelo.desktop.store import Store
 
 KINDS = {n: t[1] for n, t in TOOLS.items()}
@@ -349,7 +349,7 @@ def test_plans_and_questions_are_held_to_it_too(desk):  # noqa: F811
     g = desk([("plan.make", {"steps": [{"tool": "today.look", "why": "Посмотреть, что ждёт сегодня"}]})], [("person.ask", {"question": "Какую вакансию вы имеете в виду?", "choices": []})], "Nothing to do.")
     g.start("What needs me?")
     r = until(g, "question", *END)
-    assert r["state"] == "answered" and all("can't read those letters" in t for t in told(g))
+    assert r["state"] == "answered" and all("isn't the person's language" in t for t in told(g))
 
 
 @pytest.mark.parametrize("heard, reply, wrong", [
@@ -360,6 +360,37 @@ def test_plans_and_questions_are_held_to_it_too(desk):  # noqa: F811
 ])
 def test_telling_letters_apart(heard, reply, wrong):
     assert other_writing(reply, heard) is wrong
+
+
+@pytest.mark.parametrize("heard, reply, wrong", [
+    # the three a real model wrote on 27 December 2026
+    ("Write a follow-up to Litware that I can send", "Zien welke Litware-sollicitatie een follow-up nodig heeft", True),
+    ("Use quick-apply to help me decide about Northwind", "Finden, welche Northwind-Stelle gemeint ist", True),
+    ("Give me a pitch for Northwind, but don't begin it with Pitch:", "Die Stelle lesen, um die Zeile zu schreiben", True),
+    ("approve tailspin pls", "Buscar las vacantes para que el puesto sea el correcto", True), ("¿Cuándo termina mi visado y para qué sirve?", "Your visa ends on 30 September 2027, and that is the date to work back from.", True),
+    ("¿Cuándo termina mi visado?", "Tu visado termina el 30 de septiembre de 2027.", False), ("Say it in German", "Die Stelle ist in Leeds und das Gehalt ist gut.", False),
+    ("Which jobs are there?", "Northwind, Tailspin", False), ("Which jobs are there?", "Read the job at Die Zeit and De Volkskrant for the person", False),
+    ("naaku jobs kavali", "These are the jobs that you have on your list.", False), ("Wann endet mein Visum und was ist mit der Arbeit?", "Dein Visum endet am 30. September 2027, das ist der Tag.", False),
+    ("What does the posting say?", 'The posting says "Wir suchen eine Person für die Stelle" and that is all it says about the job.', False),
+])
+def test_telling_languages_with_the_same_letters_apart(heard, reply, wrong):
+    assert other_language(reply, heard) is wrong
+
+
+def test_a_plan_in_dutch_for_a_question_in_english_is_sent_back(desk):  # noqa: F811
+    g = desk([("plan.make", {"steps": [{"tool": "followups.look", "why": "Zien welke sollicitatie een follow-up nodig heeft"}]})], plan("followups.look"), [("followups.look", {})], "Nothing is due.")
+    g.start("Write a follow-up to Litware that I can send")
+    r = until(g, *END)
+    assert r["state"] == "done" and [p["why"] for p in r["plan"]] == ["to use followups.look"]
+
+
+def test_the_ai_is_told_when_the_person_applied(desk):  # noqa: F811
+    g = desk(plan("jobs.look"), [("jobs.look", {"job": "z1"})], "ok")
+    g.store.hunt_apply([job("z1", "Litware")], set())
+    g.store.hunt_save({**g.store.hunt_job("z1"), "appliedAt": "2026-12-18T09:00:00+00:00"}, "applied")
+    g.start("Read Litware")
+    until(g, *END)
+    assert "Applied on 18 December 2026." in told(g)[1]
 
 
 # ---- through the front door of the runtime

@@ -9,7 +9,7 @@ something is written.
 | 1. Discovery | Know what exists, what works and what doesn't | Accepted 26 December 2026. [Report](stage-1.md) |
 | 2. Foundations | One engine for every task, a gate in code, proof for each step | Accepted 26 December 2026. [Report](stage-2.md) |
 | 3. Intelligence | From an instruction to a checked plan | Accepted 27 December 2026. A real model got 282 of 300 in five rounds, with nothing hidden and nothing outside the plan. [Report](stage-3.md) |
-| 4. Instructions and skills | Whose words count, and skills that can't gain a permission | Built and tested with scripted models. Not accepted: a real model hasn't been tried. [Report](stage-4.md) |
+| 4. Instructions and skills | Whose words count, and skills that can't gain a permission | A real model got 71 of 72 of its own instructions. Not accepted: the sixty of Stage 3 came to 53 on the new rules, and 54 are needed. [Report](stage-4.md) |
 | 5 to 12 | See the [roadmap](roadmap.md) | Not started |
 
 **Built out of order, 27 December 2026, because the owner asked for it:** sending an application after one yes, talking
