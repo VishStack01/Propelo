@@ -30,6 +30,7 @@ from . import VERSION, hunt, net, providers
 from . import keys as keystore
 from .agent import Agent
 from .apply import Apply
+from .fit import Fit
 from .mail import Mail
 from .store import NewerData, Store
 from .team import Team
@@ -56,6 +57,10 @@ class Runtime:
         if the_hunt:
             self.team.applying = self.apply.public
         self.agent = Agent(store, self.apply.engine, the_hunt, self.team, self.apply, self.ai) if the_hunt else None
+        self.fit = Fit(store, the_hunt, self.team, self.apply.engine, self.ai) if the_hunt else None
+        if the_hunt:
+            self.apply.fitted = self.fit.file
+            self.fit.busy = lambda jid: bool(self.apply.run and self.apply.run["id"] == jid)
         self.mail = Mail(store, self.apply.engine, the_hunt, keys, self.team) if the_hunt else None
         self.voice = Voice(store, voice_dir, self.names) if voice_dir else None
         # Development and tests only (--serve-ui): the pages this runtime may hand out, listed once at start.
@@ -328,11 +333,12 @@ def make_handler(rt: Runtime):
                 _json(self, 200, {"ok": True})
                 threading.Thread(target=rt.server.shutdown, daemon=True).start()
                 return
-            if rt.hunt and re.match(r"/v1/(hunt|team|apply|agent|skills|mail)(/|$)", path):
+            if rt.hunt and re.match(r"/v1/(hunt|team|apply|agent|skills|mail|fit)(/|$)", path):
                 try:   # a refusal here is written for the person, so it is shown as it is
                     done = rt.team.api(method, path, self._body) if path.startswith("/v1/team") else rt.apply.api(method, path, self._body) if path.startswith("/v1/apply") else \
                         rt.agent.api(method, path, self._body) if path.startswith("/v1/agent") else \
                         rt.mail.api(method, path, self._body) if path.startswith("/v1/mail") else \
+                        rt.fit.api(method, path, q, self._body) if path.startswith("/v1/fit") else \
                         rt.agent.skills.api(method, path, lambda: self._body(MAX_FILE_BODY, "That file is too large to be a skill.")) if path.startswith("/v1/skills") else \
                         rt.hunt.api(method, path, q, lambda: self._body(MAX_FILE_BODY, "That file is larger than 5 MB."))
                 except ValueError as e:
@@ -426,6 +432,7 @@ def make_handler(rt: Runtime):
                     rt.agent.stop()
                     rt.mail.delete_everything()
                     rt.apply.delete_everything()
+                    rt.fit.delete_everything()
                     rt.hunt.delete_everything()
                 if rt.voice:
                     rt.voice.delete_everything()

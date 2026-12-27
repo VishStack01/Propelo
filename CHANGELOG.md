@@ -4,6 +4,13 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo Desktop: a resume for each job
+- **Your lines that answer the posting come first.** Open a job you want, press Fit my resume, and see every line: what moved up, what it answers, and what the posting asks for that you don't mention.
+- **It adds nothing.** If you have something that is missing, you write that line yourself and Propelo keeps it for the next job.
+- **Other words, if you want them.** With your own AI connected you can ask for suggestions. A suggestion with a new number, skill, employer or a bigger claim is thrown away and shown to you as thrown away. New words are marked, and nothing changes until you choose.
+- **Checked before it is used.** The PDF is read back, and if one line is missing it isn't used. It is attached to that one job only. Your own file is never changed.
+- **Not tested yet:** with a real AI model, or on a real employer's form. It has one plain layout, and it needs Chrome or Edge.
+
 ### Propelo Desktop: write and send email
 - **Mail.** Write to a hiring manager, ask for a referral or follow up, from a job or from nothing. The draft starts with what is true: the job, the date you applied, and skills that are in both the posting and your resume.
 - **It goes from your own address when you press Send.** Once, to one person, exactly as written. A gap like [their name] or the same words to the same person are stopped, and 25 in a day is the most.

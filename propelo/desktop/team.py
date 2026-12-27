@@ -61,7 +61,7 @@ FEATURES = [
     (19, "Company transfer routes", "researcher", "later", ""),
     (20, "Remote first, move later", "researcher", "later", ""),
     (21, "E-Verify check for STEM OPT", "researcher", "part", "When the posting says so. The official list comes later."),
-    (22, "Resume for each job", "tailor", "next", "Step 2. Reorders what is true, adds nothing."),
+    (22, "Resume for each job", "tailor", "part", "Puts your lines that answer the posting first and shows what is missing. It adds nothing you didn't say. One plain layout, and it needs Chrome or Edge to make the PDF."),
     (23, "Fill in application forms", "tailor", "part", "On a Mac, in a separate Chrome window. Sent once, after you say yes to that one. Not LinkedIn: it bans this and can close your account."),
     (24, "Answer the sponsorship question", "tailor", "now", "Always your own answer, asked country by country. It never guesses and never hides that you need a visa."),
     (25, "Cover letters and written answers", "tailor", "part", "Asks you and keeps your answers. Drafting them for you needs an AI key and comes next."),

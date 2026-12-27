@@ -83,6 +83,7 @@ class Apply:
         self.run: dict | None = None
         self.patience = 10.0         # seconds without a confirmation before asking
         self.read_posting = jd.fetch        # the posting itself, read again in full before its form is opened
+        self.fitted = lambda jid: ""        # the resume made for this one job, if the person chose it
         self._yes: dict | None = None       # what the person agreed to send, until it is tried
         self.engine = Engine(store)
         self.engine.add(*self._tools())
@@ -210,7 +211,7 @@ class Apply:
             prof["eeo"] = {k: "decline" for k in ("gender", "race", "veteran", "disability", "other")}
         r = self.store.get("hunt:resume") or {}
         checked = [{"question": a["label"], "answer": a["answer"], "checked_on": a["at"], "country": a.get("country", "")} for a in self.store.get("hunt:answers") or []]
-        return A.Context(prof, {}, {"resume": r.get("file") if self._resume_name() else "", "checked": checked}, {"location": job.get("location", "")})
+        return A.Context(prof, {}, {"resume": self.fitted(job["id"]) or (r.get("file") if self._resume_name() else ""), "checked": checked}, {"location": job.get("location", "")})
 
     # ---- the run
     def unavailable(self) -> str:
