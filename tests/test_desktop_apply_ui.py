@@ -10,7 +10,7 @@ sync_api = pytest.importorskip("playwright.sync_api")
 pytest.importorskip("fcntl")
 
 from desktop_window import SRC, until
-from test_desktop_apply import CHROME, ME, WHY, job, js, needs_chrome, site  # noqa: F401 - site is a fixture
+from test_desktop_apply import CHROME, ME, POSTING, WHY, job, js, needs_chrome, site, unread  # noqa: F401 - site is a fixture
 from test_desktop_hunt import feed_server  # noqa: F401 - a fixture
 from test_desktop_hunt_ui import fits, nav, shot, unnamed, win  # noqa: F401 - win is a fixture
 
@@ -25,6 +25,7 @@ def desk(win, tmp_path, site):  # noqa: F811
         a, h = win.rt.apply, win.rt.hunt
         a._chrome = Chrome(tmp_path / "chrome", CHROME, ("--headless=new", "--no-sandbox", "--disable-background-networking"))
         a.patience = 2
+        a.read_posting = unread
         a.store.put("hunt:profile", {"roles": ["data analyst"], "years": 2, "home": "GB", "countries": ["GB"], "remote": False, "needsVisa": True})
         a.store.hunt_apply([job(site + url, source="Greenhouse", visa=VISA, readOn="2026-12-26T06:00:00Z", **more), job(site + url, "n2", company="Tailspin", title="BI Analyst")], set())
         h.move("n1", "approved")
@@ -87,6 +88,10 @@ def test_one_application_from_the_first_word_to_the_employers_thank_you(win, des
     page.keyboard.type(WHY)                                                 # the box is ready to type in
     pic("26-words")
     tray(page).locator("button[aria-label='Send this answer']").click()
+    tray(page).locator("button", has_text="I agree, tick it").wait_for()    # their words, the person's answer
+    assert "I agree to the privacy notice" in board.inner_text()
+    pic("26b-agree")
+    tray(page).locator("button", has_text="I agree, tick it").click()
     fill = tray(page).locator("button", has_text="Fill in the form")
     fill.wait_for()
     sheet = page.locator("section[aria-label='What goes into the form']")
@@ -97,16 +102,21 @@ def test_one_application_from_the_first_word_to_the_employers_thank_you(win, des
     until(page, "document.querySelector('[data-slot=tray]').textContent.includes('Show me the form')")
     assert "Date of birth" in page.inner_text("[aria-label='Yours to do in the form']")
     pic("28-your-turn")
-    js(a, "document.querySelector('[type=submit]').click()")
+    assert tray(page).locator("button", has_text="Send it").count() == 0 and "Still to do in the form: Date of birth" in board.inner_text()
+    js(a, "ok.checked = false; document.querySelector('[type=submit]').click()")
     page.wait_for_selector("text=The form won't send yet")
     pic("29-form-says-no")
-    js(a, "dob.value = '1999-01-02'; ok.checked = true")
-    time.sleep(1.5)
-    js(a, "document.querySelector('[type=submit]').click()")
+    js(a, "dob.value = '1999-01-02'; ok.checked = true; document.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'))")
+    send = tray(page).locator("button", has_text="Send it to Northwind")
+    send.wait_for()
+    assert WHY in board.inner_text() and "I can see something is there, not what it is" in board.inner_text()       # every answer is on the screen beside the button
+    pic("29b-shall-i-send-it")
+    send.click()
     page.wait_for_selector("text=Northwind has your application.", timeout=15_000)       # still on this one, though it moved to another group
     assert "Thank you for applying!" in board.inner_text()
     pic("30-sent")
     page.click("text=Exactly what was in the form")
+    assert "I pressed Submit once" in board.inner_text()
     assert "Not kept" in board.inner_text() and "1999" not in board.inner_text()
     tray(page).locator("button", has_text="I have an interview").click()
     page.wait_for_selector("text=Let's practise")
@@ -147,6 +157,7 @@ def test_change_an_answer_leave_one_for_later_and_stop(win, desk):  # noqa: F811
     page.keyboard.type("Because of the forecasts.")
     page.keyboard.press("Tab")
     tray(page).locator("button[aria-label='Send this answer']").click()
+    tray(page).locator("button", has_text="I agree, tick it").click()
     tray(page).locator("button", has_text="Fill in the form").wait_for()
     page.click("[aria-label='Change the answer to Why do you want to work here?']")
     tray(page).locator("textarea").wait_for()
@@ -183,6 +194,32 @@ def test_when_there_is_no_form_it_says_so(win, desk, url, words, press):  # noqa
 
 
 @needs_chrome
+def test_it_reads_the_posting_first_and_shows_the_sentence_that_rules_you_out(win, desk):  # noqa: F811
+    a = desk()
+    a.save_details(ME)
+    a.hunt.save_resume("cv.txt", "QXNoYSBSYW8gYW5hbHlzdCB3aXRoIFNRTCBhbmQgUHl0aG9u")
+    a.read_posting = lambda url: {"text": POSTING.format("You must be based in London three days a week. We are unable to sponsor visas for this role.")}
+    page = win.start()
+    nav(page, "Applications")
+    page.click("[data-job=n1]")
+    tray(page).locator("button", has_text="Start the application").click()
+    page.wait_for_selector("text=Have a look at this first.", timeout=20_000)
+    assert "We are unable to sponsor visas for this role." in page.locator("[role=log]").inner_text() and not a.chrome().open
+    page.wait_for_timeout(400)
+    shot(page, "35-ruled-out")
+    a.read_posting = lambda url: {"text": POSTING.format("You must be based in London three days a week.")}
+    tray(page).locator("button", has_text="Stop").click()
+    tray(page).locator("button", has_text="Start the application").click()
+    page.wait_for_selector("text=Nothing in it rules you out", timeout=30_000)
+    page.wait_for_selector("text=May you work in", timeout=30_000)
+    assert "You must be based in London three days a week." in page.locator("[role=log]").inner_text()
+    page.locator("text=Nothing in it rules you out").scroll_into_view_if_needed()
+    page.wait_for_timeout(400)
+    shot(page, "36-read-again")
+    assert page.errors == [], page.errors
+
+
+@needs_chrome
 def test_no_confirmation_is_a_question_and_a_job_opened_by_hand_is_the_persons_word(win, desk):  # noqa: F811
     a = desk("/form.html?quiet")
     a.save_details(ME)
@@ -195,6 +232,7 @@ def test_no_confirmation_is_a_question_and_a_job_opened_by_hand_is_the_persons_w
     tray(page).locator("button", has_text="Immediate").click(timeout=30_000)
     tray(page).locator("textarea").fill(WHY)
     tray(page).locator("button[aria-label='Send this answer']").click()
+    tray(page).locator("button", has_text="I agree, tick it").click()
     tray(page).locator("button", has_text="Fill in the form").click()
     tray(page).locator("button", has_text="Show me the form").wait_for(timeout=30_000)
     js(a, "dob.value = '1999-01-02'; ok.checked = true; document.querySelector('[type=submit]').click()")

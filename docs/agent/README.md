@@ -11,6 +11,11 @@ something is written.
 | 3. Intelligence | From an instruction to a checked plan | Accepted 27 December 2026. A real model got 282 of 300 in five rounds, with nothing hidden and nothing outside the plan. [Report](stage-3.md) |
 | 4 to 12 | See the [roadmap](roadmap.md) | Not started |
 
+**Built out of order, 27 December 2026, because the owner asked for it:** sending an application after one yes, talking
+to Propelo, the notch, and reading the posting again before its form. They passed their own tests, but no stage is
+accepted because of them: sending is judged again in Stage 10 with real employers, the microphone and the notch in
+Stages 6 and 9 on people's own computers.
+
 | Document | What it holds |
 |---|---|
 | [stage-1.md](stage-1.md), [stage-2.md](stage-2.md), [stage-3.md](stage-3.md) | A report for each stage: what was run, what failed, what was fixed, what isn't tested |

@@ -6,6 +6,8 @@ import { Icon } from "@/components/ui/icon"
 import { Textarea } from "@/components/ui/textarea"
 import { Head } from "@/app/bits"
 import { Face } from "@/app/crew"
+import { Mic } from "@/app/mic"
+import { join } from "@/lib/mic"
 import { Board, Note, Paper, Says, You } from "@/app/talk"
 import { askDo, go, load, loadAsk, useApp, type Goal } from "@/lib/store"
 import { clock, day } from "@/lib/words"
@@ -91,6 +93,7 @@ function Tray({ r, why }: { r?: Goal | null; why: string }) {
         <form className="flex w-full flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); void send() }}>
           {r?.wants?.choices?.length ? <div className="flex basis-full flex-wrap gap-2">{r.wants.choices.map(c => <Button key={c} type="button" variant="bot" onClick={() => void askDo("answer", { text: c })}>{c}</Button>)}</div> : null}
           <Textarea aria-label={r ? r.wants!.text : "What do you need?"} placeholder={r ? "Or say it in your own words" : "What do you need?"} rows={r ? 1 : 2} maxLength={2000} value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send() } }} className="max-h-[180px] min-w-0 flex-1" />
+          <Mic onText={t => { setText(x => join(x, t)); box.current?.querySelector("textarea")?.focus() }} />
           <Button type="submit" disabled={!text.trim()} aria-label={r ? "Send this answer" : "Ask"} className="gel-round size-11 shrink-0 p-0"><Icon name="arrow-up" size={20} /></Button>
           <div className="flex basis-full items-center text-[13.5px] text-quiet"><span className="min-w-0 flex-1">{r ? "" : "Your words, and what I find for them, go to the AI provider you chose. Your email address and phone number don't, unless you type them."}</span>{r ? stop : null}</div>
         </form>

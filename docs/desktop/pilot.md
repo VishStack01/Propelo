@@ -21,7 +21,7 @@ past sponsorship doesn't count, and neither does E-Verify.
 
 1. The person approves a list of jobs that are alike: same kind of role, same level.
 2. Each approved job is put by chance into one of two groups: **by hand**, or **filled in by Propelo**.
-3. In both groups the person checks the answers and presses Submit. Automatic submission isn't part of this and isn't built.
+3. In both groups the person checks the answers and says yes to each application, or presses Submit themselves. Sending without a yes to that one application isn't part of this and isn't built.
 
 ## What is counted
 

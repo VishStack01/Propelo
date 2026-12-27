@@ -29,7 +29,7 @@ BOTS = [   # id, name, colour, part of the hunt, what it does in one line
     ("builder", "Brain builder", "pink", "Your resume and profile", "Reads your resume the way hiring software does and says what to fix."),
     ("scout", "Scout", "lav", "Finding jobs", "Reads employers' own career pages and keeps only the jobs that fit you."),
     ("researcher", "Researcher", "orange", "Other ways in", "Finds employers with a record of sponsoring people in your line of work."),
-    ("tailor", "Tailor", "pink", "Applications", "Fills in the employer's form with your answers and asks about the rest. You press Submit."),
+    ("tailor", "Tailor", "pink", "Applications", "Fills in the employer's form with your answers and asks about the rest. Sends it only after your yes."),
     ("networker", "Networker", "lav", "People and messages", "Finds who to ask at a company and drafts what to say. You send it."),
     ("tracker", "Tracker", "yellow", "Keeping track", "Knows where every application stands and when to follow up."),
     ("coach", "Coach", "orange", "Interviews", "Asks about the lines on your resume, the way an interviewer would."),
@@ -62,7 +62,7 @@ FEATURES = [
     (20, "Remote first, move later", "researcher", "later", ""),
     (21, "E-Verify check for STEM OPT", "researcher", "part", "When the posting says so. The official list comes later."),
     (22, "Resume for each job", "tailor", "next", "Step 2. Reorders what is true, adds nothing."),
-    (23, "Fill in application forms", "tailor", "part", "On a Mac, in a separate Chrome window. You press Submit. Not LinkedIn: it bans this and can close your account."),
+    (23, "Fill in application forms", "tailor", "part", "On a Mac, in a separate Chrome window. Sent once, after you say yes to that one. Not LinkedIn: it bans this and can close your account."),
     (24, "Answer the sponsorship question", "tailor", "now", "Always your own answer, asked country by country. It never guesses and never hides that you need a visa."),
     (25, "Cover letters and written answers", "tailor", "part", "Asks you and keeps your answers. Drafting them for you needs an AI key and comes next."),
     (26, "Find the hiring manager", "networker", "part", "Opens the right search for you to pick the person."),
@@ -182,7 +182,7 @@ class Team:
             who, left, on = f"your application to {run['company']}", run["left"], {"id": run["id"]}
             title, text, press = {
                 "asking": (f"{left} question{'' if left == 1 else 's'} about {who}" if left else f"Check {who}", "The form asks this and I don't know." if left else "Your answers are ready to type in.", "Answer" if left else "Check it"),
-                "yours": (f"Press Submit on {who}", "It's filled in and waiting in Chrome.", "Show it"),
+                "yours": (f"Finish {who}" if run["hold"] else f"Shall I send {who}?", run["hold"] or "It's filled in. Have a last look.", "Show it"),
                 "unsure": (f"Did {who} go through?", "I didn't see a confirmation.", "Tell me"),
                 "stuck": (f"I need a hand with {who}", run["say"], "Have a look"),
             }.get(run["state"], (f"I'm working on {who}", run["say"], "Watch"))

@@ -5,6 +5,7 @@ export interface StreamEvent { event: string; data: any }
 
 export const shell: any = (window as any).__TAURI__ || null
 export const quick = new URLSearchParams(location.search).has("quick")
+export const notch = new URLSearchParams(location.search).has("notch")
 const devToken = new URLSearchParams(location.hash.slice(1)).get("token") || ""
 const headers = { Authorization: "Bearer " + devToken, "Content-Type": "application/json" }
 export const GONE = "Propelo's local service didn't answer. Try again."

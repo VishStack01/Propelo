@@ -4,8 +4,8 @@ Your whole job hunt, on your own computer. This folder is the record of what Pro
 built the way it is, what is finished and what is not.
 
 **Status, 26 December 2026: version 0.4.0, step 2a of [the job hunt plan](job-hunt-plan.md).** It finds real jobs
-that fit, fills in the employer's form in a separate Chrome window (on a Mac), asks what it doesn't know, stops for you
-to press Submit, and keeps the employer's own confirmation. It has been tried on practice forms served from this
+that fit, fills in the employer's form in a separate Chrome window (on a Mac), asks what it doesn't know, sends it only
+after your yes to that one application, and keeps the employer's own confirmation. It has been tried on practice forms served from this
 computer, also in the real Google Chrome on a build Mac, and has read two real employers' forms. It has not been used
 to send a real application, and nobody has filled in a form with the installed app on their own Mac. It doesn't write resumes or send emails yet. Builds are unsigned test builds.
 
@@ -19,6 +19,7 @@ to send a real application, and nobody has filled in a form with the installed a
 | [requirements.md](requirements.md) | Every requirement with a stable id, where it lives, how it is tested, and whether it is done |
 | [compatibility.md](compatibility.md) | What has been verified on which system, with the evidence |
 | [install.md](install.md) | Installing and removing the app, for people who don't use a terminal |
+| [voice-and-notch.md](voice-and-notch.md) | Talking to Propelo and the notch: what was taken from HeyClicky and Wispr Flow, what wasn't, and whose code is used |
 | [privacy-security.md](privacy-security.md) | What stays on the computer, what leaves it, and how the parts are kept apart |
 | [troubleshooting.md](troubleshooting.md) | What to do when something goes wrong |
 | [release-checklist.md](release-checklist.md) | What must be true before a version is given to users |

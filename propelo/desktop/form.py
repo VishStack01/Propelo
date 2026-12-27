@@ -1,6 +1,9 @@
 """The small scripts that read a form in the Chrome window and type into it. They run in their own world, so a page can't
-change them. None of them presses Enter, a link or a button that sends: the only things clicked are the choices of a
-question (an option in a list, a radio button, or a Yes and No made of buttons that say they are choices).
+change them. None of them presses Enter or a link. What they click are the choices of a question: an option in a list, a
+radio button, a tick box, or a Yes and No made of buttons that say they are choices.
+
+One script is different. PRESS clicks the form's own Submit button. Only the step called application.send runs it, and
+the gate lets that step through once, for one job, for exactly the answers the person said yes to.
 """
 
 # Shared by all: every element with this id, looking inside open shadow roots too.
@@ -21,6 +24,13 @@ LIB = r"""
   const shut = async e => { key(e, 'Escape'); e.blur(); await rest(60); };
   const choices = g => [...g.querySelectorAll('button[aria-pressed], [role=radio]')].filter(b => b.type !== 'submit');
   const isOn = b => (b.getAttribute('aria-pressed') || b.getAttribute('aria-checked')) === 'true';
+  // The check that you are a person. One that only watches in the background is the site's own business; one that asks something stops us.
+  const robot = () => deep('.g-recaptcha:not([data-size=invisible]), .h-captcha:not([data-size=invisible]), .cf-turnstile, iframe').filter(e => e.tagName !== 'IFRAME' || /challenges\.cloudflare|frame=challenge/.test(e.src) || /recaptcha|hcaptcha/.test(e.src) && !/size=invisible/.test(e.src)).some(seen)
+    || /verify (that )?you are human|checking your browser/i.test((document.body ? document.body.innerText : '').slice(0, 3000));
+  // The buttons that send this form, by what they say. Next, Save, Continue and Apply with somebody else's account are not among them.
+  const SENDS = /^(submit|send|apply)( (my |your |this |the )?(application|form|now))?$|^complete (my |your )?application$/i;
+  const senders = ks => { const all = ks.map(k => at(k)[0] || at(k + '-0')[0]).filter(Boolean), end = all[all.length - 1]; if (!end) return []; const form = end.closest('form');
+    return deep('button, input[type=submit], [role=button]').filter(b => seen(b) && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && SENDS.test((b.tagName === 'INPUT' ? b.value : T(b) || b.getAttribute('aria-label') || '').trim()) && (form ? b.form === form || form.contains(b) : end.compareDocumentPosition(b) & 4)); };
   const chosen = e => { if (e.tagName !== 'INPUT') return T(e); const box = e.closest('[class*="container"], [class*="select"], .field') || e.parentElement; return T(box && box.querySelector('[class*="singleValue"], [class*="single-value"]')) || e.value; };
 """
 
@@ -87,7 +97,7 @@ READ = "async () => {" + LIB + r"""
   // A required box nobody can name is still shown, so it isn't a surprise when the form refuses to send.
   out.forEach(f => { if (!f.label && f.required) f.label = 'A required question without a title'; });
   return {fields: out.filter(f => f.label), text: words.slice(0, 200000), url: location.href, title: document.title,
-    captcha: vis('.g-recaptcha:not([data-size=invisible]), .h-captcha, .cf-turnstile, iframe[src*="hcaptcha"], iframe[src*="recaptcha/api2/anchor"], iframe[src*="challenges.cloudflare"]') || /verify (that )?you are human|checking your browser/i.test(words.slice(0, 3000)),
+    captcha: robot(),
     password: vis('input[type=password]')};
 }"""
 
@@ -96,6 +106,7 @@ TYPE = "async ({k, type, value}) => {" + LIB + r"""
   if (type === 'radio') { const all = deep('[data-propelo-k^="' + k + '-"]'), e = all[value]; if (!e) return false; if (!e.checked) e.click(); return e.checked; }
   if (type === 'buttons') { const b = deep('[data-propelo-k^="' + k + '-"]')[value]; if (!b || b.type === 'submit') return false; if (!isOn(b)) press(b); await rest(80); return isOn(b); }
   const e = at(k)[0]; if (!e) return false;
+  if (type === 'checkbox') { if (e.checked !== value) e.click(); return e.checked === value; }
   e.scrollIntoView({block: 'center'});
   if (type === 'select') { const o = [...e.options].find(o => same(T(o) || o.text, value)); if (!o) return false; put(e, o.value); return e.value === o.value; }
   if (type === 'combobox') { const o = (await openList(e)).find(o => same(T(o), value)); if (!o) { await shut(e); return false; } press(o); await rest(150); const got = chosen(e); if (list(e).length) await shut(e); return got.includes(String(value).trim()) || same(got, value); }
@@ -104,18 +115,28 @@ TYPE = "async ({k, type, value}) => {" + LIB + r"""
 
 FILE = "(k) => {" + LIB + " return at(k)[0]; }"
 
-# What the form holds now. `here` is how many of the fields we read are still on the page.
+# What the form holds now. `here` is how many of the fields we read are still on the page, `more` how many required ones
+# turned up since, `send` the words on the button that sends it. A private box only says whether something is in it.
 LOOK = "(rows) => {" + LIB + r"""
-  const now = {}; let here = 0; const bad = [];
+  const now = {}, filled = []; let here = 0; const bad = [];
   for (const {k, type} of rows) {
-    if (type === 'secret') { const e = at(k)[0] || at(k + '-0')[0]; if (e) { here++; if (e.getAttribute('aria-invalid') === 'true') bad.push(k); } continue; }
+    if (type === 'secret') { const e = at(k)[0] || at(k + '-0')[0]; if (e) { here++; if (/^(radio|checkbox)$/.test(e.type) ? e.checked : e.value) filled.push(k); if (e.getAttribute('aria-invalid') === 'true') bad.push(k); } continue; }
     if (type === 'radio' || type === 'many') { const all = deep('[data-propelo-k^="' + k + '-"]'); if (!all.length) continue; here++; now[k] = all.map((x, i) => x.checked ? i : -1).filter(i => i >= 0); if (all.some(x => x.getAttribute('aria-invalid') === 'true')) bad.push(k); continue; }
     if (type === 'buttons') { const all = deep('[data-propelo-k^="' + k + '-"]'); if (!all.length) continue; here++; now[k] = all.map((b, i) => isOn(b) ? i : -1).filter(i => i >= 0); continue; }
     const e = at(k)[0]; if (!e) continue; here++;
     now[k] = type === 'file' ? [...(e.files || [])].map(f => f.name).join(', ') : type === 'checkbox' ? e.checked : type === 'select' ? (e.value ? T(e.selectedOptions[0]) : '') : type === 'combobox' ? chosen(e) : e.value;
     if (e.getAttribute('aria-invalid') === 'true') bad.push(k);
   }
-  return {now, here, bad, text: document.body ? document.body.innerText.slice(0, 200000) : '', url: location.href};
+  const more = deep('input, select, textarea, [role=combobox]').filter(e => !e.hasAttribute('data-propelo-k') && (e.required || e.getAttribute('aria-required') === 'true') && !e.disabled && !e.readOnly && !/^(hidden|submit|button|image|reset|radio)$/.test(e.type) && seen(e) && !e.closest('[aria-hidden=true]')).length;
+  // What the browser itself would refuse to send. Asked without checkValidity(), which would make the page react.
+  const form = senders(rows.map(r => r.k))[0]?.form, stuck = form && !form.noValidate ? [...form.elements].filter(e => e.matches('input, select, textarea') && e.matches(':invalid')).map(e => e.closest('[data-propelo-k]')?.getAttribute('data-propelo-k') || '') : [];
+  return {now, here, bad, filled, more, stuck, robot: robot(), send: senders(rows.map(r => r.k)).map(b => T(b) || b.value || b.getAttribute('aria-label')), text: document.body ? document.body.innerText.slice(0, 200000) : '', url: location.href};
+}"""
+
+# The one script that sends. Exactly one button may look like Submit; with none, or two, it does nothing.
+PRESS = "(ks) => {" + LIB + r"""
+  const all = senders(ks); if (all.length !== 1 || robot()) return false;
+  all[0].click(); return true;
 }"""
 
 # A coloured edge on what was filled in and what is left, so the person sees both at a glance.

@@ -7,8 +7,10 @@ import { ask } from "@/app/ask"
 import { Head, Nothing, Problem } from "@/app/bits"
 import { Face } from "@/app/crew"
 import { Message } from "@/app/message"
+import { Mic } from "@/app/mic"
 import { api, download } from "@/lib/api"
 import { asMarkdown, loadChats, newChat, openChat, pick, put, ready, send, stop, useChat } from "@/lib/chat"
+import { join, learn } from "@/lib/mic"
 import { go, oops, say, useApp } from "@/lib/store"
 
 export function ChatView() {
@@ -23,7 +25,12 @@ export function ChatView() {
   async function rename() { const t = await ask({ title: "Rename chat", text: "", value: conv!.title, ok: "Rename" }); if (t) { await api("PATCH", "/v1/conversations/" + conv!.id, { title: t }).catch(oops); await openChat(conv!.id); await loadChats() } }
   async function remove() { if (await ask({ title: "Delete this chat?", text: "It is removed from this computer and can't be brought back.", ok: "Delete", danger: true }) !== null) { await api("DELETE", "/v1/conversations/" + conv!.id).catch(oops); put({ conv: null, draft: "" }); await loadChats() } }
   async function save() { try { const at = await download((conv!.title || "chat").replace(/[^\w -]+/g, "").trim().slice(0, 50) + ".md", asMarkdown(conv!), "text/markdown"); if (at) say("Saved to " + at) } catch (e) { say("Couldn't save the file: " + e, { bad: true }) } }
-  const submit = () => { if (c.draft.trim()) { near.current = true; void send(c.draft) } }
+  const heard = React.useRef("")                                                     // what was said, to learn from how it was corrected
+  const submit = () => {
+    if (!c.draft.trim()) return
+    near.current = true; void send(c.draft)
+    if (heard.current) { void learn(heard.current, c.draft).then(w => { if (w.length) say(`I'll write ${w.join(" and ")} that way from now on.`) }); heard.current = "" }
+  }
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[226px_minmax(0,1fr)] max-[860px]:grid-cols-1">
       <aside aria-label="Your chats" className="flex min-h-0 flex-col gap-2 border-r border-line p-3 max-[860px]:hidden">
@@ -49,6 +56,7 @@ export function ChatView() {
           <form id="composer-form" onSubmit={e => { e.preventDefault(); submit() }} className="flex items-end gap-2 rounded-[14px] border border-pencil-mark bg-paper p-2 focus-within:border-ink focus-within:outline-2 focus-within:outline-(--ll-focus)">
             <textarea ref={box} id="composer" aria-label="Message" rows={1} value={c.draft} disabled={!has} onChange={e => put({ draft: e.target.value })} placeholder={has ? "Write a message…" : "Set up a provider first"}
               onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit() } }} className="min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 outline-none focus-visible:outline-none" />
+            <Mic disabled={!has} onText={(t, h) => { heard.current = join(heard.current, h.text); put({ draft: join(c.draft, t) }); box.current?.focus() }} />
             {c.busy ? <Button id="stop" type="button" variant="destructive" onClick={() => void stop()}>Stop</Button> : <Button id="send" type="submit" disabled={!has || !c.draft.trim()}>Send</Button>}
           </form>
           <div className="flex min-h-8 items-center justify-between gap-3 text-[13.5px] text-quiet">

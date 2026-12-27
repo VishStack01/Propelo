@@ -1,6 +1,6 @@
 """Build the runtime into a ready-to-run folder and put it where the desktop shell's bundler looks for it.
 
-    python desktop/build_runtime.py        (needs: pip install pyinstaller keyring pypdf)
+    python desktop/build_runtime.py        (needs: pip install pyinstaller keyring pypdf sherpa-onnx)
 
 Writes desktop/src-tauri/runtime/: the program propelo-runtime[.exe] and, beside it, the folder of files it needs.
 
@@ -42,12 +42,24 @@ def copy_plain(src: Path, dest: Path) -> tuple[int, int]:
     return files, size
 
 
+def slim_speech(out: Path) -> int:
+    """The speech engine comes with parts nothing here opens, and with its largest library twice. Which of the two is
+    opened differs: PyInstaller points a Mac program at the top folder, and leaves the others looking beside themselves."""
+    inner, saved = out / "_internal" / "sherpa_onnx" / "lib", 0
+    twice = [f for f in (out / "_internal").glob("*onnxruntime*") if (inner / f.name).exists()]
+    spare = [inner / f.name for f in twice] if sys.platform == "darwin" else twice
+    for f in {*spare, *(out / "_internal").rglob("*sherpa-onnx-c*-api*")}:
+        saved += f.stat().st_size
+        f.unlink()
+    return saved
+
+
 def main() -> int:
     work = ROOT / "desktop" / ".pyi"
     cmd = [sys.executable, "-m", "PyInstaller", "--onedir", "--clean", "--noconfirm", "--name", "propelo-runtime",
            "--collect-submodules", "keyring", "--copy-metadata", "keyring",
-           # The runtime is the standard library, keyring, pypdf (to read a resume) and Propelo's own rules with
-           # their data files. Keep the server and everything it needs out of it.
+           # The runtime is the standard library, keyring, pypdf (to read a resume), sherpa-onnx (speech to text on this
+           # computer; its models are downloaded later, when the person asks) and Propelo's own rules with their data files. Keep the server and everything it needs out of it.
            "--add-data", f"{ROOT / 'propelo' / 'data'}{os.pathsep}propelo/data",
            "--exclude-module", "propelo.cloud", "--exclude-module", "fastapi", "--exclude-module", "uvicorn", "--exclude-module", "playwright",
            "--exclude-module", "tkinter", "--exclude-module", "pytest",
@@ -62,6 +74,7 @@ def main() -> int:
     if OUT.exists():
         shutil.rmtree(OUT)
     files, size = copy_plain(work / "dist" / "propelo-runtime", OUT)
+    size -= slim_speech(OUT)
     exe = OUT / ("propelo-runtime.exe" if sys.platform == "win32" else "propelo-runtime")
     if not exe.is_file():
         print(f"the runtime program is missing from {OUT}", file=sys.stderr)

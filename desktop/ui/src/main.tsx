@@ -3,10 +3,12 @@ import { createRoot } from "react-dom/client"
 import "@/styles/app.css"
 import { AskHost } from "@/app/ask"
 import { CommandMenu } from "@/app/command"
+import { Notch } from "@/app/notch"
 import { Quick } from "@/app/quick"
 import { Note, Shell } from "@/app/shell"
 import { InkProvider } from "@/lib/ink/react"
-import { api, quick, shell, stream } from "@/lib/api"
+import { api, notch, quick, shell, stream } from "@/lib/api"
+import { loadVoice } from "@/lib/mic"
 import { chat, loadChats, newChat, openChat, stop } from "@/lib/chat"
 import { get, go, load, loadCore, resumeWatch, running, say, set, stopFind, useApp } from "@/lib/store"
 import { ActivityView } from "@/views/activity"
@@ -63,14 +65,15 @@ async function boot() {
   // Reading the saved keys can make the computer ask for its password. Until that is answered nothing can load, so say so.
   const locked = setTimeout(() => show(<Starting text="Waiting for this computer's password store, where your API keys are kept. If it is asking for your password, enter it to continue." />), 2500)
   await loadCore()
-  await Promise.all(quick ? [load()] : [load(), loadChats()])
+  await Promise.all([load(), ...(quick || notch ? [] : [loadChats()]), loadVoice().catch(() => {})])
   clearTimeout(locked)
+  if (notch) { document.documentElement.classList.add("quick"); return show(<Notch />) }
   if (quick) { document.documentElement.classList.add("quick"); show(<Quick />) }
   else {
     if (!get().hunt?.profile) set({ view: "jobs" })                                 // the first thing Propelo asks
     show(<App />); resumeWatch()
     shell?.event.listen("open-conversation", (e: any) => { go("chat"); if (e.payload) void openChat(e.payload); else newChat() })
-    shell?.event.listen("open-place", (e: any) => { const p = e.payload || {}; if (p.view in VIEWS) void load().then(() => { go(p.view, { bot: p.bot ?? null, task: p.task ?? null, editing: !!p.editing, ...(p.job ? { picked: p.job } : {}) }); resumeWatch() }) })
+    shell?.event.listen("open-place", (e: any) => { const p = e.payload || {}; if (p.view in VIEWS) void load().then(() => { go(p.view, { bot: p.bot ?? null, task: p.task ?? null, editing: !!p.editing, ...(p.job ? { picked: p.job } : {}), ...(p.app ? { app: p.app } : {}) }); resumeWatch() }) })
     if (get().settings.damagedCopy) say("Your saved data couldn't be read, so Propelo started with an empty list. The old file was kept: " + get().settings.damagedCopy, { bad: true })
   }
   requestAnimationFrame(() => document.querySelectorAll("[data-drag]").forEach(el => el.setAttribute("data-tauri-drag-region", "")))

@@ -46,6 +46,7 @@ def main(folder: str, url: str, program: str, die_at: int, truth: str) -> None:
         hunt.save_resume("cv.txt", base64.b64encode(b"Asha Rao asha@example.com analyst with SQL and Python").decode())
     a = Apply(store, hunt, Chrome(here / "chrome", program, ("--headless=new", "--no-sandbox", "--disable-background-networking")))
     a.patience = 2
+    a.read_posting = lambda url: {"text": "We want to hear from analysts who care about numbers. " * 12}
     if fresh:
         a.save_details(ME)
         a.save_rights({"country": "GB", "authorized": True, "needs_sponsorship": True})
@@ -72,11 +73,31 @@ def drive(a) -> None:
             time.sleep(.03)
     a.start("n1")
     until("asking")
-    for words, value in (("Notice", "Up to 30 days"), ("Why", "I like the numbers.")):
+    for words, value in (("Notice", "Up to 30 days"), ("Why", "I like the numbers."), ("privacy", True)):
         a.answer({"key": next(r["id"] for r in a.public()["rows"] if words in r["label"]), "value": value})
     a.fill()
     until("yours")
     time.sleep(.3)
+    if os.environ.get("PRESSES") == "propelo":             # the person says "Send it" and Propelo presses
+        a.chrome().ask("Runtime.evaluate", {"expression": "dob.value = '1999-01-02'"}, a.chrome().page)
+        end = time.monotonic() + 20
+        while a.run["hold"] or not a.run["button"]:
+            assert time.monotonic() < end, a.run["hold"]
+            time.sleep(.03)
+        if DIE[0] in (-3, -4):                             # the button is pressed (or is about to be), and nothing is written down yet
+            run = a.chrome().run
+
+            def pressed(place, js, arg=None, **k):
+                if k.get("once") and DIE[0] == -3:
+                    os.kill(os.getpid(), signal.SIGKILL)
+                out = run(place, js, arg, **k)
+                if k.get("once"):
+                    time.sleep(1)
+                    os.kill(os.getpid(), signal.SIGKILL)
+                return out
+            a.chrome().run = pressed
+        a.send(a.public()["seal"])
+        return until("sent", "unsure")
     if DIE[0] == -1:                                       # the form is filled in and the person is still reading it
         os.kill(os.getpid(), signal.SIGKILL)
     if DIE[0] == -2:                                       # Propelo's next look is held back, so a fast computer can't see the answer first

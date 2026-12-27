@@ -4,7 +4,8 @@ It is the Chrome already on the computer, started with its own folder: none of t
 passwords are in it. Propelo talks to it through a private pipe that only this process holds. No network port is
 opened, so no other program can reach it. When Propelo closes, the window closes.
 
-This file moves pages and reads them. It has no way to press Enter or a Submit button, on purpose.
+This file moves pages, reads them and runs our own small scripts in them. It has no way to press Enter or to move the
+mouse, on purpose. The one script that presses Submit is in form.py, and only one gated step runs it.
 """
 
 from __future__ import annotations
@@ -188,12 +189,16 @@ class Chrome:
                 todo += t.get("childFrames", [])
         return out
 
-    def run(self, place: tuple[str, str], js: str, arg=None, seconds: float = 20, handle: bool = False):
+    def run(self, place: tuple[str, str], js: str, arg=None, seconds: float = 20, handle: bool = False, once: bool = False):
         """Run our own function in a page, in a separate world the page's scripts can't see or change."""
+        if once and place not in self.worlds:
+            raise LookupError("This page was never read.")
         s, call = place[0], {"expression": f"({js})({json.dumps(arg)})", "awaitPromise": True, "returnByValue": not handle}
         try:
             got = self.ask("Runtime.evaluate", {**call, "contextId": self.worlds[place]}, s, seconds)
         except (KeyError, LookupError):                         # none yet, or the page moved on and took it along
+            if once:                                            # it may have run before the page moved on, so never a second time
+                raise
             self.worlds[place] = self.ask("Page.createIsolatedWorld", {"frameId": place[1], "worldName": "propelo"}, s)["executionContextId"]
             got = self.ask("Runtime.evaluate", {**call, "contextId": self.worlds[place]}, s, seconds)
         if "exceptionDetails" in got:

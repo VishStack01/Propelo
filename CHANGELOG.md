@@ -4,6 +4,24 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo Desktop: talk to it, and the notch
+- **Talk instead of typing.** A microphone in Chat, Ask, the helper and the long questions of an application. Speech is turned into words on your computer, without the internet, by a model you download once (108 MB, or 488 MB for a more exact one with 25 languages). The sound is never kept or sent.
+- **Hold Command (Ctrl on Windows) and say what you need.** Let go, and Propelo does it. With any other key it is an ordinary shortcut, and what was heard is forgotten.
+- **The notch.** Around the camera on a Mac that has one there, a small island everywhere else. A strip as wide as its word while Propelo listens or works; a short list when you point at it, with a line to type in; a card when something needs you or is done, with what you could do next; a good morning once a day when something is waiting. It grows out and folds back in, closes on Escape, follows you to another screen, and hides during films and presentations on Windows. Settings turns it off.
+- **What you say is tidied, by rules that never lose a word they aren't sure of.** "Um" goes, "in London, no wait, in Leeds" becomes "in Leeds", names are spelled your way, and your own shortcuts are filled in.
+- **A yes is pressed, never said**, because speech can be misheard.
+
+### Propelo Desktop: it reads the posting again first
+- **Before a form is opened, the whole posting is read once more.** If a sentence in it rules you out (years, language, where you live, work permission, no sponsorship) or the job is gone, Propelo stops and shows you that sentence. You can still apply anyway.
+- What the posting says about who can apply is shown in its own words, and its full text is kept for the interview.
+
+### Propelo Desktop: one yes sends it
+- **Propelo presses Submit after your yes, once.** You see every answer, press *Send it* (or *Fill it in and send*), and it presses the form's own button one time. The form is read again just before; if anything differs from what you agreed to, it stops and says so. This was the owner's decision on 27 December; before it, no code in the app could press Submit.
+- **It doesn't press** when there is a check that you're a person, when the employer asks for applications without AI (their sentence is shown), when a required question turned up that it hasn't read, when the browser would hold the form back, when it can't tell which button sends it, on sites that forbid software, or for a posting the scam check marks high risk.
+- **If the form says no, nothing was sent**, and it takes a new yes to try again. If nobody can tell, it asks you and never presses again by itself. Killed at any moment, it still sends at most once.
+- **Agreeing to something is asked in the form's own words**, for that form only, and never remembered.
+- **The screen follows the form.** Change something in the Chrome window and the list beside *Send it* changes with it.
+
 ### Safety
 - **Fixed: a missing answer about visa sponsorship was filled in as "No" and marked certain.** Work permission, sponsorship and visas are now answered only from what you checked for that country, with the date (`[work_rights.US]` in the profile). An unclear question, country or list of choices comes to you, and so does an optional one. "Do you need sponsorship" and "can you work without sponsorship" used to get the same answer; they are read as opposites now. The old `terms.needs_sponsorship` and `terms.work_authorization` settings are no longer read.
 - **Fixed: an empty profile field could count as an answer.** Empty backlogs, internships, relocation, US hours and employment status went out as "No". They are questions now.
