@@ -7,9 +7,11 @@ import subprocess
 import sys
 import threading
 import time
+from collections import Counter
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -176,13 +178,13 @@ def test_a_seal_is_the_same_for_the_same_things_and_different_for_any_other():
 
 # ---- the whole application, killed
 class Employer(SimpleHTTPRequestHandler):
-    sent = 0
+    sent = Counter()                                            # by the run that sent it, so one that comes late is never taken for another's
 
     def log_message(self, *a):
         pass
 
     def do_POST(self):
-        type(self).sent += 1
+        type(self).sent[parse_qs(urlsplit(self.path).query)["run"][0]] += 1
         self.send_response(204)
         self.end_headers()
 
@@ -204,28 +206,28 @@ def test_killed_at_any_write_it_tells_the_truth_and_nothing_is_sent_twice(tmp_pa
         pytest.skip("no Chrome on this computer")
     srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Employer, directory=HERE / "fixtures" / "apply"))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{srv.server_port}/form.html?post"
-    Employer.sent = 0
-    code, clean = _run(tmp_path / "0", url, chrome, 0)
-    assert code == 0 and clean["stage"] == "applied" and clean["apply"] == "sent" and Employer.sent == 1, clean
+    url = f"http://127.0.0.1:{srv.server_port}/form.html?post&run="
+    Employer.sent.clear()
+    code, clean = _run(tmp_path / "0", url + "0", chrome, 0)
+    assert code == 0 and clean["stage"] == "applied" and clean["apply"] == "sent" and Employer.sent["0"] == 1, clean
     step, bad, seen = int(os.environ.get("PROPELO_KILL") or 6), [], {}
     for at in [*between, *range(1, clean["writes"] + 1, step)]:
-        Employer.sent, folder = 0, tmp_path / str(at)
-        code, _ = _run(folder, url, chrome, at)
+        folder, mine = tmp_path / str(at), url + str(at)
+        code, _ = _run(folder, mine, chrome, at)
         assert code == -9, (at, code, _)
         for _ in range(40):                                     # the window must go with the app
             left = subprocess.run(["pgrep", "-f", str(folder / "chrome")], capture_output=True, text=True).stdout.split()
             if not left:
                 break
             time.sleep(.1)
-        before = Employer.sent
-        code, out = _run(folder, url, chrome, 0, "yes" if before else "no")
+        before = Employer.sent[str(at)]
+        code, out = _run(folder, mine, chrome, 0, "yes" if before else "no")
         if code:
             bad.append((at, "did not start again", out))
             continue
         seen[at] = (before, out["found"]["apply"], out["found"]["stage"])
         again = [s for s in out["steps"] if s[2] > 1 and s[0] not in out["repeatable"]]
-        checks = {"Chrome was left open": not left, "sent once": Employer.sent == 1, "ends applied": out["stage"] == "applied" and out["apply"] in ("sent", "told"),
+        checks = {"Chrome was left open": not left, "sent once": Employer.sent[str(at)] == 1, "ends applied": out["stage"] == "applied" and out["apply"] in ("sent", "told"),
                   "a step ran twice": not again, "nothing left under way": not [s for s in out["steps"] if s[1] in ("doing", "ready")], "one confirmation in the list": out["logs"] <= 1,
                   # what it said on opening again was true, or a question
                   "told the truth": out["found"]["apply"] == "unsure" or (out["found"]["stage"] == "applied") == bool(before)}
@@ -233,5 +235,7 @@ def test_killed_at_any_write_it_tells_the_truth_and_nothing_is_sent_twice(tmp_pa
             checks |= {"it asked": out["found"] == {"stage": "approved", "apply": "unsure"}, "the case is the one meant": before == (at == between[1])}
         bad += [(at, k, out, before) for k, ok in checks.items() if not ok]
     srv.shutdown()
+    twice = {k: n for k, n in Employer.sent.items() if n != 1}   # also what came after its run was over
+    assert not twice, twice
     print(f"\nkilled {len(seen)} times; a clean run makes {clean['writes']} writes:", seen)
     assert not bad, "\n".join(map(str, bad))

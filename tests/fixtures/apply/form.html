@@ -39,6 +39,6 @@ $('f').addEventListener('submit', e => { e.preventDefault(); window.sends++;
   if (q.has('stays')) return;
   if (q.has('above')) { document.querySelector('h1').insertAdjacentHTML('beforebegin', '<h2>Your application has been submitted</h2>'); return; }
   if (q.has('ask')) { $('f').insertAdjacentHTML('beforeend', '<div class="h-captcha" style="width:300px;height:65px">Pick every bus</div>'); return; }
-  if (q.has('post')) fetch('/sent', {method: 'POST', keepalive: true});      // the employer's side, which outlives our window
+  if (q.has('post')) fetch('/sent' + location.search, {method: 'POST', keepalive: true});      // the employer's side, which outlives our window
   document.body.innerHTML = q.has('quiet') ? '<h1>Northwind careers</h1><p>See our other jobs.</p>' : '<h1>Thank you for applying!</h1><p>We have received your application for Data Analyst.</p>'; });
 </script></body></html>
