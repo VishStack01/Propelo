@@ -57,5 +57,6 @@ one that does.
 
 - A skill can still make an answer worse, or wrong. It can't make it do something you didn't allow.
 - An added skill's words, and what you always want, go to your AI provider with what you ask.
-- An answer in the wrong letters (Russian for English) is caught by code. French for English isn't: they share letters.
+- An answer in the wrong letters (Russian for English) is caught by code, and so are nine languages that share letters,
+  when there is enough text to be sure. Others with Latin letters aren't.
 - There is no shop for skills, no updates, and no signature that says who made one.
