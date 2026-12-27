@@ -20,7 +20,8 @@
         "minWidth": 420,
         "minHeight": 480,
         "center": true,
-        "preventOverflow": true
+        "preventOverflow": true,
+        "dragDropEnabled": false
       }
     ],
     "security": {

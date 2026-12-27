@@ -6,6 +6,7 @@ import { Stamp } from "@/components/ui/stamp"
 import { Head, Nothing, Problem, Said } from "@/app/bits"
 import { Face } from "@/app/crew"
 import { Look } from "@/views/look"
+import { Welcome } from "@/views/welcome"
 import { find, move, nameOf, running, set, stopFind, useApp, type Job } from "@/lib/store"
 import { ago, clock, day } from "@/lib/words"
 import { cn } from "@/lib/utils"
@@ -14,6 +15,7 @@ export function JobsView() {
   const h = useApp(s => s.hunt), all = useApp(s => s.jobs), on = useApp(running), editing = useApp(s => s.editing), scout = useApp(s => nameOf(s, "scout"))
   const jobs = React.useMemo(() => all.filter(j => j.stage === "found"), [all])
   if (!h) return null
+  if (!h.profile && !editing) return <Welcome />
   if (!h.profile || editing) return (
     <>
       <Head title={h.profile ? "Change search" : "What job are you looking for?"} sub={h.profile ? undefined : `${scout} checks employers' own career pages for you. No account, no AI key.`} />

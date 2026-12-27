@@ -69,7 +69,14 @@ def cards(page, n):
     until(page, f"document.querySelectorAll('[aria-label=\"Jobs to decide on\"] [data-job]').length === {n}")
 
 
+def quick(page):
+    """Past the first run's pages, to the one form that only searches. test_desktop_welcome.py walks through the pages."""
+    if not page.locator("#roles").count():
+        page.click("text=Skip this and only search")
+
+
 def fill(page, tmp, resume=True):
+    quick(page)
     page.fill("#roles", "data analyst")
     page.select_option("#home", "IN")
     page.fill("#years", "2")
@@ -82,7 +89,9 @@ def fill(page, tmp, resume=True):
 
 def test_first_run_find_approve_apply_and_the_record_of_it(win):
     page = win.start()
-    # The app opens on one question, and asks for no account, key or permission.
+    assert "No account and no payment" in page.inner_text("main")
+    quick(page)
+    # One question, and no account, key or permission.
     assert page.inner_text("main h1") == "What job are you looking for?" and "no AI key" in page.inner_text("main")
     shot(page, "01-first-run")
     page.fill("#roles", "data analyst")
@@ -356,6 +365,7 @@ def test_coach_checks_an_answer_and_a_new_name_is_used_everywhere(win):
     _bot(page, "coach", "drill")
     page.wait_for_selector("[role=alert] >> text=Add your resume first")
     nav(page, "Jobs")
+    quick(page)
     page.fill("#roles", "data analyst")
     page.select_option("#home", "GB")
     page.set_input_files("#resume", str(win.tmp / "cv.txt"))

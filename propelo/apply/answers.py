@@ -255,6 +255,9 @@ def _rule_based(f: Field, ctx: Context):
 
     simple = [] if f.type == "checkbox" else [
         (r"^\W*(current |home )?country\W*$|country of residence|country (do )?you (currently )?(live|reside)", "identity.country"),
+        (r"^\W*(home |street |postal |mailing |current |residential )*address( \(?line 1\)?| 1)?\W*$", "identity.address"),
+        (r"^\W*(post ?code|postal code|zip( ?code)?|zip ?/ ?postal code|zip or postal code|pin ?code)\W*$", "identity.postcode"),
+        (r"^\W*(state|province|county|region|state ?/ ?province|state or province|state ?/ ?region)\W*$", "identity.state"),
         (r"\bfirst name\b|\bgiven name\b", "identity.first_name"),
         (r"\blast name\b|\bsurname\b|\bfamily name\b", "identity.last_name"),
         (r"^\s*(full |legal |your )?name\s*\*?\s*$|\bfull name\b", "identity.full_name"),

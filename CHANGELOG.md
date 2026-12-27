@@ -4,6 +4,13 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo Desktop: a first run that starts with your resume
+- **Drop in your resume and check what was read.** Five short pages: your resume, who you are, where you live, where you can work, and the job you want. The first is read on your computer and fills in the rest, with your brief growing beside it.
+- **Nothing is assumed.** What was read is a suggestion until you press Continue. The two questions about work and visas are never answered for you.
+- **Close the app and carry on later.** What you typed is still there. You can also skip it and only search.
+- **Only have LinkedIn?** Propelo shows how to save your profile as a PDF with LinkedIn's own button. It never opens or copies LinkedIn.
+- **Street address, postcode and state** can be saved for employers that ask. They go only in boxes that ask for exactly that.
+
 ### Propelo Desktop: skills, and what you always want
 - **Skills.** Written ways of doing one kind of job, in the open SKILL.md format. Five come with Propelo: a weekly review, interview practice, walking through an offer, which jobs to apply to first, and a follow-up note you send yourself. Propelo picks one when it fits, and says which.
 - **Add your own.** Propelo shows you all of its words and everything it may use before you can turn it on. A skill is never run, only read, and it can't skip a question that needs your yes.
