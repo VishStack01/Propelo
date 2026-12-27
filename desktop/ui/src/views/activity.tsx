@@ -19,7 +19,7 @@ export function ActivityView() {
       <Head title="Activity" sub="Everything Propelo did, and everything you told it. Kept on this computer." />
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-8 max-[720px]:px-4">
         {rows && !rows.length ? <Nothing face={<Face bot="tracker" full className="h-40 w-36" />} title="Nothing has happened yet" actions={<Button onClick={() => go("jobs")}>Find jobs</Button>}>Every search, decision and draft is written down here.</Nothing> : null}
-        <div data-slot="log" className="flex max-w-[760px] flex-col gap-6">
+        <div data-slot="log" className="flex flex-col gap-6">
           {[...days].map(([d, list]) => (
             <section key={d} aria-label={d}>
               <h2 className="mb-1 text-[18px] font-bold">{d}</h2>

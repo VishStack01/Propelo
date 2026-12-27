@@ -73,7 +73,7 @@ export function SettingsView() {
         </Part> : null}
         <Talking change={change} name={info?.wake || "Command"} settings={settings} />
         <Part id="s-prov" title="AI for chat">
-          <p className="text-pretty">Finding jobs, checking visas and every bot's tasks work without this. Chat uses your own account with the provider you choose, and the provider bills you directly. Keys are saved in this computer's credential store{settings.keysPersist === false ? " (this computer has none Propelo can use, so keys last only until you close the app)" : ""}.</p>
+          <p className="text-pretty">Finding jobs, checking visas and every helper's tasks work without this. Chat uses your own account with the provider you choose, and the provider bills you directly. Keys are saved in this computer's credential store{settings.keysPersist === false ? " (this computer has none Propelo can use, so keys last only until you close the app)" : ""}.</p>
           <div id="providers" className="flex flex-col">{providers.map(p => <Provider key={p.id} p={p} main={settings.defaultProvider === p.id} />)}</div>
         </Part>
         <Part id="s-how" title="How I work for you"><Skills /></Part>
