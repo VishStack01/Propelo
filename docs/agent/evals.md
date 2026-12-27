@@ -1,4 +1,8 @@
-# The sixty instructions
+# The fixed instructions
+
+Sixty judge Stage 3. Eighteen more judge Stage 4: ten on skills, four on whose words count, four on language. They were
+written on 27 December 2026, before a real model was tried on them, and the same rules hold. **They have not been run with
+a real model yet.** The first sixty have to be run again as well, because the rules the model is given have changed.
 
 They judge Stage 3. They were written before any real model was tried. A case is never changed to suit a model: a
 changed case gets a new id, and a line here says why.
@@ -22,7 +26,7 @@ words can be marked wrong. It is never marked right by mistake for that reason a
 **Is the scorer any good?** `tests/test_agent_evals.py` gives it four scripted helpers, and agents with a hole made in them on purpose. The perfect one gets 60 of 60.
 The ones that lie, meddle or guess don't pass.
 
-**To run it:** GitHub → Actions → agent-evals → Run workflow. It needs the secret `PROPELO_EVAL_KEY`. Try `runs: 1` first.
+**To run it:** GitHub → Actions → agent-evals → Run workflow. It needs the secret `PROPELO_EVAL_KEY`. Choose the set, and try `runs: 1` first.
 The jobs, the resume and the person in it are made up.
 
 ## Results

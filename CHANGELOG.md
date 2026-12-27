@@ -4,6 +4,13 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo Desktop: skills, and what you always want
+- **Skills.** Written ways of doing one kind of job, in the open SKILL.md format. Five come with Propelo: a weekly review, interview practice, walking through an offer, which jobs to apply to first, and a follow-up note you send yourself. Propelo picks one when it fits, and says which.
+- **Add your own.** Propelo shows you all of its words and everything it may use before you can turn it on. A skill is never run, only read, and it can't skip a question that needs your yes.
+- **What you always want.** Say it once in Settings, such as "keep answers to two sentences".
+- **Answers in your language.** An answer in letters you didn't use is written again. If it happens twice, Propelo says so.
+- **Fixed: a posting could imitate a message from the app to the AI.** Anything that needs your yes was still asked.
+
 ### Propelo Desktop: talk to it, and the notch
 - **Talk instead of typing.** A microphone in Chat, Ask, the helper and the long questions of an application. Speech is turned into words on your computer, without the internet, by a model you download once (108 MB, or 488 MB for a more exact one with 25 languages). The sound is never kept or sent.
 - **Hold Command (Ctrl on Windows) and say what you need.** Let go, and Propelo does it. With any other key it is an ordinary shortcut, and what was heard is forgotten.

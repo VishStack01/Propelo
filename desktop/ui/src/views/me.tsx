@@ -7,11 +7,10 @@ import { Icon } from "@/components/ui/icon"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Head, LinkButton } from "@/app/bits"
-import { must } from "@/lib/api"
+import { asBase64, must } from "@/lib/api"
 import { applyDo, go, load, oops, say, useApp } from "@/lib/store"
 import { day, inside } from "@/lib/words"
 
-const asBase64 = (f: File) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => no(new Error("That file couldn't be opened.")); r.readAsDataURL(f) })
 const FIRST: [string, string, string, string?][] = [["first_name", "First name", "given-name"], ["last_name", "Last name", "family-name"], ["email", "Email", "email", "email"], ["phone", "Phone, with country code", "tel", "tel"], ["city", "City you live in", "address-level2"], ["linkedin", "LinkedIn address", "url"]]
 const MORE: [string, string, string, string?][] = [["github", "GitHub address", "url"], ["website", "Website or portfolio", "url"], ["company", "Current employer", "organization"], ["job_title", "Current job title", "organization-title"], ["degree", "Highest degree", "off"], ["field", "Field of study", "off"], ["college", "University", "off"], ["graduation_year", "Graduation year", "off"]]
 const NEED = new Set(["first_name", "last_name", "email", "phone"])

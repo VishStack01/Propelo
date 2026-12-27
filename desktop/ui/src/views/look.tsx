@@ -7,12 +7,11 @@ import { Icon } from "@/components/ui/icon"
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { LinkButton } from "@/app/bits"
-import { must } from "@/lib/api"
+import { asBase64, must } from "@/lib/api"
 import { find, get, load, set, useApp } from "@/lib/store"
 import { num } from "@/lib/words"
 
 const FIRST = ["GB", "US", "IE", "NL"]
-const asBase64 = (f: File) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => no(new Error("That file couldn't be opened.")); r.readAsDataURL(f) })
 
 export function Look({ first }: { first?: boolean }) {
   const h = useApp(s => s.hunt)!, p = h.profile

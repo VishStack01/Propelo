@@ -32,6 +32,12 @@ LinkedIn, and sites that forbid software. There is no setting for these, and a t
 **Pressing Submit** was on that list until 27 December 2026. The owner then chose: ask, for one job, once. A yes is sealed
 to every answer in the form. The form is read again just before the press, and anything different voids the yes.
 
+## Skills
+
+A skill is words, so it isn't one of the five things. The gate doesn't know that skills exist. Reading one is a step,
+`skill.read`, with a scope that needs no yes. An added skill narrows the tools; no skill, setting or standing wish can
+widen them or make a grant. [More](skills.md).
+
 ## After a crash
 
 | The step was under way and | Then |

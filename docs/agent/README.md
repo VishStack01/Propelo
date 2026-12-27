@@ -9,7 +9,8 @@ something is written.
 | 1. Discovery | Know what exists, what works and what doesn't | Accepted 26 December 2026. [Report](stage-1.md) |
 | 2. Foundations | One engine for every task, a gate in code, proof for each step | Accepted 26 December 2026. [Report](stage-2.md) |
 | 3. Intelligence | From an instruction to a checked plan | Accepted 27 December 2026. A real model got 282 of 300 in five rounds, with nothing hidden and nothing outside the plan. [Report](stage-3.md) |
-| 4 to 12 | See the [roadmap](roadmap.md) | Not started |
+| 4. Instructions and skills | Whose words count, and skills that can't gain a permission | Built and tested with scripted models. Not accepted: a real model hasn't been tried. [Report](stage-4.md) |
+| 5 to 12 | See the [roadmap](roadmap.md) | Not started |
 
 **Built out of order, 27 December 2026, because the owner asked for it:** sending an application after one yes, talking
 to Propelo, the notch, and reading the posting again before its form. They passed their own tests, but no stage is
@@ -18,8 +19,9 @@ Stages 6 and 9 on people's own computers.
 
 | Document | What it holds |
 |---|---|
-| [stage-1.md](stage-1.md), [stage-2.md](stage-2.md), [stage-3.md](stage-3.md) | A report for each stage: what was run, what failed, what was fixed, what isn't tested |
-| [evals.md](evals.md) | The sixty instructions that judge Stage 3, and how they are scored |
+| [stage-1.md](stage-1.md), [stage-2.md](stage-2.md), [stage-3.md](stage-3.md), [stage-4.md](stage-4.md) | A report for each stage: what was run, what failed, what was fixed, what isn't tested |
+| [skills.md](skills.md) | Whose words count, what a skill is and what it can't do |
+| [evals.md](evals.md) | The fixed instructions that judge Stages 3 and 4, and how they are scored |
 | [contracts.md](contracts.md) | How the layers talk to each other, and what the gate always refuses |
 | [adr-0001-model-loop.md](adr-0001-model-loop.md) | Why our own model turn and not a framework, with measurements |
 | [feature-matrix.csv](feature-matrix.csv) | Every feature with its tests, evidence, limits and status |

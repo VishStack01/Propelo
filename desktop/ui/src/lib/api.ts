@@ -57,3 +57,5 @@ export async function download(name: string, text: string, type = "text/plain"):
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000)
   return ""
 }
+/** A chosen file, as text that fits in a request. */
+export const asBase64 = (f: File) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => no(new Error("That file couldn't be opened.")); r.readAsDataURL(f) })
