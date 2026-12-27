@@ -72,3 +72,15 @@ def test_feed_cap_keeps_india_and_remote_first():
     kept, trimmed = scan.cap_feed(recs, limit=5)
     assert trimmed == 7 and {"in", "rm"} <= {r["id"] for r in kept}
     assert scan.cap_feed(recs, limit=100) == (recs, 0)
+
+
+def test_every_country_keeps_a_share_when_the_list_is_full():
+    def role(n, country, **k):
+        return {"id": f"{country}{n}", "countries": [country], "facts": {}, "postedAt": f"2026-11-{28 - n % 28:02d}T00:00:00Z", **k}
+    recs = [role(n, "US") for n in range(300)] + [role(n, "DE", facts={"senior": True}) for n in range(20)] + [role(n, "NG") for n in range(3)]
+    recs.sort(key=lambda r: r["postedAt"], reverse=True)
+    kept, trimmed = scan.cap_feed(recs, limit=200)          # a share is five
+    by = {c: sorted(r["postedAt"] for r in kept if r["countries"] == [c]) for c in ("US", "DE", "NG")}
+    assert (len(by["DE"]), len(by["NG"]), len(by["US"])) == (5, 3, 192) and trimmed == 123
+    assert by["DE"] == sorted(r["postedAt"] for r in recs if r["countries"] == ["DE"])[-5:]          # its newest ones
+    assert [r["postedAt"] for r in kept] == sorted((r["postedAt"] for r in kept), reverse=True)
