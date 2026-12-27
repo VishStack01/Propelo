@@ -29,7 +29,7 @@ from .store import Store, now
 SCOPES = {
     "jobs:read": "allow", "jobs:write": "allow", "jobs:decide": "ask", "details:read": "allow",
     "web:open": "ask", "web:read": "allow", "form:type": "ask", "form:submit": "ask",
-    "model:ask": "ask", "message:draft": "allow", "skill:read": "allow",
+    "model:ask": "ask", "message:draft": "allow", "message:send": "ask", "skill:read": "allow",
 }
 # Nothing can grant these: not a setting, not a skill, not a model, not a person in a hurry.
 NEVER = {"account:create", "captcha:solve", "secret:read", "message:send-as-linkedin", "site:forbidden"}

@@ -14,6 +14,7 @@ import { tell, voiceDo } from "@/lib/mic"
 import { load, loadCore, oops, say, useApp } from "@/lib/store"
 import { num } from "@/lib/words"
 import { cn } from "@/lib/utils"
+import { Account } from "@/views/mail"
 import { Skills } from "@/views/skills"
 
 const Part = ({ title, children, id }: { title: string; children: React.ReactNode; id: string }) => (
@@ -76,6 +77,7 @@ export function SettingsView() {
           <div id="providers" className="flex flex-col">{providers.map(p => <Provider key={p.id} p={p} main={settings.defaultProvider === p.id} />)}</div>
         </Part>
         <Part id="s-how" title="How I work for you"><Skills /></Part>
+        <Part id="s-mail" title="Your email"><Account /></Part>
         <Part id="s-use" title="Usage and limit">
           {usage ? <p id="usage">This month: {num(usage.inputTokens)} tokens sent and {num(usage.outputTokens)} received across {num(usage.replies)} replies{usage.byModel?.length ? ` (${usage.byModel.map((b: any) => `${b.model}: ${num(b.inputTokens + b.outputTokens)}`).join(", ")})` : ""}. Replies you stopped are estimated. Your provider's price list turns tokens into cost.</p> : null}
           <form id="limit-form" className="flex items-end gap-3 max-[560px]:flex-wrap" onSubmit={e => { e.preventDefault(); void change({ monthlyTokenLimit: Number(limit || 0) }, "Limit saved.") }}>
@@ -85,13 +87,13 @@ export function SettingsView() {
           <p className="text-[14.5px] text-quiet">When the limit is reached Propelo stops sending, and tells you. It never switches to another model by itself.</p>
         </Part>
         <Part id="s-priv" title="Privacy and your data">
-          <p className="text-pretty">Your jobs, answers, resume text and chats are kept in a file on this computer. Finding jobs downloads a public list; it sends nothing about you. A chat message goes only to the provider you chose for that chat. The microphone is open only while you hold the key or have it turned on, and what you say is turned into words on this computer. This version cannot see your screen, or read any file except a resume or a skill you choose. It opens a job's page only when you press the button.</p>
+          <p className="text-pretty">Your jobs, answers, resume text and chats are kept in a file on this computer. Finding jobs downloads a public list; it sends nothing about you. A chat message goes only to the provider you chose for that chat. The microphone is open only while you hold the key or have it turned on, and what you say is turned into words on this computer. This version cannot see your screen, or read any file except a resume or a skill you choose. It opens a job's page only when you press the button. If you connect your email, a letter goes from this computer straight to Google or Microsoft when you press Send, and nowhere else.</p>
           <div className="flex flex-wrap gap-2"><Button id="export-all" variant="outline" onClick={save}>Export my data</Button><Button id="delete-all" variant="destructive" onClick={wipe}>Delete everything</Button></div>
         </Part>
         <Part id="s-about" title="About">
           <p id="about">Propelo Desktop {settings.version}.{info ? info.shortcutOk ? ` Press ${info.shortcut} anywhere to ask a quick question.` : ` The shortcut ${info.shortcut || ""} is taken by another app, so the quick window opens from the tray icon instead.` : shell ? "" : " Running in a browser for development."}</p>
           <div className="flex flex-wrap items-center gap-3"><Button id="check-update" variant="outline" onClick={async () => { setUpdate("Checking…"); const u = (await api("GET", "/v1/update").catch(() => ({ body: { note: "Couldn't check. Try again." } }))).body as any; setUpdate(u.note || (u.available ? `Version ${u.latest} is available. Download it from ${u.url}` : "You have the latest version.")) }}>Check for updates</Button><span id="update-note" role="status" className="select-text">{update}</span></div>
-          <p className="text-pretty"><b className="font-semibold">Not built yet.</b> Emailing hiring managers and reading replies are planned next. On Windows, so is filling in application forms. Nothing here pretends to do them.</p>
+          <p className="text-pretty"><b className="font-semibold">Not built yet.</b> Reading the replies you get is planned. On Windows, so is filling in application forms. Nothing here pretends to do them.</p>
         </Part>
       </div>
     </>

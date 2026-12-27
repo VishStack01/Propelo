@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { go, nameOf, running, set, stopFind, useApp, type View } from "@/lib/store"
 import { key } from "@/lib/words"
 
-const NAV: [View, string, string][] = [["today", "Today", "sun"], ["ask", "Ask", "sparkles"], ["jobs", "Jobs", "search"], ["apps", "Applications", "clipboard"], ["team", "Team", "users"], ["activity", "Activity", "list"], ["chat", "Chat", "message-square"]]
+const NAV: [View, string, string][] = [["today", "Today", "sun"], ["ask", "Ask", "sparkles"], ["jobs", "Jobs", "search"], ["apps", "Applications", "clipboard"], ["mail", "Mail", "mail"], ["team", "Team", "users"], ["activity", "Activity", "list"], ["chat", "Chat", "message-square"]]
 const COUNTED = ["approved", "applied", "interview", "offer", "rejected"]
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -35,7 +35,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </aside>
       <nav aria-label="Sections" className="hidden items-center justify-between px-2 py-1.5 max-[720px]:flex">
         {[...NAV, ["settings", "Settings", "settings"] as [View, string, string]].map(([v, label, icon]) => (
-          <button key={v} type="button" aria-current={at === v ? "page" : undefined} onClick={() => go(v)} className="flex min-w-11 flex-col items-center gap-0.5 rounded-[10px] px-1 py-1.5 text-[11.5px] font-medium aria-[current=page]:bg-paper">
+          <button key={v} type="button" aria-current={at === v ? "page" : undefined} onClick={() => go(v)} className="flex min-w-10 flex-col items-center gap-0.5 rounded-[10px] px-0.5 py-1.5 text-[11.5px] font-medium aria-[current=page]:bg-paper">
             <Icon name={icon} size={20} /><span>{label === "Applications" ? "Apply" : label}</span>
           </button>
         ))}

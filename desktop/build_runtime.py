@@ -11,6 +11,7 @@ runtime take 6.6 s to start on Windows the first time and 36 s on an Intel Mac e
 For a signed macOS release set PROPELO_CODESIGN_IDENTITY to the Developer ID name, so every file in the folder is
 signed as it is collected (not yet exercised: see docs/desktop/release-checklist.md).
 """
+import json
 import os
 import shutil
 import subprocess
@@ -54,7 +55,19 @@ def slim_speech(out: Path) -> int:
     return saved
 
 
+def mail_clients(env=os.environ, file: Path = ROOT / "propelo" / "data" / "mail_clients.json") -> list[str]:
+    """Put Propelo's registrations with Google and Microsoft in the build, when the release has them. Returns which."""
+    doc = json.loads(file.read_text(encoding="utf-8"))
+    for kind in ("google", "microsoft"):
+        if cid := env.get(f"PROPELO_{kind.upper()}_CLIENT_ID", "").strip():
+            doc[kind] = {"id": cid, "secret": env.get(f"PROPELO_{kind.upper()}_CLIENT_SECRET", "").strip()}
+    if any(doc[k]["id"] for k in ("google", "microsoft")):
+        file.write_text(json.dumps(doc), encoding="utf-8")
+    return [k for k in ("google", "microsoft") if doc[k]["id"]]
+
+
 def main() -> int:
+    print("email can be connected with:", ", ".join(mail_clients()) or "nobody yet")
     work = ROOT / "desktop" / ".pyi"
     cmd = [sys.executable, "-m", "PyInstaller", "--onedir", "--clean", "--noconfirm", "--name", "propelo-runtime",
            "--collect-submodules", "keyring", "--copy-metadata", "keyring",

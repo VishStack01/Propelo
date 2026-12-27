@@ -16,6 +16,8 @@ This describes version 0.4 as built. It makes no claim of certification or outsi
 | The speech model, 124 or 672 MB, if you downloaded one, and the names and shortcuts you gave it | A `voice` folder beside it, and the same file | Settings → Remove, or Delete everything |
 | The public list of jobs, about 60 MB | A `jobs` folder beside it | Settings → Delete everything |
 | API keys | macOS Keychain or Windows Credential Manager, under "Propelo Desktop" | Remove key, or Delete all |
+| The emails you write and send here, and the address they go from | The same file as your chats | Remove one in Mail, or Settings → Delete everything |
+| The key that lets Propelo send from your email | macOS Keychain or Windows Credential Manager | Settings → Disconnect, or Delete everything |
 | Exports you make | Your Downloads folder | Delete the file |
 
 The chat file is not encrypted by Propelo; it is protected by your user account like your other documents.
@@ -33,6 +35,8 @@ Settings says so.
 | A request for one job's posting | The hiring system that published it | When you start its application, or ask for your resume to be compared with it |
 | The answers you checked, and your resume | The employer's form, in the Chrome window you can see. The employer's page may save what is typed before it is sent | When you press Fill in the form |
 | Your application | The employer | Only when you press Send it, Fill it in and send, or Submit on the page |
+| An email you wrote, and your resume if you attached it | Google or Microsoft, whichever you connected, and through them the person you wrote to | Only when you press Send on that email |
+| Your sign-in to Google or Microsoft | They ask for it on their own page, in your own browser. Propelo never sees the password | When you connect your email |
 | A request for the speech model you chose. It says nothing about you | GitHub | When you press Download, once |
 | A request for the list of releases | GitHub | Only when you press Check for updates |
 
@@ -57,6 +61,9 @@ when you press a button. Copy puts a draft on your clipboard when you press it.
 | The page doing more than it should | The shell exposes seventeen commands of its own and no file, shell, network or clipboard plugin (`capabilities/default.json`) | Review of that file |
 | The runtime outliving the app | It exits when the shell's end of its input closes | test_the_runtime_announces_itself_and_stops_with_its_parent, and the build check on each system |
 | Propelo sending an application you didn't agree to | One step presses Submit. The gate lets it through only with your yes to exactly what the form holds, once ever for each job, and the form is read again just before. A model has no tool for it. It never presses past a check that you're a person, or when the employer asks for applications without AI | test_one_place_can_press_submit_and_only_the_gate_leads_there, test_an_answer_the_page_swaps_is_never_sent, test_when_it_will_not_press, test_killed_at_any_write_it_tells_the_truth_and_nothing_is_sent_twice |
+| An email you didn't agree to | One step sends. The gate lets it through only for a press of Send on exactly those words, that address and that attachment, once ever. A model has no tool for it. When the connection breaks in between, you are asked whether it went | test_the_engine_alone_never_sends, test_words_that_changed_after_the_look_are_not_sent, test_two_presses_at_once_send_one, test_when_nobody_knows_it_asks_and_never_sends_again_by_itself |
+| Propelo reading your mail | It never asks for that permission, so Google and Microsoft would refuse | test_connecting_asks_only_to_send_and_keeps_the_key_out_of_the_file |
+| Another page or program finishing your email sign-in | The answer must carry a random word made for that one attempt, and only this app holds the secret that turns it into a key | test_an_answer_that_isnt_from_this_sign_in_is_ignored |
 | Another program taking over the Chrome window Propelo opened | It is controlled over a private pipe, not a network port, and it is not your own Chrome | test_stopping_and_closing_send_nothing |
 | A posting causing actions or running code | Its text is data: shown escaped, never followed. Pages are opened by saved job or by number, never by an address the window supplies | test_a_posting_can_never_run_code_in_the_window, test_links_are_opened_by_number_only_and_only_from_the_last_answer |
 | A model's instructions causing actions | The chat has no tools. On the Ask screen a model may only propose: a tool outside its plan is refused, and anything that matters needs your yes to exactly that | test_a_posting_that_gives_orders_gets_nothing_and_private_details_stay_here |

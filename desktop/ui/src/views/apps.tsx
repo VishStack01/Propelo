@@ -9,6 +9,7 @@ import { Head, LinkButton, Nothing } from "@/app/bits"
 import { Face } from "@/app/crew"
 import { Tray, Thread } from "@/views/apply"
 import { JobSheet } from "@/views/jobs"
+import { write } from "@/views/mail"
 import { go, move, openJob, set, useApp, type ApplyRun, type Job } from "@/lib/store"
 import { day } from "@/lib/words"
 import { cn } from "@/lib/utils"
@@ -81,7 +82,7 @@ function One({ job, run, back, className }: { job: Job; run: ApplyRun | null; ba
         <Button size="sm" variant="outline" onClick={() => setSee(true)}>See the job</Button>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild><Button size="icon-sm" variant="ghost" aria-label={`Move ${job.title} at ${job.company}`}><Icon name="ellipsis" /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end"><DropdownMenuGroup>{MOVES[job.stage].map(([to, label]) => <DropdownMenuItem key={to} disabled={!!run} onSelect={() => void move(job.id, to)}>{label}</DropdownMenuItem>)}<DropdownMenuItem onSelect={() => void openJob(job.id)}>Open in my browser</DropdownMenuItem></DropdownMenuGroup></DropdownMenuContent>
+          <DropdownMenuContent align="end"><DropdownMenuGroup>{MOVES[job.stage].map(([to, label]) => <DropdownMenuItem key={to} disabled={!!run} onSelect={() => void move(job.id, to)}>{label}</DropdownMenuItem>)}<DropdownMenuItem onSelect={() => void openJob(job.id)}>Open in my browser</DropdownMenuItem>{job.stage === "approved" ? <DropdownMenuItem onSelect={() => void write(job.id, "refer")}>Ask someone to refer me</DropdownMenuItem> : null}</DropdownMenuGroup></DropdownMenuContent>
         </DropdownMenu>
       </header>
       <Thread job={job} run={run} />

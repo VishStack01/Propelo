@@ -27,14 +27,16 @@ export interface Me { details: Record<string, string>; saved: boolean; hint: Rec
 export interface Goal { goal: string; startedAt: string; state: "thinking" | "doing" | "yes" | "question" | "done" | "partly" | "answered" | "failed" | "stopped" | "closed"; say: string; why: string; missed: string[]; skills: { title: string; added: boolean }[]; wants: { tool?: string; skill?: string; text: string; choices?: string[]; seal: string } | null
   plan: { tool: string; why: string; asks: boolean; state: "todo" | "now" | "done" | "no" | "out"; times: number }[]; said: [string, string][]; did: string[]; provider: string; model: string; tokens: number }
 export interface Asking { run: Goal | null; why: string; past: { goal: string; at: string; state: string; say: string }[] }
-export type View = "ask" | "me" | "today" | "jobs" | "apps" | "team" | "activity" | "chat" | "settings"
+export interface Letter { id: string; job: string; kind: string; to: string; from?: string; subject: string; body: string; resume: boolean; state: "draft" | "sending" | "sent" | "unsure"; say: string; at: string; sentAt?: string; about: string; seal: string; why: string; known: string[]; risk: boolean }
+export interface MailInfo { account: { kind: string; address: string; name: string; ready: boolean } | null; waiting: boolean; told: string; messages: Letter[]; resume: string; kinds: { id: string; name: string; ready: boolean; mine: string }[] }
+export type View = "mail" | "ask" | "me" | "today" | "jobs" | "apps" | "team" | "activity" | "chat" | "settings"
 export interface Note { id: number; text: string; bad?: boolean; undo?: () => void }
 
 export interface State {
   view: View; bot: string | null; task: string | null; editing: boolean; hunt: Hunt | null; jobs: Job[]; team: TeamInfo | null; today: Today | null
-  settings: any; providers: any[]; note: Note | null; picked: string | null; command: boolean; run: ApplyRun | null; me: Me | null; app: string | null; asking: Asking | null; voice: Voice | null
+  settings: any; providers: any[]; note: Note | null; picked: string | null; command: boolean; run: ApplyRun | null; me: Me | null; app: string | null; asking: Asking | null; voice: Voice | null; mail: MailInfo | null; letter: string | null
 }
-let state: State = { view: "today", bot: null, task: null, editing: false, hunt: null, jobs: [], team: null, today: null, settings: {}, providers: [], note: null, picked: null, command: false, run: null, me: null, app: null, asking: null, voice: null }
+let state: State = { view: "today", bot: null, task: null, editing: false, hunt: null, jobs: [], team: null, today: null, settings: {}, providers: [], note: null, picked: null, command: false, run: null, me: null, app: null, asking: null, voice: null, mail: null, letter: null }
 const subs = new Set<() => void>()
 export const get = () => state
 export function set(patch: Partial<State>) { state = { ...state, ...patch }; subs.forEach(f => f()) }
@@ -102,6 +104,13 @@ export async function loadAsk() { const mine = ++asked, r = (await sure("GET", "
 export async function askDo(path: string, body: unknown = {}): Promise<boolean> {
   asked++; clearTimeout(beat)
   try { await must("POST", "/v1/agent/" + path, body); await loadAsk(); return true } catch (e) { oops(e); await loadAsk().catch(() => {}); return false }
+}
+/* Letters, and the account they go out from. While the person is signing in, in their browser, ask how it is going. */
+let post = 0
+const heard = (m: MailInfo) => { set({ mail: m }); clearTimeout(post); if (m.waiting) post = window.setTimeout(() => void loadMail().catch(() => {}), 700) }
+export async function loadMail() { heard((await sure<MailInfo>("GET", "/v1/mail")).body) }
+export async function mailDo(path: string, body: unknown = {}, method = "POST"): Promise<boolean> {
+  try { heard(await must<MailInfo>(method, "/v1/mail/" + path, body)); return true } catch (e) { oops(e); return false }
 }
 /* The application being worked on. While Propelo or the person is busy in Chrome, ask how it is going twice a second. */
 const LIVE = new Set(["opening", "filling", "yours"])

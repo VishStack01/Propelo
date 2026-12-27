@@ -68,7 +68,7 @@ FEATURES = [
     (26, "Find the hiring manager", "networker", "part", "Opens the right search for you to pick the person."),
     (27, "Work email addresses", "networker", "change", "Step 3. Only addresses published by the company. No guessing, no copying from LinkedIn."),
     (28, "People who made the same move", "networker", "part", "By shared school or employer. Never by nationality."),
-    (29, "Personal cold emails", "networker", "next", "Step 3. You approve each one and it goes from your own Gmail."),
+    (29, "Personal cold emails", "networker", "part", "Written in Mail, sent from your own Gmail or Outlook when you press Send. Works once Propelo is registered with Google and Microsoft."),
     (30, "Answer worries about visas", "networker", "part", "In the cost sheet."),
     (31, "Sponsor cost sheet for employers", "networker", "now", ""),
     (32, "Referral requests", "networker", "now", "Drafts. You send them."),
