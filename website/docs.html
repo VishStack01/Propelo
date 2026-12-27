@@ -26,6 +26,7 @@
 <main id="main" class="wrap">
   <div class="docs">
     <aside class="toc" aria-label="On this page">
+      <a href="#app">The app</a>
       <a href="#install">Install</a>
       <a href="#key">Bring your own key</a>
       <a href="#first-run">First run</a>
@@ -41,6 +42,20 @@
     <article class="doc">
       <h1 class="split">Run Propelo on your computer, with your own model</h1>
       <p class="intro reveal">Propelo is a Python package with no dependencies outside the standard library, a local dashboard and a set of agent skills. The AI steps use the provider and key you choose. The job scan and every check run without a model.</p>
+
+      <h2 id="app">The app</h2>
+      <p>Propelo is also a Mac and Windows app for people who don't use a terminal. It isn't out yet: the test builds aren't signed, and it hasn't sent a real application. The rest of this page is about the version you run from the code.</p>
+      <table class="t">
+        <thead><tr><th>In the app</th><th>What it does</th><th>Where it stands</th></tr></thead>
+        <tbody>
+          <tr><td>Jobs</td><td>Downloads the public job list and matches it to you on your computer</td><td>Mac and Windows</td></tr>
+          <tr><td>Applications</td><td>Fills in the employer's form in a separate Chrome window, shows you every answer, and sends it once after your yes</td><td>Mac. Tried on practice forms only</td></tr>
+          <tr><td>Ask</td><td>Does what you ask in your own words, step by step, and stops for your yes</td><td>Mac and Windows. Needs an AI account or Ollama</td></tr>
+          <tr><td>Talk</td><td>Hold &#8984; or Ctrl and speak. The words are made on your computer</td><td>Mac and Windows. Downloads a speech model first, 108 or 488 MB</td></tr>
+          <tr><td>Team</td><td>Ten helpers for visas, your resume, contacts, interviews and offers</td><td>Mac and Windows</td></tr>
+        </tbody>
+      </table>
+      <p>The full list of features and what each one can't do yet is in the <a href="https://github.com/VishStack01/Propelo#what-works-today">README on GitHub</a>.</p>
 
       <h2 id="install">Install</h2>
       <p>You need Python 3.11 or newer and git.</p>
@@ -62,7 +77,7 @@ propelo --version</pre>
 
 propelo llm          <span class="c"># shows provider and model, never the key</span>
 propelo llm test     <span class="c"># one tiny request to check it works</span></pre>
-      <table class="t">
+      <table class="t" tabindex="0" aria-label="AI providers and their settings">
         <thead><tr><th>Provider</th><th>Set</th><th>Notes</th></tr></thead>
         <tbody>
           <tr><td>Anthropic</td><td><code>PROPELO_LLM=anthropic</code><br><code>ANTHROPIC_API_KEY</code></td><td>Claude models</td></tr>
@@ -101,7 +116,7 @@ propelo eval-check eval.json --jd jd.txt --md report.md</pre>
       <p>Try it without installing: <a href="demo/">the demo</a> uses fictional data.</p>
 
       <h2 id="feed">Job feed and API</h2>
-      <p>Every hour, a GitHub Actions scan reads <span data-stat="boards">26,044</span> company career boards through <span data-stat="systems">10</span> hiring systems and publishes a public feed of public postings.</p>
+      <p>Every hour, a GitHub Actions scan reads <span data-stat="boards">28,184</span> company career boards through <span data-stat="systems">10</span> hiring systems and publishes a public feed of public postings.</p>
       <table class="t">
         <thead><tr><th>URL</th><th>What</th></tr></thead>
         <tbody>
