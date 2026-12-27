@@ -149,6 +149,99 @@ def wake_check(marker: Path) -> dict:
     return {"wakeKey": {"a_shortcut_does_not_wake": quiet, "a_tap_wakes": woke.exists(), "helper_drawn": drawn.exists(), "helperMs": round((time.time() - t) * 1000)}}
 
 
+def point(x: int, y: int) -> bool | None:
+    """Move the real pointer, the way a hand would: a few steps, so the system tells everybody. None when that isn't allowed."""
+    for dx in (-6, -3, 0):
+        if sys.platform == "darwin":
+            import ctypes
+
+            class At(ctypes.Structure):
+                _fields_ = [("x", ctypes.c_double), ("y", ctypes.c_double)]
+            cg = ctypes.CDLL("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+            cg.CGPreflightPostEventAccess.restype = ctypes.c_bool
+            if not cg.CGPreflightPostEventAccess():
+                return None
+            cg.CGEventCreateMouseEvent.restype = ctypes.c_void_p
+            cg.CGEventCreateMouseEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint32, At, ctypes.c_uint32]
+            cg.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
+            cg.CGEventPost(0, cg.CGEventCreateMouseEvent(None, 5, At(x + dx, y), 0))
+        elif sys.platform == "win32":
+            import ctypes
+            ctypes.windll.user32.SetCursorPos(x + dx, y)
+        else:
+            return None
+        time.sleep(0.05)
+    return True
+
+
+def screen_width() -> int:
+    if sys.platform == "win32":
+        import ctypes
+        return ctypes.windll.user32.GetSystemMetrics(0)
+    import ctypes
+    cg = ctypes.CDLL("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+    cg.CGDisplayPixelsWide.restype = ctypes.c_size_t
+    return cg.CGDisplayPixelsWide(cg.CGMainDisplayID())
+
+
+def photograph(name: str, wide: int) -> str:
+    """The top of the real screen, small, printed into the log so that a person can look at what the machine drew."""
+    try:
+        import base64
+        import io
+
+        from PIL import Image, ImageGrab
+        if sys.platform == "darwin":
+            f = Path(tempfile.mkdtemp()) / "s.png"
+            subprocess.run(["screencapture", "-x", str(f)], check=True, timeout=20)
+            shot = Image.open(f)
+        else:
+            shot = ImageGrab.grab()
+        shot = shot.convert("RGB")
+        scale = shot.width / wide
+        shot = shot.crop((int((wide / 2 - 330) * scale), 0, int((wide / 2 + 330) * scale), int(330 * scale))).resize((660, 330))
+        b = io.BytesIO()
+        shot.save(b, "JPEG", quality=72)
+        shot.save(f"notch-{name}.jpg", quality=85)
+        print(f"PHOTO {name} {base64.b64encode(b.getvalue()).decode()}")
+        return "taken"
+    except Exception as e:  # noqa: BLE001 - only a picture; the checks don't depend on it
+        return f"not taken: {e}"[:200]
+
+
+def notch_check(marker: Path) -> dict:
+    """Point at the notch with the real pointer: it has to open, and close again when the pointer leaves."""
+    size = Path(str(marker) + ".notchsize")
+    tall = lambda: json.loads(size.read_text() or "[0, 0]")[1] if size.exists() else 0        # noqa: E731
+
+    def until(want, seconds=8):
+        end = time.time() + seconds
+        while time.time() < end:
+            try:
+                if want(tall()):
+                    return True
+            except ValueError:
+                pass                                     # caught in the middle of being written
+            time.sleep(0.05)
+        return False
+    wide, out = screen_width(), {}
+    if point(wide // 2 + 400, 500) is None:
+        return {"notchPointer": "not tested: this machine doesn't let a program move the pointer"}
+    time.sleep(1.2)
+    out["atRest"], photos = tall(), [photograph("rest", wide)]
+    point(wide // 2, 3)
+    t = time.time()
+    opened = until(lambda h: h > 100)
+    out["openedMs"] = round((time.time() - t) * 1000)
+    time.sleep(1.0)
+    out["open"] = tall()
+    photos.append(photograph("open", wide))
+    point(wide // 2 + 400, 500)
+    closed = until(lambda h: 0 < h <= 60)
+    out["photos"] = photos
+    return {"notchPointer": {**out, "notch_opens_when_pointed_at": opened, "notch_closes_when_left": closed}}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("app")
@@ -203,6 +296,12 @@ def main() -> int:
             report.update(wake_check(marker))
             if isinstance(report["wakeKey"], dict):
                 report["checks"].update({k: v for k, v in report["wakeKey"].items() if isinstance(v, bool)})
+            shape = Path(str(marker) + ".notch")                # the page inside the notch has asked the shell where the camera is, and drawn itself
+            report["notch"] = json.loads(shape.read_text() or "{}") if shape.exists() else None
+            report["checks"]["notch_drawn"] = isinstance(report["notch"], dict) and "real" in report["notch"]
+            report.update(notch_check(marker))
+            if isinstance(report["notchPointer"], dict):
+                report["checks"].update({k: v for k, v in report["notchPointer"].items() if isinstance(v, bool)})
             report["checks"]["runtime_running"] = len(set(runtimes()) - before) >= 1
         else:
             report["note"] = f"the app exited with code {proc.poll()}" if proc.poll() is not None else f"the app never reported ready within {READY_WAIT_S} s"

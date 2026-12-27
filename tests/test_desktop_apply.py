@@ -217,7 +217,7 @@ def test_pages_without_a_form(desk, site, page, why, words, monkeypatch):
     a = desk(f"{site}/{page}")
     a.start("n1")
     run = until(a, "stuck")
-    assert run["why"] == why and words in run["say"]
+    assert run["why"] == why and words in run["say"], run["say"]
     if why == "noform":                                                          # the person opens it, and says look again
         js(a, f"location.href = '{site}/form.html'")
         time.sleep(1)

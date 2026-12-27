@@ -15,6 +15,10 @@ const FACES: Record<string, string> = { analyst, builder, coach, gatekeeper, gui
 const PAPER: Record<string, string> = { yellow: "bg-[#fcf15c]", pink: "bg-[#ffc2dc]", lav: "bg-[#d9d5ff]", orange: "bg-[#ffb08c]" }
 const COLOUR: Record<string, string> = { gatekeeper: "yellow", builder: "lav", scout: "yellow", researcher: "orange", tailor: "lav", networker: "pink", tracker: "yellow", coach: "lav", analyst: "pink", guide: "lav" }
 
+const LIGHT: Record<string, string> = { yellow: "#f5e23a", pink: "#ff85ba", lav: "#9c90ff", orange: "#ff9a6b" }
+/** The colour a helper lights things up with. */
+export const lightOf = (bot: string) => LIGHT[COLOUR[bot]] || LIGHT.lav
+
 /** So that a face is there the moment its bot takes over. */
 export const fetchFaces = () => { for (const f of Object.values(FACES)) new Image().src = f }
 

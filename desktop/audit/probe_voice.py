@@ -64,7 +64,9 @@ def main() -> int:
         low = h["text"].lower()
         missing = [w for w in ("data analyst", "london", "visa", "notice period") if w not in low]
         assert not missing, f"not heard: {missing}"
-        kept = [str(f) for f in (home / "data").rglob("*") if f.is_file() and (f.suffix in (".wav", ".part") or clip.read_bytes()[44:4044] in f.read_bytes())]
+        sound = clip.read_bytes()
+        loud = max((sound[i:i + 2000] for i in range(44, len(sound) - 2000, 2000)), key=lambda part: len(set(part)))       # a piece with a voice in it: silence is zeros, and zeros are everywhere
+        kept = [str(f) for f in (home / "data").rglob("*") if f.is_file() and (f.suffix in (".wav", ".part") or loud in f.read_bytes())]
         assert not kept, f"the sound was kept: {kept}"
         return 0
     finally:

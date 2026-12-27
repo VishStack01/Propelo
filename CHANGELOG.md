@@ -7,7 +7,7 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 ### Propelo Desktop: talk to it, and the notch
 - **Talk instead of typing.** A microphone in Chat, Ask, the helper and the long questions of an application. Speech is turned into words on your computer, without the internet, by a model you download once (108 MB, or 488 MB for a more exact one with 25 languages). The sound is never kept or sent.
 - **Hold Command (Ctrl on Windows) and say what you need.** Let go, and Propelo does it. With any other key it is an ordinary shortcut, and what was heard is forgotten.
-- **The notch.** Around the camera on a Mac that has one there, or as a small tab: who is working and how far, what needs you, and what came of it. It never takes the keyboard, and Settings turns it off.
+- **The notch.** Around the camera on a Mac that has one there, a small island everywhere else. A strip as wide as its word while Propelo listens or works; a short list when you point at it, with a line to type in; a card when something needs you or is done, with what you could do next; a good morning once a day when something is waiting. It grows out and folds back in, closes on Escape, follows you to another screen, and hides during films and presentations on Windows. Settings turns it off.
 - **What you say is tidied, by rules that never lose a word they aren't sure of.** "Um" goes, "in London, no wait, in Leeds" becomes "in Leeds", names are spelled your way, and your own shortcuts are filled in.
 - **A yes is pressed, never said**, because speech can be misheard.
 

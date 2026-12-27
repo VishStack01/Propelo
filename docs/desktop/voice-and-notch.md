@@ -23,7 +23,7 @@ and whose code is used.
 | Hold a key, talk, let go | Both | **Built.** Hold Command (Ctrl on Windows) by itself for half a second. Any other key, and it forgets |
 | It does what you said | HeyClicky | **Built.** Anything Propelo knows needs no AI; the rest goes to Ask, with its plan and its questions |
 | A microphone in the chat | Wispr Flow | **Built**, in Chat, Ask, the helper, and the long questions of an application |
-| Works in a window at the notch | NotchNook, HeyClicky | **Built.** Around the camera, or a small tab without one: listening, working, needs you, done |
+| Works in a window at the notch | NotchNook, HeyClicky | **Built**, state by state below |
 | "Um" and "uh" go; "no wait, in Leeds" corrects | Wispr Flow | **Built**, as rules. When a rule isn't sure, every word stays |
 | Names spelled your way, learned from corrections | Wispr Flow | **Built.** The employers on your list are known from the start |
 | Say a few words, get a longer text | Wispr Flow | **Built**, as shortcuts in Settings |
@@ -36,6 +36,32 @@ and whose code is used.
 | Moving the pointer and typing for you | HeyClicky | Only in Propelo's own Chrome window, on an employer's form, after a yes |
 | Speaking back | HeyClicky | Later, if people want it |
 | Music, files and widgets in the notch | NotchNook | No. Propelo is only for the job hunt |
+
+## The notch, state by state
+
+What HeyClicky's notch does was read from [its own changelog](https://www.heyclicky.com/changelog), versions 1.0.48 to
+1.1.7, on 27 December 2026. The behaviour is taken as an idea. The drawing, the helpers, the colours, the words and all
+the code are Propelo's.
+
+| State | HeyClicky | Propelo |
+|---|---|---|
+| At rest | The camera; on Windows a small floating island | The camera; without one, a sliver 9 points high that leaves browser tabs free. A pink dot for news |
+| Listening, thinking, working | A strip as wide as its word | The same, with the helper who is working: Listening, Writing, Reading, Filling in 3/11, Sending. One end glows in that helper's colour |
+| Pointed at | A small peek, then "Expand Home" | What is being done, what waits for you, a line to type in, a button to talk, and the way into the app |
+| Something needs you, or is done | Cards hanging from the notch | A card, with the plan and its ticks. Several are turned like pages |
+| After an answer | A few next steps | Two, from things Propelo can really do |
+| Morning | A hello with suggestions; rests for five days after three dismissals | The same rhythm, only when something is really waiting |
+| Closing | Shrinks into itself | The same: what was inside folds away with it |
+| Escape | Closes, and stays closed until the pointer leaves | The same |
+| Two screens | Goes to the one you point at | The same |
+| Film, game or presentation | Not described | On Windows it hides |
+| Typing in it | A composer | Takes the keyboard only while you type |
+| Approving | Buttons, or by voice | Buttons only |
+
+Left out: its floating cursor, drawing on the screen, its characters, usage meters and invitations, sounds (perhaps later).
+
+Not seen yet: a Mac with a real camera housing, including this autumn's MacBook Pro whose camera sits in an island, and
+two screens of different sharpness on Windows. The arithmetic for both is tested, the look isn't.
 
 ## Rules
 

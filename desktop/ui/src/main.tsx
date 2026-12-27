@@ -73,7 +73,7 @@ async function boot() {
     if (!get().hunt?.profile) set({ view: "jobs" })                                 // the first thing Propelo asks
     show(<App />); resumeWatch()
     shell?.event.listen("open-conversation", (e: any) => { go("chat"); if (e.payload) void openChat(e.payload); else newChat() })
-    shell?.event.listen("open-place", (e: any) => { const p = e.payload || {}; if (p.view in VIEWS) void load().then(() => { go(p.view, { bot: p.bot ?? null, task: p.task ?? null, editing: !!p.editing, ...(p.job ? { picked: p.job } : {}) }); resumeWatch() }) })
+    shell?.event.listen("open-place", (e: any) => { const p = e.payload || {}; if (p.view in VIEWS) void load().then(() => { go(p.view, { bot: p.bot ?? null, task: p.task ?? null, editing: !!p.editing, ...(p.job ? { picked: p.job } : {}), ...(p.app ? { app: p.app } : {}) }); resumeWatch() }) })
     if (get().settings.damagedCopy) say("Your saved data couldn't be read, so Propelo started with an empty list. The old file was kept: " + get().settings.damagedCopy, { bad: true })
   }
   requestAnimationFrame(() => document.querySelectorAll("[data-drag]").forEach(el => el.setAttribute("data-tauri-drag-region", "")))

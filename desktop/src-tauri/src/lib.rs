@@ -405,6 +405,18 @@ fn fit_notch(app: AppHandle, width: f64, height: f64) {
     notch::fit(&app, width, height);
 }
 
+/// Typing in the notch: only then does it take the keyboard.
+#[tauri::command]
+fn notch_keys(app: AppHandle, on: bool) {
+    notch::keys(&app, on);
+}
+
+/// The page says when it is open, so that Escape closes it.
+#[tauri::command]
+fn notch_open(on: bool) {
+    notch::OPEN.store(on, Ordering::Relaxed);
+}
+
 /// Holding the key: each press is dealt with in order, on a thread of its own, so a slow microphone never blocks the watch.
 fn talking(app: AppHandle) -> std::sync::mpsc::Sender<wake::Press> {
     let (send, get) = std::sync::mpsc::channel();
@@ -594,7 +606,7 @@ pub fn run() {
         )
         .manage(state)
         .manage(Ears(Mutex::new(None)))
-        .invoke_handler(tauri::generate_handler![rt, rt_stream, app_info, open_main, hide_quick, fit_quick, set_wake, set_talk, set_notch, notch_shape, fit_notch, mic_start, mic_stop, save_text, ui_ready])
+        .invoke_handler(tauri::generate_handler![rt, rt_stream, app_info, open_main, hide_quick, fit_quick, set_wake, set_talk, set_notch, notch_shape, notch_keys, notch_open, fit_notch, mic_start, mic_stop, save_text, ui_ready])
         .setup(|app| {
             let handle = app.handle().clone();
             if let Err(e) = start_runtime(&handle) {

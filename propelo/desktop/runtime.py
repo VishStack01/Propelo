@@ -70,37 +70,50 @@ class Runtime:
         self.turns: dict[str, threading.Lock] = {}   # conversation id -> one question and answer at a time
         self.server: ThreadingHTTPServer | None = None
 
-    def now(self) -> dict | None:
-        """The one thing worth showing at the top of the screen: what is being done, or what waits for the person. Work first,
-        then the application, then the search. It names a job and a step, never an answer or anything private."""
+    def now(self) -> list[dict]:
+        """What is worth showing at the top of the screen, most pressing first: what waits for the person, what is being done,
+        what came of it. Each names a job and a step, never an answer or anything private."""
+        out = []
+
         def card(kind, key, bot, title, text="", **more):
-            return {"kind": kind, "id": key, "bot": bot, "title": title, "text": text, **more}
+            out.append({"kind": kind, "id": key, "bot": bot, "title": title, "text": text, **more})
         a = self.agent.public()
+        plan = [p for p in a["plan"] if p["state"] != "out"] if a else []
+        steps = [{"text": p["why"] or p["tool"], "state": p["state"]} for p in plan]
         if a and a["state"] in ("thinking", "doing"):
-            plan = [p for p in a["plan"] if p["state"] != "out"]
             step = next((p for p in plan if p["state"] == "now"), None) or next((p for p in plan if p["state"] == "todo"), None)
-            return card("busy", "ask:" + a["startedAt"], "guide", (step or {}).get("why") or "Thinking it through", a["goal"], done=sum(p["state"] == "done" for p in plan), total=len(plan), stop="ask")
-        if a and a["state"] in ("yes", "question"):
-            return card(a["state"], f"ask:{a['startedAt']}:{a['wants'].get('seal', '')}", "guide", a["wants"]["text"], a["goal"], seal=a["wants"].get("seal", ""), choices=a["wants"].get("choices") or [], place={"view": "ask"})
+            card("busy", "ask:" + a["startedAt"], "guide", (step or {}).get("why") or "Thinking it through", a["goal"], word="Working" if step else "Thinking", steps=steps, done=sum(p["state"] == "done" for p in plan), total=len(plan), stop="ask", place={"view": "ask"})
+        elif a and a["state"] in ("yes", "question"):
+            card(a["state"], f"ask:{a['startedAt']}:{a['wants'].get('seal', '')}", "guide", a["wants"]["text"], a["goal"], steps=steps, seal=a["wants"].get("seal", ""), choices=a["wants"].get("choices") or [], place={"view": "ask"})
+        elif a:
+            card("news", f"ask:{a['startedAt']}:{a['state']}", "guide", {"done": "Done", "answered": "Here's what I found", "stopped": "Stopped"}.get(a["state"], "Not all of it worked"), (a["say"] or a["why"])[:600], goal=a["goal"], steps=steps, place={"view": "ask"})
         r = self.apply.public()
         if r:
-            who, key, there = f"{r['title']} at {r['company']}", f"apply:{r['startedAt']}:", {"view": "apps"}
-            if r["state"] in ("opening", "filling") or r.get("sending"):
-                return card("busy", key + "busy", "tailor", {"opening": f"Reading {r['company']}'s form", "filling": f"Filling in {r['company']}'s form"}.get(r["state"], f"Sending it to {r['company']}"), who, done=r["done"], total=r.get("total") or 0, stop="apply")
+            who, key, there = f"{r['title']} at {r['company']}", f"apply:{r['startedAt']}:", {"view": "apps", "app": r["id"]}
             need = {"asking": (f"{r['left']} question{'' if r['left'] == 1 else 's'} for you" if r["left"] else "Check your answers", "Answer" if r["left"] else "Check them"),
                     "yours": ("Yours to finish" if r["hold"] else "Shall I send it?", "Show me"), "stuck": ("I need a hand", "Have a look"), "unsure": ("Did it go through?", "Tell me")}.get(r["state"])
-            if need:
-                return card("needs", f"{key}{r['state']}:{r['state'] == 'yours' and not r['hold']}", "tailor", need[0], who, press=need[1], place=there)
-            if r["state"] == "sent":
-                return card("news", key + "sent", "tracker", f"{r['company']} has your application", f"Their page said: {r['say']}", place=there)
+            if r["state"] in ("opening", "filling") or r.get("sending"):
+                word = "Sending" if r.get("sending") else {"opening": "Reading", "filling": "Filling in"}[r["state"]]
+                card("busy", key + "busy", "tailor", {"Reading": f"Reading {r['company']}'s form", "Filling in": f"Filling in {r['company']}'s form"}.get(word, f"Sending it to {r['company']}"), who, word=word, done=r["done"], total=r.get("total") or 0, stop="apply", place=there)
+            elif need:
+                card("needs", f"{key}{r['state']}:{r['state'] == 'yours' and not r['hold']}", "tailor", need[0], who, press=need[1], place=there)
+            elif r["state"] == "sent":
+                card("news", key + "sent", "tracker", f"{r['company']} has your application", f"Their page said: {r['say']}", place=there)
         h = self.hunt._run or {}
         if h.get("state") == "running":
-            return card("busy", "find:" + h.get("startedAt", ""), "scout", "Looking for jobs", h.get("text", ""), done=0, total=0, stop="hunt")
-        if h.get("state") == "completed" and h.get("added"):
-            return card("news", "found:" + h.get("startedAt", ""), "scout", f"{h['added']} new job{'' if h['added'] == 1 else 's'} fit", h.get("text", ""), press="Go through them", place={"view": "jobs"})
-        if a:
-            return card("news", f"ask:{a['startedAt']}:{a['state']}", "guide", {"done": "Done", "answered": "Here's what I found", "stopped": "Stopped"}.get(a["state"], "Not all of it worked"), (a["say"] or a["why"])[:600], place={"view": "ask"})
-        return None
+            card("busy", "find:" + h.get("startedAt", ""), "scout", "Looking for jobs", h.get("text", ""), word="Looking", done=0, total=0, stop="hunt", place={"view": "jobs"})
+        elif h.get("state") == "completed" and h.get("added"):
+            card("news", "found:" + h.get("startedAt", ""), "scout", f"{h['added']} new job{'' if h['added'] == 1 else 's'} fit", h.get("text", ""), press="Go through them", place={"view": "jobs"})
+        return sorted(out, key=lambda c: ("yes", "question", "needs", "busy", "news").index(c["kind"]))
+
+    def hello(self, said: str = "") -> bool:
+        """Is it time to say good morning? Once a day, after five. Three "not now" in a row and it rests for five days."""
+        h, today = self.store.get("notch:hello") or {"day": "", "nahs": 0}, date.today()
+        if said in ("seen", "nah"):
+            self.store.put("notch:hello", {"day": today.isoformat(), "nahs": h["nahs"] + 1 if said == "nah" else 0})
+            return False
+        wait = 5 if h["nahs"] >= 3 else 1
+        return bool(self.store.get("hunt:profile")) and time.localtime().tm_hour >= 5 and (not h["day"] or (today - date.fromisoformat(h["day"])).days >= wait)
 
     def names(self) -> list[str]:
         """Names likely to be said aloud: the person's own, and the employers on their list. They stay on this computer."""
@@ -322,7 +335,10 @@ def make_handler(rt: Runtime):
                     return _json(self, 400, {"error": str(e)})
                 return _json(self, 200, done) if done is not None else _json(self, 404, {"error": "not found"})
             if (method, path) == ("GET", "/v1/now"):
-                return _json(self, 200, {"card": rt.now() if rt.hunt else None})
+                return _json(self, 200, {"cards": rt.now() if rt.hunt else [], "hello": bool(rt.hunt) and rt.settings()["notch"] and rt.hello()})
+            if (method, path) == ("POST", "/v1/now/hello"):
+                rt.hello(str(self._body().get("said") or ""))
+                return _json(self, 200, {"ok": True})
             if rt.voice and path.startswith("/v1/voice"):
                 try:
                     if (method, path) == ("POST", "/v1/voice/hear"):       # sound, not JSON: it comes from the shell and is never written down
