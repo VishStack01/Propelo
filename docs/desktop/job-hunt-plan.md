@@ -79,7 +79,7 @@ the request, with the reason. The app shows the same list on each bot's page.
 | 19 | Company transfer routes | Researcher | Later |  |
 | 20 | Remote first, move later | Researcher | Later |  |
 | 21 | E-Verify check for STEM OPT | Researcher | Partly works | When the posting says so. The official list comes later. |
-| 22 | Resume for each job | Tailor | Coming | Step 2. Reorders what is true, adds nothing. |
+| 22 | Resume for each job | Tailor | Partly works | Puts your lines that answer the posting first and shows what is missing. It adds nothing you didn't say. One plain layout, and it needs Chrome or Edge to make the PDF. |
 | 23 | Fill in application forms | Tailor | Partly works | On a Mac, in a separate Chrome window. Sent once, after you say yes to that one. Not LinkedIn: it bans this and can close your account. |
 | 24 | Answer the sponsorship question | Tailor | Works now | Always your own answer, asked country by country. It never guesses and never hides that you need a visa. |
 | 25 | Cover letters and written answers | Tailor | Partly works | Asks you and keeps your answers. Drafting them for you needs an AI key and comes next. |
