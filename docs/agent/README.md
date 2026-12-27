@@ -13,7 +13,9 @@ something is written.
 | 5 to 12 | See the [roadmap](roadmap.md) | Not started |
 
 **Built out of order, 27 December 2026, because the owner asked for it:** sending an application after one yes, talking
-to Propelo, the notch, reading the posting again before its form, and a first run that starts with a resume. They passed their own tests, but no stage is
+to Propelo, the notch, reading the posting again before its form, a first run that starts with a resume, and sending
+an email from the person's own account. Email belongs to Stage 5 and is judged there against the real services; the agent
+itself has no tool for it. They passed their own tests, but no stage is
 accepted because of them: sending is judged again in Stage 10 with real employers, the microphone and the notch in
 Stages 6 and 9 on people's own computers.
 

@@ -4,6 +4,13 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo Desktop: write and send email
+- **Mail.** Write to a hiring manager, ask for a referral or follow up, from a job or from nothing. The draft starts with what is true: the job, the date you applied, and skills that are in both the posting and your resume.
+- **It goes from your own address when you press Send.** Once, to one person, exactly as written. A gap like [their name] or the same words to the same person are stopped, and 25 in a day is the most.
+- **It can send and can't read.** You sign in on Google's or Microsoft's own page. Propelo never sees your password or your inbox.
+- **If the connection breaks in the middle, you are asked** whether it is in your Sent folder. It is never sent again by itself.
+- **Not usable yet:** Propelo first has to be registered with Google and Microsoft. Until then you can write here and copy it.
+
 ### Propelo Desktop: a first run that starts with your resume
 - **Drop in your resume and check what was read.** Five short pages: your resume, who you are, where you live, where you can work, and the job you want. The first is read on your computer and fills in the rest, with your brief growing beside it.
 - **Nothing is assumed.** What was read is a suggestion until you press Continue. The two questions about work and visas are never answered for you.

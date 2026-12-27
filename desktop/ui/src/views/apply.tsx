@@ -11,6 +11,7 @@ import { LinkButton, Said } from "@/app/bits"
 import { Mic } from "@/app/mic"
 import { join } from "@/lib/mic"
 import { Board, Note, Paper, Says, You } from "@/app/talk"
+import { WriteMenu } from "@/views/mail"
 import { DetailsForm, ResumePicker } from "@/views/me"
 import { applyDo, go, move, openJob, useApp, type ApplyRun, type Job, type Read, type Row } from "@/lib/store"
 import { clock, day, inside } from "@/lib/words"
@@ -151,7 +152,7 @@ export function Tray({ job, run }: { job: Job; run: ApplyRun | null }) {
     const busy = other && !["stuck", "unsure"].includes(other.state)
     return <Bottom note={busy ? `Finish your application to ${other!.company} first.` : undefined}><Button size="lg" disabled={!!busy} onClick={() => void applyDo("start", { id: job.id })}>Start the application</Button>{byHand}</Bottom>
   }
-  if (job.stage === "applied") return <Bottom><span className="mr-1 font-medium">Any news?</span><Button variant="bot" onClick={() => void move(job.id, "interview")}>I have an interview</Button><Button variant="outline" onClick={() => void move(job.id, "rejected")}>They turned me down</Button><Button variant="outline" onClick={() => void move(job.id, "offer")}>I have an offer</Button></Bottom>
+  if (job.stage === "applied") return <Bottom><span className="mr-1 font-medium">Any news?</span><Button variant="bot" onClick={() => void move(job.id, "interview")}>I have an interview</Button><Button variant="outline" onClick={() => void move(job.id, "rejected")}>They turned me down</Button><Button variant="outline" onClick={() => void move(job.id, "offer")}>I have an offer</Button><span className="ml-auto"><WriteMenu job={job.id} follow /></span></Bottom>
   if (job.stage === "interview") return <Bottom><Button onClick={() => go("team", { bot: "coach", task: "drill" })}>Practise</Button><Button variant="outline" onClick={() => void move(job.id, "offer")}>I have an offer</Button><Button variant="outline" onClick={() => void move(job.id, "rejected")}>They turned me down</Button></Bottom>
   if (job.stage === "offer") return <Bottom><Button onClick={() => go("team", { bot: "analyst", task: "offer" })}>Check the offer</Button></Bottom>
   return <Bottom><Button variant="outline" onClick={() => void move(job.id, "applied")}>They're back in touch</Button></Bottom>

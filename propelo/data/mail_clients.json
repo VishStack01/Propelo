@@ -1,0 +1,1 @@
+{"_about": "Propelo's own registrations with Google and Microsoft. Empty until the owner has made them (docs/desktop/mail.md); desktop/build_runtime.py fills them in from the environment. A desktop app's id is public by design.", "google": {"id": "", "secret": ""}, "microsoft": {"id": "", "secret": ""}}

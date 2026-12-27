@@ -40,7 +40,7 @@ Each step ends with something that can be opened and used, and waits for the own
 | 1 | Find real jobs, see why each fits, approve or skip, open the application, keep track, and ask each bot for its first task | Built, 24 December 2026 |
 | 2a | Approve a job and have the form filled in, in a separate Chrome window, from their own details, resume and answers. After their yes the app presses Submit once, or they press it, and the app records the employer's confirmation | Built, 26 December 2026; sending added 27 December. Works with practice forms in Chrome on a build Mac. Not yet tried with a real submission |
 | 2b | A resume and written answers drafted for that job, each line tied to something in their own record | Next |
-| 3 | Approve an email to a hiring manager or recruiter and have it go from their own Gmail in that person's morning | Planned |
+| 3 | Approve an email to a hiring manager or recruiter and have it go from their own Gmail or Outlook | Built, 27 December 2026, and tried only against a stand-in for Google and Microsoft. It needs [Propelo's registration with them](mail.md) before anyone can connect. Sending in the other person's morning isn't built |
 | 4 | Have replies read, applications moved along, and follow-ups stopped when someone answers | Planned |
 | 5 | Prepare for each interview and compare offers | Planned |
 | 6 | Voice, approving from a phone, signed installers that update themselves | Planned |
@@ -86,7 +86,7 @@ the request, with the reason. The app shows the same list on each bot's page.
 | 26 | Find the hiring manager | Networker | Partly works | Opens the right search for you to pick the person. |
 | 27 | Work email addresses | Networker | Done differently | Step 3. Only addresses published by the company. No guessing, no copying from LinkedIn. |
 | 28 | People who made the same move | Networker | Partly works | By shared school or employer. Never by nationality. |
-| 29 | Personal cold emails | Networker | Coming | Step 3. You approve each one and it goes from your own Gmail. |
+| 29 | Personal cold emails | Networker | Partly works | Written in Mail, sent from your own Gmail or Outlook when you press Send. Works once Propelo is registered with Google and Microsoft. |
 | 30 | Answer worries about visas | Networker | Partly works | In the cost sheet. |
 | 31 | Sponsor cost sheet for employers | Networker | Works now |  |
 | 32 | Referral requests | Networker | Works now | Drafts. You send them. |
