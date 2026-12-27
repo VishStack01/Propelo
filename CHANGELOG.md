@@ -4,6 +4,11 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Website and documents
+- **The website shows the app as it is now.** The story ends with one yes, there are new sections for filling in forms, asking and talking, and a "What works today" list that also says what isn't ready. The privacy page says what leaves your computer and when.
+- **Corrected:** the website said Propelo doesn't read Indeed or Naukri. No job comes from them and nothing is applied to there, but the scan does search them for the names of companies that are hiring. The site says so now.
+- **The README, architecture, roadmap and requirements describe the app**, with six diagrams. The pictures of the app are made by a script from the real screens, with made-up people and employers.
+
 ### Propelo Desktop: talk to it, and the notch
 - **Talk instead of typing.** A microphone in Chat, Ask, the helper and the long questions of an application. Speech is turned into words on your computer, without the internet, by a model you download once (108 MB, or 488 MB for a more exact one with 25 languages). The sound is never kept or sent.
 - **Hold Command (Ctrl on Windows) and say what you need.** Let go, and Propelo does it. With any other key it is an ordinary shortcut, and what was heard is forgotten.

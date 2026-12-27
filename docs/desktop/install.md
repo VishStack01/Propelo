@@ -23,10 +23,13 @@ build to anyone else as a finished product.
 
 1. Say what job you want, where you live and where you want to work. Add your resume if you like. Press
    **Find my jobs**. The first search downloads today's jobs, about 60 MB.
-2. **Approve** or **Skip** each one. Approved jobs move to **Applications**, where **Open application** shows the
-   employer's page. Send it yourself, then press **I applied**.
-3. Open **Team** to ask a bot for something: check your visa, your resume, an offer, or who to ask at a company.
-4. The **Chat** screen is optional. It needs your own AI key, or Ollama running on this computer.
+2. **Approve** or **Skip** each one. Approved jobs move to **Applications**.
+3. On a Mac, press **Start the application**. Propelo asks what it doesn't know, fills in the employer's form in a
+   separate Chrome window and shows you every answer. **Send it** sends it once. On Windows, open the employer's page
+   from there, fill it in yourself, and tell Propelo when you have applied.
+4. Open **Team** to ask a helper for something: check your visa, your resume, an offer, or who to ask at a company.
+5. **Ask** and **Chat** are optional. They need your own AI key, or Ollama running on this computer.
+6. To talk, download a speech model in Settings, then hold Command (Ctrl on Windows) by itself.
 
 Press **Ctrl+Shift+Space** (Windows) or **Command+Shift+Space** (Mac) anywhere for a quick question. Closing the
 main window then keeps Propelo ready by the clock (menu bar on a Mac, notification area on Windows). Choose Quit
