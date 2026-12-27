@@ -227,12 +227,15 @@ class Apply:
         return self._chrome
 
     def _say(self, state: str, say: str = "", **more) -> None:
-        self.run = {**self.run, "state": state, "say": say, **more}
-        j = self.store.hunt_job(self.run["id"])
+        """Written down first, shown second: a quick yes, or the app closing, must never fall in between."""
+        run = self.run
+        j = self.store.hunt_job(run["id"])
         if j and state in ("yours", "unsure", "stuck", "asking"):
-            j["apply"] = {"state": state, "say": say, "host": self.run["host"], "how": "filled", "at": now()}
+            j["apply"] = {"state": state, "say": say, "host": run["host"], "how": "filled", "at": now()}
             self.store.hunt_save(j, j["stage"])
-        self.engine.mark(self.run["task"], "unsure" if state == "unsure" else "waiting" if state in ("asking", "yours", "stuck") else "running", say)
+        self.engine.mark(run["task"], "unsure" if state == "unsure" else "waiting" if state in ("asking", "yours", "stuck") else "running", say)
+        if self.run and self.run["task"] == run["task"]:         # not if it was stopped meanwhile
+            self.run = {**self.run, "state": state, "say": say, **more}
 
     def _from(self, r: dict) -> str:
         """Where an answer came from, in words for the person."""

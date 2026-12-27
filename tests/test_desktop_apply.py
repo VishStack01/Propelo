@@ -662,6 +662,26 @@ def test_a_page_that_cannot_be_read_rules_nobody_out(desk):
 
 
 @needs_chrome
+def test_the_record_is_written_before_the_screen_says_so(desk, site):
+    """Seen on 27 December: the screen asked, the record still said running. A quick yes, or the app closing, falls in between."""
+    a, seen = desk(site + "/form.html"), []
+    real = a.engine.mark
+    a.engine.mark = lambda tid, state, note="": (seen.append((state, a.run["state"])), real(tid, state, note))[1]
+    a.start("n1")
+    until(a, "asking")
+    assert ("waiting", "opening") in seen and ("waiting", "asking") not in seen, seen
+    assert a.engine.task(a.run["task"])["state"] == "waiting"
+
+
+def test_something_said_late_does_not_bring_a_stopped_run_back(desk, site):
+    a = desk(site + "/form.html")
+    a.run = {"id": "n1", "task": "t", "state": "filling", "say": "", "host": "x", "rows": []}
+    a.engine.mark = lambda *_: setattr(a, "run", None)                                          # Stop, pressed at this very moment
+    a._say("asking", "late")
+    assert a.run is None
+
+
+@needs_chrome
 def test_a_posting_that_rules_you_out_stops_before_the_form_is_opened(desk, site):
     a = desk(site + "/form.html")
     a.read_posting = lambda url: {"text": POSTING.format("We are unable to sponsor visas for this role.")}
