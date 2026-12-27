@@ -194,6 +194,16 @@ def _run(folder, url, program, die_at, truth="no"):
     return r.returncode, json.loads(r.stdout) if r.stdout.strip() else r.stderr[-1500:]
 
 
+def test_the_kill_used_here_is_the_end(tmp_path):
+    """If a thread could go on after its kill, the test below would blame the app for what the test did (AG-28)."""
+    pytest.importorskip("fcntl")
+    code = "import os, sys, threading, time; sys.path[:0] = sys.argv[2:]; import kill_driver as k\ndef go():\n    k.die(); os.mkdir(sys.argv[1])\nthreading.Thread(target=go).start()\nwhile True: time.sleep(.03)"
+    for i in range(40):
+        r = subprocess.run([sys.executable, "-c", code, str(tmp_path / str(i)), str(HERE), str(HERE.parent)], capture_output=True, text=True, timeout=60)
+        assert r.returncode == -9, r.stderr[-500:]
+    assert list(tmp_path.iterdir()) == []
+
+
 @pytest.mark.parametrize("who", ["person", "propelo"])
 def test_killed_at_any_write_it_tells_the_truth_and_nothing_is_sent_twice(tmp_path, who, monkeypatch):
     """Every write by default is too slow for each change, so the suite takes every sixth. PROPELO_KILL=1 takes them all."""
