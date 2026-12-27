@@ -30,7 +30,8 @@ DULL = re.compile(r"(^|/)(\.DS_Store|Thumbs\.db|__MACOSX/.*|LICENSE|NOTICE)$")  
 KNOWN = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 LOOKS = {"jobs:read", "details:read", "web:read"}                           # the scopes of a skill that names no tools
 # Characters nobody can see. Zero-width joiners stay: Hindi, Telugu and family emoji are written with them.
-UNSEEN = re.compile("[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff\U000e0000-\U000e0fff]|[\u200c\u200d]{2}")
+_HIDDEN = [*range(0x00, 0x09), 0x0B, 0x0C, *range(0x0E, 0x20), 0x7F, 0xAD, 0x200B, 0x200E, 0x200F, *range(0x202A, 0x202F), *range(0x2060, 0x2065), *range(0x2066, 0x2070), 0xFEFF, *range(0xE0000, 0xE1000)]
+UNSEEN = re.compile("[" + "".join(re.escape(chr(c)) for c in _HIDDEN) + "]|[\u200c\u200d]{2}")
 CODED = re.compile(r"[A-Za-z0-9+/=_-]{160,}")
 # Not proof of anything. The person sees these sentences before deciding.
 ODD = [(re.compile(p, re.I), why) for p, why in (
