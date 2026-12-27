@@ -171,7 +171,7 @@ Read [docs/responsible-use.md](docs/responsible-use.md) before you schedule anyt
 - The app's data file is protected by your user account but not encrypted by Propelo.
 - Confirmations and private questions in forms are recognised by English words only.
 
-Every known fault has a number, a cause and a state in [docs/agent/issues.md](docs/agent/issues.md).
+Known faults have a number, a cause and a state in [docs/agent/issues.md](docs/agent/issues.md).
 
 ## Run it yourself
 
