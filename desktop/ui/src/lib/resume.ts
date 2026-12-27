@@ -20,6 +20,7 @@ export function yearsOf(jobs: { start: string; end: string }[], today = new Date
   return Math.round(all / 6) / 2
 }
 
+const host = (u: string) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, "") } catch { return "" } }
 const proper = (s: string) => (s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, c => c.toUpperCase()) : s)
 
 export function factsOf(text: string): Facts {
@@ -28,7 +29,7 @@ export function factsOf(text: string): Facts {
   if (name.length > 1) { me.last_name = name[name.length - 1]; me.first_name = name.slice(0, -1).join(" ") }
   if (b.email) me.email = b.email.replace(/\.$/, "")
   if (b.phone) me.phone = b.phone
-  for (const u of b.links) { const k = /linkedin\.com/i.test(u) ? "linkedin" : /github\.com/i.test(u) ? "github" : "website"; me[k] ||= u.replace(/[).,]+$/, "") }
+  for (const u of b.links) { const url = u.replace(/[).,]+$/, ""), at = host(url), k = at === "linkedin.com" ? "linkedin" : at === "github.com" ? "github" : "website"; me[k] ||= url }
   const jobs = (r.experience || []).filter(j => j.title || j.company), now = jobs.find(j => /present|current|now|ongoing/i.test(j.end))
   if (now) { if (now.title) me.job_title = now.title; if (now.company) me.company = now.company }
   const schools = (r.education || []).filter(e => e.degree || e.school)
