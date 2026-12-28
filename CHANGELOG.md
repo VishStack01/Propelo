@@ -181,6 +181,9 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 - "1 are somewhere else" and similar near-miss counts now read in the singular.
 - A provider sign-in on an address someone else typed into the sign-up form but never confirmed now removes that person's password and sessions.
 
+### Jobs from every country
+- **A full list no longer pushes smaller countries out.** Each country keeps its newest 3,000 jobs before the largest ones fill what is left. On the list of 27 December 2026, 105 countries were losing jobs at each scan; now only the US, UK, Canada and the Netherlands do.
+
 ## [2.16.2] - 2026-11-24
 
 ### Fixed

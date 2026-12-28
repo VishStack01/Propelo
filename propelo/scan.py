@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import re
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from concurrent.futures import TimeoutError as FuturesTimeout
 from datetime import datetime, timezone
@@ -61,7 +62,7 @@ def wanted_title(title: str) -> bool:
 
 
 # The published feed is capped so its files stay well under GitHub's 100 MB file limit as sources grow.
-# Roles in the four countries Propelo covers and remote roles are kept first; the rest fills what's left, newest first.
+# Every country keeps a share of its own; see cap_feed for who gets the rest.
 FEED_MAX = int(os.environ.get("CAREEROS_FEED_MAX", "120000") or 120000)
 CORE4 = {"US", "GB", "IE", "NL"}
 
@@ -70,12 +71,22 @@ def cap_feed(records: list[dict], limit: int | None = None) -> tuple[list[dict],
     limit = FEED_MAX if limit is None else limit
     if len(records) <= limit:
         return records, 0
-    # The US, UK, Ireland and the Netherlands and remote roles first (junior and mid-level roles ahead of senior
-    # ones); then India and the other countries students go to; then the rest of the world. Each group newest first.
-    study = set(countries.STUDY)
+    # Every country keeps its newest roles, up to a fortieth of the list (3,000 of 120,000). Without that the largest one
+    # takes nearly everything: on 27 December 2026 the US had 86,006 roles and Germany 1,374, with 37,542 left out.
+    # What is left goes to the US, UK, Ireland and the Netherlands and remote roles (junior and mid-level roles ahead of
+    # senior ones); then India and the other countries students go to; then the rest of the world. Newest first.
+    study, share, seen = set(countries.STUDY), limit // 40, Counter()
+    own = set()
+    for r in records:
+        for c in r.get("countries") or ():
+            if seen[c] < share:
+                own.add(id(r))
+            seen[c] += 1
 
     def rank(r: dict) -> int:
         where = set(r.get("countries") or ())
+        if id(r) in own:
+            return -1
         if r.get("workMode") == "remote" or (CORE4 & where and not (r.get("facts") or {}).get("senior")):
             return 0
         if CORE4 & where:
