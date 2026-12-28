@@ -1,0 +1,63 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Job Application for Data Analyst at Northwind</title>
+<style>.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.iti__hide{display:none}.select__control{display:flex;border:1px solid #999;min-height:34px;width:600px}.select__value-container{display:grid;flex:1}.select__input{width:100%;min-width:2px;border:0;outline:0}.req{position:absolute;opacity:0;pointer-events:none;width:100%;bottom:0;left:0}.select-shell{position:relative}textarea{width:600px;height:80px}</style></head><body><h1>Data Analyst</h1>
+<!-- The parts of the form on job-boards.greenhouse.io as it was built on 28 December 2026, with a made-up employer. What a real
+     application got wrong that day: every list has an input whose own class says "select", one list only fills as you type,
+     the file box is taken away once a file is in it, a long question holds the word "batch", and after Submit the page asks
+     for a code it sent by email. -->
+<form id="application-form" class="application--form" method="get">
+<div class="input-wrapper"><label for="first_name" class="label">First Name<span aria-hidden="true">*</span></label><input id="first_name" class="input input__single-line" aria-label="First Name" aria-required="true" type="text"></div>
+<div class="input-wrapper"><label for="last_name" class="label">Last Name<span aria-hidden="true">*</span></label><input id="last_name" class="input input__single-line" aria-label="Last Name" aria-required="true" type="text"></div>
+<div class="input-wrapper"><label for="email" class="label">Email<span aria-hidden="true">*</span></label><input id="email" class="input input__single-line" aria-label="Email" aria-required="true" type="text"></div>
+<div id="s-country"></div>
+<div class="input-wrapper"><label id="phone-label" for="phone" class="label">Phone<span aria-hidden="true">*</span></label><div class="iti"><div class="iti__country-container"><button type="button" class="iti__selected-country" aria-label="Select country" aria-haspopup="dialog" aria-controls="iti-0__dropdown-content"></button><div id="iti-0__dropdown-content" class="iti__dropdown-content iti__hide" role="dialog"><input id="iti-0__search-input" type="search" class="iti__search-input" placeholder="Search" role="combobox" aria-autocomplete="list" aria-controls="iti-0__country-listbox" aria-label="Search"><ul id="iti-0__country-listbox" role="listbox"><li role="option">Afghanistan +93</li><li role="option">India +91</li><li role="option">United Kingdom +44</li></ul></div></div><input id="phone" class="input input__single-line iti__tel-input" aria-label="Phone" aria-required="true" type="tel"></div></div>
+<div id="s-candidate-location"></div><button type="button" class="btn--tertiary">Locate me</button>
+<div role="group" aria-labelledby="upload-label-resume" aria-required="true" class="file-upload"><div id="upload-label-resume" class="label upload-label">Resume/CV<span class="required">*</span></div><div class="file-upload__wrapper"><div class="button-container"><div class="secondary-button"><div><button type="button" class="btn btn--pill">Attach</button><label class="visually-hidden" for="resume">Attach</label><input id="resume" class="visually-hidden" type="file" accept=".pdf,.doc,.docx,.txt,.rtf"></div></div><div class="secondary-button"><button type="button" class="btn btn--pill">Dropbox</button></div><div class="secondary-button"><div><button type="button" class="btn btn--pill">Enter manually</button><label class="visually-hidden" for="resume_text">Enter manually</label></div></div><p class="file-upload__filetypes">Accepted file types: pdf, doc, docx, txt, rtf</p></div></div></div>
+<div role="group" aria-labelledby="upload-label-cover_letter" class="file-upload"><div id="upload-label-cover_letter" class="label upload-label">Cover Letter</div><div class="file-upload__wrapper"><div class="button-container"><div class="secondary-button"><div><button type="button" class="btn btn--pill">Attach</button><label class="visually-hidden" for="cover_letter">Attach</label><input id="cover_letter" class="visually-hidden" type="file"></div></div></div></div></div>
+<div class="input-wrapper"><label for="q1" class="label">LinkedIn Profile</label><input id="q1" class="input input__single-line" aria-label="LinkedIn Profile" aria-required="false" type="text"></div>
+<div id="s-q2"></div>
+<div class="input-wrapper"><label for="q4" class="label">What are your annual gross salary expectations?<span aria-hidden="true">*</span></label><input id="q4" class="input input__single-line" aria-label="What are your annual gross salary expectations?" aria-required="true" type="text"></div>
+<div id="s-q5"></div>
+<div class="input-wrapper"><label for="q7" class="label">Do you have hands-on experience designing and running production backend systems using TypeScript/Node.js and Python, including asynchronous processing (queues, batch jobs), CI/CD, and cloud infrastructure?<span aria-hidden="true">*</span></label><textarea id="q7" class="input input__multi-line" aria-label="Do you have hands-on experience designing and running production backend systems using TypeScript/Node.js and Python, including asynchronous processing (queues, batch jobs), CI/CD, and cloud infrastructure?" aria-required="true"></textarea></div>
+<div id="code"></div>
+<button type="submit" class="btn btn--pill">Submit application</button></form>
+<script>
+// A list drawn the way react-select draws it.
+const lists = {country: {label: 'Country', options: ['Germany +49', 'India +91', 'United Kingdom +44']},
+  'candidate-location': {label: 'Location (City)', search: q => ['Leeds, Alabama, United States', 'Leeds, England, United Kingdom', 'Leeds, Maine, United States', 'Bengaluru, Karnataka, India'].filter(x => x.toLowerCase().startsWith(q.toLowerCase()))},
+  q2: {label: 'Before applying, how did you first hear about Northwind?', options: ['I was already familiar with the brand', 'Job board', 'Social media', 'Referral']},
+  q5: {label: 'Please select your English level:', options: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']}};
+const state = {};
+// Built once, like the real one: the input stays the same element while the parts around it come and go.
+function make(id) {
+  const L = lists[id], s = state[id] = {open: false, val: '', typed: '', found: []}, host = document.getElementById('s-' + id);
+  host.innerHTML = '<div class="select"><div class="select__container"><label id="' + id + '-label" for="' + id + '" class="label select__label">' + L.label + '<span aria-hidden="true">*</span></label><div class="select-shell remix-css-b62m3t-container"><div><div class="select__control remix-css-13cymwt-control"><div class="select__value-container remix-css-hlgwow">'
+    + '<div class="select__input-container remix-css-19bb58m" data-value=""><input class="select__input" autocomplete="off" id="' + id + '" type="text" aria-autocomplete="list" aria-expanded="false" aria-haspopup="true" aria-invalid="false" aria-labelledby="' + id + '-label" aria-required="true" role="combobox" value=""></div></div>'
+    + '<div class="select__indicators"><button type="button" class="icon-button icon-button--sm" aria-label="Toggle flyout" tabindex="-1"></button></div></div><span class="menu-hole"></span></div><input required tabindex="-1" aria-hidden="true" class="remix-css-1a0ro4n-requiredInput req" value=""></div></div></div>';
+  const inp = document.getElementById(id), box = host.querySelector('.select__value-container'), hole = host.querySelector('.menu-hole');
+  const draw = () => {
+    box.querySelectorAll('.select__single-value, .select__placeholder').forEach(x => x.remove());
+    if (s.val && !s.typed) box.insertAdjacentHTML('afterbegin', '<div class="select__single-value remix-css-1dimb5e-singleValue">' + s.val + '</div>');
+    else if (!s.typed) box.insertAdjacentHTML('afterbegin', '<div class="select__placeholder" id="react-select-' + id + '-placeholder">Select...</div>');
+    if (s.val) host.querySelector('.req')?.remove();
+    inp.setAttribute('aria-expanded', s.open); s.open ? inp.setAttribute('aria-controls', 'react-select-' + id + '-listbox') : inp.removeAttribute('aria-controls');
+    if (inp.value !== s.typed) inp.value = s.typed; inp.parentElement.dataset.value = s.typed;
+    const opts = L.options || s.found;
+    hole.innerHTML = s.open ? '<div class="select__menu"><div class="select__menu-list" role="listbox" id="react-select-' + id + '-listbox">' + (opts.length ? opts.map((o, i) => '<div class="select__option" role="option" id="react-select-' + id + '-option-' + i + '">' + o + '</div>').join('') : '<div class="select__menu-notice">No options</div>') + '</div></div>' : '';
+    hole.querySelectorAll('[role=option]').forEach(o => o.addEventListener('click', () => { s.val = o.textContent; s.open = false; s.typed = ''; draw(); }));
+  };
+  host.querySelector('.select__control').addEventListener('mousedown', () => { s.open = !s.open; draw(); inp.focus(); });
+  inp.addEventListener('input', () => { if (!s.open) { inp.value = ''; return; } s.typed = inp.value; draw(); if (L.search) { const q = s.typed; setTimeout(() => { if (s.typed === q) { s.found = q ? L.search(q) : []; draw(); } }, 150); } });
+  inp.addEventListener('keydown', e => { if (e.key === 'Escape') { s.open = false; s.typed = ''; draw(); } });
+  inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp && s.open) { s.open = false; s.typed = ''; draw(); } }, 0));
+  draw();
+}
+Object.keys(lists).forEach(make);
+// A file goes to the employer's store and its name takes the place of the buttons, the box included.
+for (const id of ['resume', 'cover_letter']) document.getElementById(id).addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; window['had_' + id] = f.name; e.target.closest('.file-upload__wrapper').innerHTML = '<div class="file-upload__filename"><p>' + f.name + '</p><button type="button" aria-label="Remove file">x</button></div>'; });
+// Submit asks for a code first, then says thank you. With ?back it goes to the posting and says nothing.
+let asked = false;
+document.getElementById('application-form').addEventListener('submit', e => { e.preventDefault(); window.presses = (window.presses || 0) + 1;
+  if (!asked) { asked = true; document.getElementById('code').innerHTML = '<p>A verification code was sent to ' + document.getElementById('email').value + '. To submit your application, enter the 8-character code to confirm you\'re a human.</p><fieldset><legend>Security code</legend>' + Array.from({length: 8}, (_, i) => '<input id="security-input-' + i + '" maxlength="1" required aria-label="Security code character ' + (i + 1) + '" style="width:24px">').join('') + '</fieldset>'; return; }
+  window.sent = Object.fromEntries([...document.querySelectorAll('#application-form input[id], #application-form textarea[id]')].map(x => [x.id, x.value]));
+  document.body.innerHTML = location.search.includes('back') ? '<h1>Data Analyst</h1><p>We are Northwind.</p><button>Apply</button>' : '<h1>Thank you for applying.</h1><p>Your application has been received.</p>'; });
+</script></body></html>

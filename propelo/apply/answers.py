@@ -216,6 +216,12 @@ def _years_total(ctx: Context) -> float | None:
     return None if months is None else round(months / 12, 1)
 
 
+def _essay(f: Field) -> bool:
+    """A question that wants sentences: a large box with more than a few words above it, or a long question in any box."""
+    words = len(f.label.split())
+    return words > 18 or (f.type == "textarea" and words > 6)
+
+
 def _rule_based(f: Field, ctx: Context):
     """Return (value, confidence, source) or None if no rule applies."""
     L = f.label.lower()
@@ -247,6 +253,12 @@ def _rule_based(f: Field, ctx: Context):
             c = ctx.package.get("cover_letter_file")
             return (c, HIGH, "package cover letter") if c else None
         return None
+
+    # A question to be answered in sentences is never a fact from the profile. On 28 December 2026 a real form asked about
+    # "asynchronous processing (queues, batch jobs)" in a large box and got a graduation year, because of the word "batch".
+    if _essay(f):
+        note = ctx.package.get("cover_note") if re.search(r"cover (letter|note)|additional information|anything else", L) else None
+        return (note, HIGH, "package cover note") if note else None
 
     if re.search(r"(12th|class ?12|xii|higher secondary)", L):
         return (ctx.p("education.class12"), HIGH, "profile education.class12")
@@ -280,7 +292,7 @@ def _rule_based(f: Field, ctx: Context):
             v = ctx.p(key)
             return (v, HIGH, f"profile {key}") if v not in (None, "") else (None, ESCALATE, f"profile {key} is empty")
 
-    if re.search(r"graduat|year of passing|passing year|batch", L):
+    if re.search(r"graduat|year of passing|passing year|\bbatch\b(?! (jobs?|process|size|scripts?|files?)\b)", L):
         return (ctx.p("education.graduation_year"), HIGH, "profile education.graduation_year")
     if re.search(r"backlog", L):
         return _flag(ctx, "education.backlogs", bool(ctx.p("education.backlogs")))

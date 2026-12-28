@@ -31,7 +31,14 @@ LIB = r"""
   const SENDS = /^(submit|send|apply)( (my |your |this |the )?(application|form|now))?$|^complete (my |your )?application$/i;
   const senders = ks => { const all = ks.map(k => at(k)[0] || at(k + '-0')[0]).filter(Boolean), end = all[all.length - 1]; if (!end) return []; const form = end.closest('form');
     return deep('button, input[type=submit], [role=button]').filter(b => seen(b) && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && SENDS.test((b.tagName === 'INPUT' ? b.value : T(b) || b.getAttribute('aria-label') || '').trim()) && (form ? b.form === form || form.contains(b) : end.compareDocumentPosition(b) & 4)); };
-  const chosen = e => { if (e.tagName !== 'INPUT') return T(e); const box = e.closest('[class*="container"], [class*="select"], .field') || e.parentElement; return T(box && box.querySelector('[class*="singleValue"], [class*="single-value"]')) || e.value; };
+  // What a list shows as chosen. The box itself can carry a class with "select" in it, so the search starts at its parent
+  // and stops before it would reach another question.
+  const chosen = e => { if (e.tagName !== 'INPUT') return T(e); for (let p = e.parentElement, i = 0; p && i < 7; p = p.parentElement, i++) { const v = p.querySelector('[class*="singleValue"], [class*="single-value"]'); if (v) return T(v); if ([...p.querySelectorAll('input, select, textarea')].filter(x => x !== e && x.type !== 'hidden' && x.getAttribute('aria-hidden') !== 'true').length) break; } return e.value; };
+  // Typed the way a person does, for a list that only fills once there are letters in it.
+  const typeIn = (e, v) => { e.focus({preventScroll: true}); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, v); e.dispatchEvent(new InputEvent('input', {bubbles: true, composed: true, data: v, inputType: 'insertText'})); };
+  const low = s => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
+  // The box around a file question. The form may take the file box away once a file is in it, and show its name here.
+  const fileBox = e => e.closest('[role=group], fieldset, [class*="upload"], .field') || e.parentElement?.parentElement || e.parentElement;
 """
 
 READ = "async () => {" + LIB + r"""
@@ -55,7 +62,7 @@ READ = "async () => {" + LIB + r"""
   // The nearest title around something, without straying into the next question.
   const over = (e, not) => { for (let p = e.parentElement, i = 0; p && i < 7; p = p.parentElement, i++) { if ([...p.querySelectorAll('input:not([type=hidden]), select, textarea')].some(x => !e.contains(x) && x !== e && seen(x))) return ['', null]; const by = p.getAttribute('aria-labelledby'), l = by && p.getRootNode().getElementById?.(by) || [...p.querySelectorAll('label, legend, [class*="label"], [class*="heading"]')].find(x => T(x) && !not.test(T(x))); if (l && T(l) && !not.test(T(l))) return [T(l), l]; } return ['', null]; };
   const star = /[*✱]\s*$|\(required\)\s*$/i, out = [], done = new Set(); let n = 0;
-  deep('[data-propelo-k]').forEach(e => e.removeAttribute('data-propelo-k'));
+  deep('[data-propelo-k]').forEach(e => e.removeAttribute('data-propelo-k')); deep('[data-propelo-box]').forEach(e => e.removeAttribute('data-propelo-box'));
   for (const e of deep('input, select, textarea, button[aria-haspopup=listbox], [role=combobox], [role=group], [role=radiogroup], fieldset')) {
     if (/^(group|radiogroup)$/.test(e.getAttribute('role')) || e.tagName === 'FIELDSET') {
       const all = choices(e); if (done.has(e) || all.length < 2 || all.length > 12 || !all.every(seen) || [...e.querySelectorAll('[role=group], [role=radiogroup]')].some(g => choices(g).length)) continue;
@@ -89,7 +96,8 @@ READ = "async () => {" + LIB + r"""
     if (about && !/resume|\bcv\b|curriculum|cover|transcript|portfolio/i.test(label)) { const [t, l] = over(e, /^(attach|upload|choose|browse|enter manually|drop|or )/i); if (t) { label = t.slice(0, 200); title = l; } }
     const f = {k, label, type, required: e.required || e.getAttribute('aria-required') === 'true' || star.test(label) || starred(title), options: [], accept: e.accept || '', max: e.maxLength > 0 ? e.maxLength : 0};
     if (type === 'select') f.options = [...e.options].filter(o => !o.disabled && o.value !== '').map(o => T(o) || o.text.trim());
-    if (type === 'combobox') { const had = scrollY; f.options = (await openList(e)).map(T).filter(Boolean); if (f.options.length > 400) f.options = []; await shut(e); scrollTo(0, had); }
+    if (type === 'combobox') { const had = scrollY; f.options = (await openList(e)).map(T).filter(Boolean); if (f.options.length > 400) f.options = []; f.search = !f.options.length && e.tagName === 'INPUT' && !e.readOnly; await shut(e); scrollTo(0, had); }
+    if (type === 'file') fileBox(e)?.setAttribute('data-propelo-box', k);
     out.push(f);
   }
   const words = document.body ? document.body.innerText : '';
@@ -101,7 +109,7 @@ READ = "async () => {" + LIB + r"""
     password: vis('input[type=password]')};
 }"""
 
-TYPE = "async ({k, type, value}) => {" + LIB + r"""
+TYPE = "async ({k, type, value, find}) => {" + LIB + r"""
   const same = (a, b) => a.replace(/\s+/g, ' ').trim() === String(b).replace(/\s+/g, ' ').trim();
   if (type === 'radio') { const all = deep('[data-propelo-k^="' + k + '-"]'), e = all[value]; if (!e) return false; if (!e.checked) e.click(); return e.checked; }
   if (type === 'buttons') { const b = deep('[data-propelo-k^="' + k + '-"]')[value]; if (!b || b.type === 'submit') return false; if (!isOn(b)) press(b); await rest(80); return isOn(b); }
@@ -109,7 +117,18 @@ TYPE = "async ({k, type, value}) => {" + LIB + r"""
   if (type === 'checkbox') { if (e.checked !== value) e.click(); return e.checked === value; }
   e.scrollIntoView({block: 'center'});
   if (type === 'select') { const o = [...e.options].find(o => same(T(o) || o.text, value)); if (!o) return false; put(e, o.value); return e.value === o.value; }
-  if (type === 'combobox') { const o = (await openList(e)).find(o => same(T(o), value)); if (!o) { await shut(e); return false; } press(o); await rest(150); const got = chosen(e); if (list(e).length) await shut(e); return got.includes(String(value).trim()) || same(got, value); }
+  if (type === 'combobox') {
+    let o = (await openList(e)).find(o => same(T(o), value));
+    if (!o && find) {     // a list that fills as you type: the place they named, and only a choice that holds every part of it
+      typeIn(e, find); let all = [];
+      for (let i = 0; i < 40 && !all.length; i++) { await rest(120); all = list(e); }
+      await rest(200); all = list(e);
+      const parts = low(value).split(',').map(x => x.trim()).filter(Boolean), fits = all.filter(x => low(T(x)).startsWith(low(find)) && parts.every(p => low(T(x)).includes(p)));
+      o = all.find(x => same(T(x), value)) || (fits.length === 1 || fits.length && parts.length > 1 ? fits[0] : null);
+      if (!o) { typeIn(e, ''); await shut(e); return false; }
+      press(o); await rest(200); const got = chosen(e); if (list(e).length) await shut(e); return !!got && low(got).startsWith(low(find));
+    }
+    if (!o) { await shut(e); return false; } press(o); await rest(150); const got = chosen(e); if (list(e).length) await shut(e); return got.includes(String(value).trim()) || same(got, value); }
   put(e, String(value)); await rest(20); return e.value === String(value) || type === 'tel' && e.value.replace(/\D/g, '').endsWith(String(value).replace(/\D/g, '').slice(-7));
 }"""
 
@@ -119,18 +138,25 @@ FILE = "(k) => {" + LIB + " return at(k)[0]; }"
 # turned up since, `send` the words on the button that sends it. A private box only says whether something is in it.
 LOOK = "(rows) => {" + LIB + r"""
   const now = {}, filled = []; let here = 0; const bad = [];
-  for (const {k, type} of rows) {
+  for (const {k, type, name} of rows) {
     if (type === 'secret') { const e = at(k)[0] || at(k + '-0')[0]; if (e) { here++; if (/^(radio|checkbox)$/.test(e.type) ? e.checked : e.value) filled.push(k); if (e.getAttribute('aria-invalid') === 'true') bad.push(k); } continue; }
     if (type === 'radio' || type === 'many') { const all = deep('[data-propelo-k^="' + k + '-"]'); if (!all.length) continue; here++; now[k] = all.map((x, i) => x.checked ? i : -1).filter(i => i >= 0); if (all.some(x => x.getAttribute('aria-invalid') === 'true')) bad.push(k); continue; }
     if (type === 'buttons') { const all = deep('[data-propelo-k^="' + k + '-"]'); if (!all.length) continue; here++; now[k] = all.map((b, i) => isOn(b) ? i : -1).filter(i => i >= 0); continue; }
+    if (type === 'file') {       // in the box, or named beside it once the form has taken the box away
+      const e = at(k)[0], box = deep('[data-propelo-box="' + k + '"]')[0]; if (!e && !box) continue; here++;
+      now[k] = [...(e && e.files || [])].map(f => f.name).join(', ') || (name && box && T(box).includes(name) ? name : '');
+      if (e && e.getAttribute('aria-invalid') === 'true') bad.push(k); continue; }
     const e = at(k)[0]; if (!e) continue; here++;
-    now[k] = type === 'file' ? [...(e.files || [])].map(f => f.name).join(', ') : type === 'checkbox' ? e.checked : type === 'select' ? (e.value ? T(e.selectedOptions[0]) : '') : type === 'combobox' ? chosen(e) : e.value;
+    now[k] = type === 'file' ? '' : type === 'checkbox' ? e.checked : type === 'select' ? (e.value ? T(e.selectedOptions[0]) : '') : type === 'combobox' ? chosen(e) : e.value;
     if (e.getAttribute('aria-invalid') === 'true') bad.push(k);
   }
   const more = deep('input, select, textarea, [role=combobox]').filter(e => !e.hasAttribute('data-propelo-k') && (e.required || e.getAttribute('aria-required') === 'true') && !e.disabled && !e.readOnly && !/^(hidden|submit|button|image|reset|radio)$/.test(e.type) && seen(e) && !e.closest('[aria-hidden=true]')).length;
   // What the browser itself would refuse to send. Asked without checkValidity(), which would make the page react.
   const form = senders(rows.map(r => r.k))[0]?.form, stuck = form && !form.noValidate ? [...form.elements].filter(e => e.matches('input, select, textarea') && e.matches(':invalid')).map(e => e.closest('[data-propelo-k]')?.getAttribute('data-propelo-k') || '') : [];
-  return {now, here, bad, filled, more, stuck, robot: robot(), send: senders(rows.map(r => r.k)).map(b => T(b) || b.value || b.getAttribute('aria-label')), text: document.body ? document.body.innerText.slice(0, 200000) : '', url: location.href};
+  // A code sent by email or text to check that a person is there. It is never ours to read or type.
+  const words = document.body ? document.body.innerText : '';
+  const code = /(verification|security|confirmation) code|one[- ]time (code|password)|enter the \S+ ?(digit|character) code/i.test(words) && deep('input').some(e => !e.hasAttribute('data-propelo-k') && seen(e) && !e.disabled && !/^(hidden|submit|button|file|checkbox|radio|search)$/.test(e.type));
+  return {now, here, bad, filled, more, stuck, code, robot: robot(), send: senders(rows.map(r => r.k)).map(b => T(b) || b.value || b.getAttribute('aria-label')), text: document.body ? document.body.innerText.slice(0, 200000) : '', url: location.href};
 }"""
 
 # The one script that sends. Exactly one button may look like Submit; with none, or two, it does nothing.
