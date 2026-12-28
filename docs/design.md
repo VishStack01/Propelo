@@ -65,16 +65,52 @@ size is built from one source file by `design/app-icon/build_icons.py`; purple a
   the only glossy thing on a page: a lighter cap across its top half, a one-pixel edge and a short drop shadow in
   its own colour. Cards, panels, notes and pages stay flat. Other shadows are neutral, soft, and only on a card
   that floats over a panel.
+- **The one decoration is a sticker,** and only on the website, in the few places listed under Stickers. Its edge,
+  light and shadow are drawn into the picture; CSS adds none.
 
-**People.** The only illustrations on the pages are young people from [Open Peeps](https://www.openpeeps.com/) by Pablo
+**People.** The people on the pages are young characters from [Open Peeps](https://www.openpeeps.com/) by Pablo
 Stanley (CC0), recoloured to this palette by `scripts/peeps` (`scripts/peeps/cast.json` lists every character and
-where it is used). The drawing in the app icon is separate: it came with the owner's icon file.
+where it is used). The drawing in the app icon is separate: it came with the owner's icon file. The only other
+illustrations are the website's stickers, below.
 
 - Where: the sign-up board, the 404 page, the app's first-run questions and its bare empty states. The marketing
   website has none. A page gets one or two, never one per section.
 - Who: only young characters, with a range of skin tones and hair. The script refuses the grey-haired heads.
 - How: standing beside a card, sitting on its edge, or behind its lower edge. They never cover text.
 - Dark mode: a thin paper outline, like a sticker cut from the page. Decorative, so `alt=""` and `aria-hidden`.
+
+## Stickers
+
+Drawn for Propelo, for the website only. A visitor should notice one at a time, and each one should help them
+understand the words beside it. A sticker that only fills empty space is left out. Fewer is better than one weak
+placement.
+
+- **Where, and nowhere else.** Home page: "You say yes" beside the lower right corner of the Command key, the
+  follow-up day under the words of "You always know what's next", the mug on the lower right corner of the founder's
+  letter, the locked laptop under "It stays with you". One each beside the headline of the sponsor check, "Is this
+  job real?" and the UK, US, Ireland and Netherlands visa-jobs pages. The lost suitcase on the 404 page.
+- **Never** on a headline or main button, a real picture of the app, the job counts, the Find, Check, Apply demo, the
+  night-sky map, the ten helpers, the prices, the questions, the closing line of people, the footer, the privacy or
+  docs pages, or the job list. Not in the desktop app.
+- **One in view at a time** on a laptop screen. Never two side by side, never a pile, never a row.
+- **Size.** 128 to 160 px wide on a desktop, 96 to 112 px on a phone, so that the stickers on one page carry about
+  the same weight. A narrow drawing gets the wider file.
+- **Tilt.** Between 4 and 10 degrees, some left and some right, never the same angle twice in a row.
+- **Place.** Lined up with the page's columns by the drawing, not by the edge of the file. At least 24 px from any
+  text or button. It may overlap the edge of the Command key or the letter card by up to a quarter of its size. It
+  never covers words, buttons, links or a face. Where it doesn't fit at 390 px it is hidden, not squeezed in.
+  Nothing else on the page moves to make room.
+- **Nothing added.** No CSS shadow, border, background, rounded corner, filter or glow. No recolouring or cropping.
+- **Movement.** It may land once when it first comes into view: from 1.12 times its size and 6 more degrees of turn,
+  settling in 0.35 s on the page's own curve. No loop, float, wiggle, parallax or hover. With Reduce Motion, or with
+  no JavaScript, it is simply there.
+- **Not a control.** `pointer-events: none`, `alt=""`, `aria-hidden="true"`. If the words on a sticker matter, they
+  are already in the page's own text.
+- **Code.** One `.sticker` class in `website/assets/stickers.css`, with `--w`, `--tilt` and `--pull` set on the picture.
+  Every picture has its width and height, `decoding="async"`, and `loading="lazy"` unless it is on the first screen.
+  Only the files a page uses are in `website/assets/stickers`.
+- **Not used yet:** "Paid once" (prices aren't confirmed), "Six free applications" (not live), and "Hand over the
+  boring half" on the home page (it repeats the headline). The app's and the marketing stickers are not for the website.
 
 ## Typography
 

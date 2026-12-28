@@ -144,6 +144,10 @@ def pick(records: list[dict], code: str, now: datetime) -> list[dict]:
     return rows
 
 
+# The country pages that carry a sticker beside the headline: the file, and its turn. No two neighbours turn the same way.
+STICKER = {"uk": ("w14-tag-uk", "-6deg"), "usa": ("w15-tag-us", "5deg"), "ireland": ("w16-tag-ireland", "-8deg"), "netherlands": ("w17-tag-netherlands", "7deg")}
+
+
 def _shell(site_dir: Path) -> tuple[str, str, str] | None:
     """(head up to the page's own styles, the menu, the footer) from the website's own pages."""
     src = site_dir / "check.html"
@@ -230,7 +234,10 @@ def visa_pages(records: list[dict], out: Path, site_dir: Path, scan_at: datetime
         ld = {"@context": "https://schema.org", "@type": "ItemList", "name": f"{TITLE[slug]} jobs with a sponsorship signal", "numberOfItems": len(rows),
               "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": f'{r["title"]} at {r["company"]}', "url": f'jobs.html#/job/{r["id"]}'}
                                   for i, r in enumerate(rows[:30])]}
-        body = (f'<body class="inner" data-page="visa-jobs">\n{nav}<main id="main" class="vj"><div class="wrap">'
+        tag = STICKER.get(slug)             # a luggage tag beside the headline, on the four countries that have one
+        sticker = (f'<img class="sticker by-head" src="assets/stickers/{tag[0]}.webp" width="512" height="512" alt="" aria-hidden="true" decoding="async" '
+                   f'style="--w:160px;--tilt:{tag[1]};--pull:20px">') if tag else ""
+        body = (f'<body class="inner" data-page="visa-jobs">\n{nav}<main id="main" class="vj"><div class="wrap">{sticker}'
                 f'<h1>{TITLE[slug]} jobs at employers that can <mark>sponsor you</mark></h1>'
                 f'<p class="sub">Recent entry and mid-level roles in {name}, read straight from company career pages. {escape(rule)} '
                 f'Roles that say they cannot sponsor are left out.</p>'
@@ -240,7 +247,8 @@ def visa_pages(records: list[dict], out: Path, site_dir: Path, scan_at: datetime
                 f'{tabs(slug)}<div class="vj-list">{items}</div></div></main>\n{footer}\n'
                 f'<script type="application/ld+json">{json.dumps(ld, separators=(",", ":"))}</script>')
         fname = f"visa-jobs-{slug}.html"
-        (out / fname).write_text(_head(base_head, title, desc) + STYLE + body + tail, encoding="utf-8")
+        land = '\n<script src="assets/stickers.js" defer></script>' if tag else ""
+        (out / fname).write_text(_head(base_head, title, desc) + STYLE + body + land + tail, encoding="utf-8")
         pages.append(fname)
         md = [f"# {TITLE[slug]} jobs at employers that can sponsor a visa", "",
               f"Updated {when} by [Propelo](https://propelo.org/?src=github-list). {rule} A signal means the employer can sponsor, not that this role is sponsored.", "",
