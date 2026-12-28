@@ -46,6 +46,8 @@ class Guard extends React.Component<{ children: React.ReactNode }, { bad: boolea
   render() { return this.state.bad ? <div className="grid h-full place-items-center p-8 text-center"><div className="flex flex-col items-center gap-3"><p>Something in this window broke. Your data is safe on this computer.</p><button type="button" className="cursor-pointer rounded-lg bg-ink px-4 py-2 font-semibold text-paper" onClick={() => location.reload()}>Reload the window</button></div></div> : this.props.children }
 }
 
+/* A file dropped beside the box would replace the app with that file. */
+for (const e of ["dragover", "drop"]) addEventListener(e, x => x.preventDefault())
 const root = createRoot(document.getElementById("root")!)
 const show = (node: React.ReactNode) => root.render(<Guard><InkProvider>{node}</InkProvider></Guard>)
 

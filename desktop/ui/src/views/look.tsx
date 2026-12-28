@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { LinkButton } from "@/app/bits"
 import { asBase64, must } from "@/lib/api"
-import { find, get, load, set, useApp } from "@/lib/store"
+import { find, load, set, useApp } from "@/lib/store"
 import { num } from "@/lib/words"
 
 const FIRST = ["GB", "US", "IE", "NL"]
@@ -75,7 +75,7 @@ export function Look({ first }: { first?: boolean }) {
         {error ? <FieldError>{error}</FieldError> : null}
         <div className="flex gap-2">
           <Button type="submit" size="lg" disabled={!!busy}>{busy || "Find my jobs"}</Button>
-          {get().hunt?.profile ? <Button type="button" size="lg" variant="ghost" onClick={() => set({ editing: false })}>Cancel</Button> : null}
+          <Button type="button" size="lg" variant="ghost" onClick={() => set({ editing: false })}>{h.profile ? "Cancel" : "Back"}</Button>
         </div>
       </FieldGroup>
     </form>

@@ -23,9 +23,9 @@ export function Says({ bot, when, children }: { bot: string; when?: string; chil
 export const You = ({ children }: { children: React.ReactNode }) => <div className="flex animate-in justify-end pl-14 duration-300 fade-in slide-in-from-bottom-1" data-says="you"><div className="bubble mine tail whitespace-pre-wrap">{children}</div></div>
 
 /** Work in progress, stamped with where it stands. */
-export function Note({ title, stamp, ink = "red", value, max, children, className }: { title: string; stamp?: string; ink?: "red" | "green" | "ink"; value?: number; max?: number; children?: React.ReactNode; className?: string }) {
+export function Note({ title, stamp, ink = "red", value, max, children, className, quiet }: { quiet?: boolean; title: string; stamp?: string; ink?: "red" | "green" | "ink"; value?: number; max?: number; children?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("bubble task w-full! py-4!", className)} role="status">
+    <div className={cn("bubble task w-full! py-4!", className)} role={quiet ? undefined : "status"}>
       <div className="flex min-h-9 items-center justify-between gap-4"><b className="text-[16.5px] leading-snug font-semibold">{title}</b>{stamp ? <Stamp key={stamp} text={stamp} ink={ink} w={118} h={36} tilt={-4} className="-my-1 shrink-0 animate-in duration-200 zoom-in-125 fade-in" /> : null}</div>
       {value !== undefined || max !== undefined ? <Bar value={value} max={max} /> : null}
       {children ? <div className="mt-2.5">{children}</div> : null}

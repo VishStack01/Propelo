@@ -176,10 +176,19 @@ class Hunt:
         r = self.store.get("hunt:resume")
         return {"name": r["name"], "at": r["at"], "words": len(r["text"].split()), "skills": tags.skills("", r["text"], limit=12)} if r else None
 
+    def save_welcome(self, draft) -> dict:
+        """The first run, half done: what was typed so far, so that closing the app loses nothing. Gone when it is finished."""
+        if draft is not None and (not isinstance(draft, dict) or len(json.dumps(draft)) > 20_000):
+            raise ValueError("That couldn't be saved.")
+        self.store.put("hunt:welcome", draft)
+        if draft is None:
+            self.store._wipe_log()
+        return {"ok": True}
+
     # ---- finding
     def state(self) -> dict:
         counts = {r["stage"]: r["n"] for r in self.store._q("SELECT stage, COUNT(*) n FROM hunt_jobs GROUP BY stage")}
-        return {"profile": self.store.get("hunt:profile"), "resume": self._resume_public(), "run": self._run or self.store.get("hunt:run"), "counts": counts,
+        return {"profile": self.store.get("hunt:profile"), "welcome": self.store.get("hunt:welcome"), "resume": self._resume_public(), "run": self._run or self.store.get("hunt:run"), "counts": counts,
                 "countries": sorted(({"code": c, "name": countries.name_of(c)} for c in countries.NAMES), key=lambda c: c["name"])}
 
     def find(self) -> dict:
@@ -382,6 +391,10 @@ class Hunt:
         if route == ("PUT", "/v1/hunt/resume"):
             b = body()
             return {"resume": self.save_resume(b.get("name") or "", b.get("data") or "")}
+        if route == ("GET", "/v1/hunt/resume"):          # its words, for the window to read into the first run's pages
+            return {"text": (self.store.get("hunt:resume") or {}).get("text", "")}
+        if route == ("PUT", "/v1/hunt/welcome"):
+            return self.save_welcome(body().get("draft"))
         if route == ("DELETE", "/v1/hunt/resume"):
             self.delete_resume()
             return {"ok": True}

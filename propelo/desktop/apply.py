@@ -55,6 +55,7 @@ def own_words(text: str) -> str:
 
 DETAILS = {  # what the person can save, and where the answer rules look for it
     "first_name": "identity.first_name", "last_name": "identity.last_name", "email": "identity.email", "phone": "identity.phone", "city": "identity.city",
+    "region": "identity.state", "address": "identity.address", "postcode": "identity.postcode",
     "linkedin": "identity.linkedin", "github": "identity.github", "website": "identity.portfolio", "company": "work.current_company", "job_title": "work.current_title",
     "college": "education.college", "degree": "education.degree", "field": "education.branch", "graduation_year": "education.graduation_year"}
 NEEDED = ("first_name", "last_name", "email", "phone")

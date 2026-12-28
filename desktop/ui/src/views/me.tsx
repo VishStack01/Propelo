@@ -11,8 +11,8 @@ import { asBase64, must } from "@/lib/api"
 import { applyDo, go, load, oops, say, useApp } from "@/lib/store"
 import { day, inside } from "@/lib/words"
 
-const FIRST: [string, string, string, string?][] = [["first_name", "First name", "given-name"], ["last_name", "Last name", "family-name"], ["email", "Email", "email", "email"], ["phone", "Phone, with country code", "tel", "tel"], ["city", "City you live in", "address-level2"], ["linkedin", "LinkedIn address", "url"]]
-const MORE: [string, string, string, string?][] = [["github", "GitHub address", "url"], ["website", "Website or portfolio", "url"], ["company", "Current employer", "organization"], ["job_title", "Current job title", "organization-title"], ["degree", "Highest degree", "off"], ["field", "Field of study", "off"], ["college", "University", "off"], ["graduation_year", "Graduation year", "off"]]
+const FIRST: [string, string, string, string?][] = [["first_name", "First name", "given-name"], ["last_name", "Last name", "family-name"], ["email", "Email", "email", "email"], ["phone", "Phone, with country code", "tel", "tel"], ["city", "City you live in", "address-level2"], ["region", "State, county or province", "address-level1"], ["linkedin", "LinkedIn address", "url"]]
+const MORE: [string, string, string, string?][] = [["github", "GitHub address", "url"], ["website", "Website or portfolio", "url"], ["address", "Street address", "address-line1"], ["postcode", "Postcode or ZIP", "postal-code"], ["company", "Current employer", "organization"], ["job_title", "Current job title", "organization-title"], ["degree", "Highest degree", "off"], ["field", "Field of study", "off"], ["college", "University", "off"], ["graduation_year", "Graduation year", "off"]]
 const NEED = new Set(["first_name", "last_name", "email", "phone"])
 
 export function ResumePicker({ children = "Add your resume", variant = "outline" as const }: { children?: React.ReactNode; variant?: "outline" | "default" }) {
@@ -55,15 +55,16 @@ export function DetailsForm({ onSaved, short }: { onSaved?: () => void; short?: 
   )
 }
 
+export const YesNo = ({ id, q, v, set }: { id: string; q: string; v: boolean | null; set: (b: boolean) => void }) => (
+  <div role="radiogroup" aria-label={q} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 first:border-t-0"><span className="min-w-0 flex-1 basis-[240px]">{q}</span>
+    <span className="flex gap-2">{[true, false].map(x => <Button key={String(x)} type="button" size="sm" role="radio" aria-checked={v === x} variant={v === x ? "bot" : "outline"} data-right={`${id}-${x ? "yes" : "no"}`} onClick={() => set(x)}>{x ? "Yes" : "No"}</Button>)}</span></div>
+)
+
 /** Two plain questions about one country. Nothing is picked for the person, and neither is saved without the other. */
 export function RightsForm({ code, name }: { code: string; name: string }) {
   const [a, setA] = React.useState<boolean | null>(null), [n, setN] = React.useState<boolean | null>(null)
-  const pick = (id: string, q: string, v: boolean | null, set: (b: boolean) => void) => (
-    <div role="radiogroup" aria-label={q} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 first:border-t-0"><span className="min-w-0 flex-1 basis-[240px]">{q}</span>
-      <span className="flex gap-2">{[true, false].map(x => <Button key={String(x)} type="button" size="sm" role="radio" aria-checked={v === x} variant={v === x ? "bot" : "outline"} data-right={`${id}-${x ? "yes" : "no"}`} onClick={() => set(x)}>{x ? "Yes" : "No"}</Button>)}</span></div>
-  )
   return (
-    <div>{pick("authorized", `May you work in ${inside(name)} today?`, a, setA)}{pick("needs", `Will you need an employer to sponsor you there, now or later?`, n, setN)}
+    <div><YesNo id="authorized" q={`May you work in ${inside(name)} today?`} v={a} set={setA} /><YesNo id="needs" q="Will you need an employer to sponsor you there, now or later?" v={n} set={setN} />
       <Button type="button" className="mt-1" disabled={a === null || n === null} onClick={() => void applyDo("rights", { country: code, authorized: a, needs_sponsorship: n }, "PUT")}>Save for {inside(name)}</Button></div>
   )
 }

@@ -12,7 +12,7 @@ export interface Job {
 }
 export interface Run { state: string; text: string; read: number; added: number; jobsAt?: string; finishedAt?: string }
 export interface Profile { roles: string[]; years: number | null; home: string; countries: string[]; remote: boolean; needsVisa: boolean }
-export interface Hunt { profile: Profile | null; resume: { name: string; words: number; skills: string[] } | null; run: Run | null; counts: Record<string, number>; countries: { code: string; name: string }[] }
+export interface Hunt { profile: Profile | null; resume: { name: string; words: number; skills: string[] } | null; welcome?: any; run: Run | null; counts: Record<string, number>; countries: { code: string; name: string }[] }
 export interface FieldSpec { id: string; label: string; type: string; hint?: string; when?: string; options?: { value: string; label: string; shows?: string[] }[] }
 export interface Bot { id: string; name: string; original: string; colour: string; part: string; does: string; last?: { at: string; text: string }; tasks: { id: string; label: string; fields: FieldSpec[] }[]; features: { n: number; name: string; state: string; note: string }[] }
 export interface TeamInfo { bots: Bot[]; jobs: { id: string; label: string }[]; visa: Record<string, any>; me: Record<string, string> }
