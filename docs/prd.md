@@ -1,7 +1,7 @@
 # Product requirements
 
 What Propelo is for, who it is for, what it must do and how we will know it works. Written from the code on
-`main` (version 2.16.2) on 2 December 2026. Deeper detail lives in [docs/product/](product/README.md); this page
+`main` (version 2.16.2) on 2 December 2026; the overview was brought up to date on 27 December 2026. Deeper detail lives in [docs/product/](product/README.md); this page
 is the short version a new person reads first.
 
 Two things are true today and shape everything below: **no one has paid for Propelo yet**, and **no student has
@@ -9,23 +9,26 @@ been watched using it**. Where a statement comes from public sources instead of 
 
 ## Product overview
 
-Propelo is a job-search service for international students and graduates who need an employer that can sponsor
+Propelo is an app for Mac and Windows, with a public job board, for international students and graduates who need an employer that can sponsor
 their visa. It reads open roles straight from employers' own career pages every hour, tells the person what each
 employer's sponsorship record is and what the posting itself says, checks the role against the person's own rules
-with a quote from the posting, and helps them apply with a resume that contains only what is true. The person
-presses Submit.
+with a quote from the posting, and helps them apply with only what is true. In the app, Propelo fills in the
+employer's form and sends it once, after the person's yes to exactly what it holds. Nothing is sent without that yes.
 
-It covers four countries: the United States, the United Kingdom, Ireland and the Netherlands.
+Jobs come from any country. Visa rules and pay checks cover four: the United States, the United Kingdom, Ireland and
+the Netherlands.
 
 | Surface | What it is | Where |
 |---|---|---|
 | Website | Landing page, public job board, scam check, sponsor check, docs | `website/`, built by `propelo site`, served from propelo.org |
-| Web app | The signed-in workspace: Today, Discover, Pipeline, Prep and outreach, Career Brain | `dashboard/app.html`, served by Propelo Cloud at app.propelo.org |
+| Mac and Windows app | The product: jobs, applications, ten helpers, Ask, voice and the notch, on the person's own computer. Built and tested, not released | `desktop/`, `propelo/desktop/`, [docs/desktop/](desktop/README.md) |
+| Account service | Sign-in by email code, linking the app, passes. Built, not deployed | `service/` |
+| Earlier web app | The signed-in workspace of the hosted version: Today, Discover, Pipeline, Prep and outreach, Career Brain. Not running | `dashboard/app.html`, `propelo/cloud/` |
 | Browser extension | Fills application forms from the profile and lists what it left. Never presses Submit | `extension/` |
-| Apply agent | Optional. Runs on the person's own computer and applies only above their apply line | `propelo/apply/`, `propelo apply` |
-| Business portal | Seats for consultancies and placement cells; a filtered roles feed for agencies | `/business`, `/partner` |
-| Operator desks | `/admin` and `/staff` | Propelo Cloud |
-| Mobile apps | The web app in a native shell. Built, not published to any store | `mobile/` |
+| Command-line form filler | Optional. Runs on the person's own computer and applies only above their apply line | `propelo/apply/`, `propelo apply` |
+| Earlier business portal, not running | Seats for consultancies and placement cells; a filtered roles feed for agencies | `/business`, `/partner` |
+| Earlier operator desks, not running | `/admin` and `/staff` | Propelo Cloud |
+| Phone shell | The earlier web app in a native shell. Not in any store | `mobile/` |
 
 Plans, as the code prices them (`propelo/cloud/config.py`):
 

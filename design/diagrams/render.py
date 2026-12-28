@@ -17,7 +17,7 @@ with sync_playwright() as p:
     page.evaluate("document.fonts.ready")
     page.add_style_tag(content="html, body { background: transparent !important }")
     for board in page.query_selector_all(".board"):
-        over = board.evaluate("b => [...b.querySelectorAll('.box, .home, .step, .half')].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map(e => e.innerText.slice(0, 30))")
+        over = board.evaluate("b => [...b.querySelectorAll('.box, .home, .step, .half, .cell')].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map(e => e.innerText.slice(0, 30))")
         assert not over, f"text doesn't fit: {over}"
         board.screenshot(path=OUT / f"diagram-{board.get_attribute('id')}.png", omit_background=True)
     browser.close()

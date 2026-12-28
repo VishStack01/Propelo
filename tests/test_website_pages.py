@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "service" / "public"
 CSP = re.search(r"Content-Security-Policy: (.+)", (PUBLIC / "_headers").read_text(encoding="utf-8")).group(1)
 TYPES = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2"}
-PAGES = ["", "signin", "account", "link", "privacy", "nothing-here"]
+PAGES = ["", "signup", "signin", "account", "link", "privacy", "nothing-here"]
 
 
 class Site(BaseHTTPRequestHandler):
@@ -148,7 +148,7 @@ def test_signing_in_the_account_and_connecting_the_app(site):
     assert "The app on Maya's <b>Mac" in page.inner_text("#places") and page.inner_text("#buy") == ""
     page.click("[aria-label^='Sign out Maya']")
     page.wait_for_selector(".say.good")
-    page.click("summary")
+    page.click("main summary")
     page.fill("#sure", "maya@example.com")
     page.click("text=Delete my account >> nth=1")
     page.wait_for_selector("text=Your account is deleted")
@@ -213,3 +213,36 @@ def test_sign_in_says_so_while_accounts_are_closed(site):
     page = site("signin")
     page.wait_for_selector("text=Accounts aren't open yet")
     assert not page.is_visible("#email") and page.outside == [] and page.errors == []
+
+
+def test_an_account_is_made_in_two_steps_and_the_first_can_be_done_again(site):
+    page = site("signup")
+    assert page.inner_text("h1") == "Create your account" and "no password" in page.inner_text("#lede")
+    page.fill("#email", "maya@example.com")
+    page.click("text=Email me a code")
+    page.wait_for_selector("h1 >> text=Check your email")
+    assert "maya@example.com" in page.inner_text("#lede") and "10 minutes" in page.inner_text("#lede") and not page.is_visible("#swap")
+    assert page.evaluate("document.activeElement.id") == "code"          # ready to type in
+    page.click("#again")
+    assert page.inner_text("h1") == "Create your account" and page.input_value("#email") == "maya@example.com" and page.is_visible("#swap")
+    page.click("#swap >> text=Sign in")
+    page.wait_for_url("**/signin")
+    assert page.errors == []
+
+
+def test_every_button_on_the_account_page_is_one_of_ours(site):
+    Site.signed_in = True
+    page = site("account")
+    page.wait_for_selector("#places button")
+    assert page.evaluate("[...document.querySelectorAll('main button')].filter(b => !b.className.includes('gel')).map(b => b.innerText)") == []
+
+
+def test_the_account_pages_wear_the_websites_header_and_footer():
+    """One site to the person: the same menu and footer, from the same style sheet."""
+    web = ROOT / "website"
+    assert (PUBLIC / "frame.css").read_bytes() == (web / "assets" / "frame.css").read_bytes(), "copy website/assets/frame.css to service/public"
+    words = lambda t, tag: re.sub(r"<[^>]+>", " ", re.search(rf"<{tag}.*?</{tag}>", t, re.S).group(0)).split()  # noqa: E731
+    want = (web / "guide.html").read_text(encoding="utf-8")
+    for f in PUBLIC.glob("*.html"):
+        text = f.read_text(encoding="utf-8")
+        assert [w for w in words(text, "header") if w != "Account"] == words(want, "header") and words(text, "footer") == words(want, "footer"), f.name

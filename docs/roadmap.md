@@ -2,13 +2,32 @@
 
 ## Now: the app on your own computer
 
+Written on 27 December 2026.
+
 | Part | State |
 |---|---|
-| App for Mac and Windows: seven screens, ten helpers, the wake key | Built and tested on Apple Silicon, Intel and Windows machines. In review |
-| Service on Cloudflare: website, sign-in by email code, connecting the app | Built and tested. Not open |
-| Filling in application forms in your own browser, with you pressing Submit | Next |
-| Voice, looking at the screen when asked, reading replies, sending email you approved | Later |
-| Signed installers people can download | Needs an Apple Developer ID and a Windows certificate |
+| Finding and matching jobs, ten helpers, the wake key | Done. Built and tested on Apple Silicon, Intel and Windows machines |
+| Filling in forms and sending after one yes | Done on a Mac, on practice forms. No real application sent yet |
+| Ask: a goal in your own words, a plan, and a stop for your yes | Done. 282 of 300 right in five rounds with one real model |
+| Voice and the notch | Done. Not tried on a Mac with a camera notch or with many accents |
+| Skills and standing wishes | Built, in [pull request 66](https://github.com/VishStack01/Propelo/pull/66). Waits for one more test with a real model |
+| First run from a resume | Built, in [pull request 67](https://github.com/VishStack01/Propelo/pull/67) |
+| Sending email from your own Gmail or Outlook | Built, in [pull request 68](https://github.com/VishStack01/Propelo/pull/68). Propelo must be registered with Google and Microsoft first |
+| A fair share of the job list for every country | Built, in [pull request 69](https://github.com/VishStack01/Propelo/pull/69) |
+
+**Next, in this order**
+
+1. Never apply to your current employer, and warn when a posting hides instructions for AI.
+2. A truthful resume for each job inside the app, with the source of each line.
+3. An interview brief from a reply you paste in.
+4. Forms on Windows.
+5. Encryption of the data file, signed downloads, and updates that install themselves.
+6. Reading replies, if Google approves it.
+
+**Waits for the owner:** one real application from a Mac, the Apple and Windows certificates, the right Cloudflare account for the account
+service, and who pays for AI in the paid plans.
+
+The agent has its own twelve-stage plan, where a stage starts only after the one before it has passed: [docs/agent/README.md](agent/README.md).
 
 ## The engine and the earlier plan
 
