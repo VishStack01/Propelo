@@ -538,11 +538,11 @@ class Apply:
 
     def _help(self, r: dict) -> str:
         """What the AI can do for this question: suggest pay, write a draft, or nothing."""
-        if self.run.get("own") or r["options"] or r.get("hand") or r["type"] not in ("text", "textarea", "number") or r.get("topic") in ("private", "consent", "rights", "resume") or PRIVATE.search(r["raw"]):
+        if self.run.get("own") or r.get("options") or r.get("hand") or r.get("type") not in ("text", "textarea", "number") or r.get("topic") in ("private", "consent", "rights", "resume") or PRIVATE.search(r["raw"]):
             return ""
         if wants_pay(r["raw"]):
             return "pay"
-        return "write" if A._essay(A.Field(r["k"], r["raw"], "textarea" if r["type"] == "textarea" else "text", r["required"], [])) else ""
+        return "write" if A._essay(A.Field(r["k"], r["raw"], "textarea" if r["type"] == "textarea" else "text", bool(r.get("required")), [])) else ""
 
     def draft(self, b: dict) -> dict:
         """A draft for one question, from what the person has given and nothing else. It is shown, never typed in on its own."""
