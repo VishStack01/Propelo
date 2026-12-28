@@ -171,7 +171,7 @@ def test_the_key_in_the_sky_opens_the_helper(visit):
 def test_every_source_and_country_shows_its_own_logo_or_flag(visit):
     page = visit()
     show(page, "#sky")
-    page.wait_for_timeout(3000)
+    page.wait_for_function("(s => s.length === 19 && s.every(e => getComputedStyle(e).opacity === '1' && e.querySelector('img')?.naturalWidth))([...document.querySelectorAll('.star:not(.off)')])", timeout=15000)
     got = page.evaluate("""() => [...document.querySelectorAll('.star:not(.off)')].map(e => { const i = e.querySelector('img'); return [e.innerText.trim(), i && i.naturalWidth > 0, i && i.getAttribute('src'), Number(getComputedStyle(e).opacity)]; })""")
     assert len(got) == 19 and all(ok and seen == 1 for _, ok, _, seen in got), got
     assert sum("assets/logos/" in src for *_, src, _ in got) == 11 and sum("assets/flags/" in src for *_, src, _ in got) == 4

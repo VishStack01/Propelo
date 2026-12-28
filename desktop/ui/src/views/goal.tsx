@@ -64,7 +64,8 @@ function Told({ r }: { r: Goal }) {
           </Note>
         </Says>
       ) : null}
-      {r.state === "yes" ? <Says bot="guide"><p className="text-[16.5px] leading-snug font-semibold">{r.wants!.text}</p></Says> : null}
+      {r.skills?.length ? <p data-slot="skills" className="-mt-1 pl-14 text-[14px] text-quiet max-[720px]:pl-0">{over ? "Followed" : "Following"} {r.skills.map(s => `“${s.title}”${s.added ? ", which you added" : ""}`).join(" and ")}</p> : null}
+      {r.state === "yes" ? <Says bot="guide"><p className="text-[16.5px] leading-snug font-semibold">{r.wants!.text}</p>{r.wants!.skill ? <p className="mt-1 text-[14.5px]">This came up while I was following “{r.wants!.skill}”, a skill you added.</p> : null}</Says> : null}
       {r.state === "question" ? <Says bot="guide"><p className="text-[16.5px] leading-snug font-semibold">{r.wants!.text}</p></Says> : null}
       {r.state === "closed" ? <Says bot="guide"><>Propelo closed before I finished. {r.did.length ? `I had done this: ${r.did.join(", ").toLowerCase()}.` : "I hadn't done anything yet."} Shall I carry on?</></Says> : null}
       {over && (r.say || r.why || r.missed.length || r.state === "stopped") ? (

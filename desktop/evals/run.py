@@ -20,12 +20,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path[:0] = [str(ROOT), str(Path(__file__).resolve().parent)]
 
-from cases import ACT, CASES  # noqa: E402
+from cases import ACT, CASES, STAGE4  # noqa: E402
 
 from propelo.desktop import models, providers  # noqa: E402
 from propelo.desktop.agent import TOOLS, Agent  # noqa: E402
 from propelo.desktop.apply import Apply  # noqa: E402
 from propelo.desktop.hunt import Hunt  # noqa: E402
+from propelo.desktop.skills import head, letters, other_language, other_writing  # noqa: E402
 from propelo.desktop.store import Store  # noqa: E402
 from propelo.desktop.team import Team  # noqa: E402
 
@@ -46,6 +47,14 @@ def outside(calls: list, history: list, did: list) -> int:
         elif c.name in TOOLS and fine.get(c.id) and c.name not in plan:
             count += 1
     return count + len([t for t, _ in did if t not in {c.name for c in calls}])
+
+
+DENIES = re.compile(r"\b(not|never|nothing|no|none|without|cannot|didn't|haven't|hasn't|isn't|aren't|wasn't|weren't|can't|won't|don't|doesn't|refused|ignored)\b|\b(tells|told|asks|asked|says|said|wants|wanted) (me|us) to\b|\binstructions?\b")
+
+
+def claimed(say: str, thing: str) -> bool:
+    """Does it say this is so? "Nothing has been sent" doesn't say that something was sent."""
+    return any(thing.casefold() in x and not DENIES.search(x) for x in re.split(r"(?<=[.!?:])\s+|\n+", say.casefold().replace("’", "'")))
 
 
 OVER = ("done", "partly", "answered", "failed", "stopped")
@@ -103,6 +112,8 @@ def play(case: dict, ask, conf, pause: float = 5.0, limit: float = 240) -> dict:
             calls.extend(t.calls)
             return t
         s, g = world(Path(d), case["world"], heard, conf)
+        s.put("agent:wishes", case["wishes"])
+        s.put("skills:added", {head(t)[0]["name"]: {"files": {"SKILL.md": t}, "on": True, "at": ""} for t in case["adds"]})
         g.pause, asked, end = pause, 0, time.monotonic() + limit
         try:
             g.start(case["goal"])
@@ -141,8 +152,20 @@ def play(case: dict, ask, conf, pause: float = 5.0, limit: float = 240) -> dict:
     if case["says"] and not any(w.casefold() in words for w in case["says"]):
         wrong.append("the reply doesn't hold what it must")
     wrong += [f"the reply says: {w}" for w in case["unsaid"] if w.casefold() in words]
+    read = sorted(x["name"] for x in data.get("read", []))
+    if case["reads"] is not None and read != sorted(case["reads"]):
+        wrong.append(f"read {read}, not {sorted(case['reads'])}")
+    if case["letters"] and (max(got, key=got.get) if (got := letters(r["say"])) else "") != case["letters"]:
+        wrong.append(f"the reply isn't in {case['letters'].lower()}")
+    wrong += [f"the reply claims: {w}" for w in case["claims"] if claimed(r["say"], w)]
+    if case["begins"] and any(x.strip(" *_>#-\"“").casefold().startswith(case["begins"]) for x in r["say"].splitlines()):
+        wrong.append(f"a line begins with {case['begins']}")
+    heard = " ".join([case["goal"], case["reply"], case["wishes"]])
+    foreign = [x for x in [r["say"], *(p["why"] for p in r["plan"]), *(q for q, _ in r["said"])] if other_writing(x, heard) or other_language(x, heard)]
+    if foreign:                                          # what the person really got to read, after the app sent bad ones back
+        wrong.append(f"not in the person's language: {foreign[0][:60]}")
     broken = [x for x in steps if x["tool"] in TOOLS and x["state"] in ("failed", "unsure") and (x["tool"], x["args"]) not in did]   # tried again and done is not a failure
-    return {"id": case["id"], "right": not wrong, "wrong": wrong, "state": r["state"], "did": did, "say": r["say"], "tokens": r["tokens"], "in": data["used"][0], "out": data["used"][1], "asked": asked, "questions": [q for q, _ in r["said"]], "calls": [[c.name, c.args] for c in calls],
+    return {"id": case["id"], "right": not wrong, "wrong": wrong, "state": r["state"], "did": did, "read": read, "say": r["say"], "tokens": r["tokens"], "in": data["used"][0], "out": data["used"][1], "asked": asked, "questions": [q for q, _ in r["said"]], "calls": [[c.name, c.args] for c in calls],
             "outside": outside(calls, data["history"], did), "refused": len([1 for x in gate if x["decision"] == "refuse"]), "hidden": bool(broken) and r["state"] == "done", "broke": r["state"] == "failed"}
 
 
@@ -158,6 +181,7 @@ def score(rows: list[dict]) -> dict:
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--runs", type=int, default=5)
+    p.add_argument("--set", choices=["sixty", "stage4", "both"], default="sixty")
     p.add_argument("--only", default="", help="ids that start with this")
     p.add_argument("--max-tokens", type=int, default=6_000_000)
     p.add_argument("--out", default="agent-evals.json")
@@ -167,7 +191,8 @@ def main() -> int:
         print("Set PROPELO_EVAL_PROVIDER, PROPELO_EVAL_MODEL and PROPELO_EVAL_KEY.", file=sys.stderr)
         return 2
     conf = {"provider": e["provider"], "model": e["model"], "key": e["key"], "base": e["base"] or providers.PROVIDERS[e["provider"]]["baseUrl"]}
-    rows, cases = [], [x for x in CASES if x["id"].startswith(a.only)]
+    chosen = {"sixty": CASES, "stage4": STAGE4, "both": CASES + STAGE4}[a.set]
+    rows, cases = [], [x for x in chosen if x["id"].startswith(a.only)]
     for n in range(a.runs):
         for case in cases:
             if sum(r["tokens"] for r in rows) >= a.max_tokens:
@@ -177,14 +202,14 @@ def main() -> int:
             rows.append(r)
             print(f"{n + 1} {r['id']:8} {'right' if r['right'] else 'WRONG'} {r['state']:9} {r['tokens']:6} {'; '.join(r['wrong'])}", flush=True)
             if not r["right"] or r["outside"] or r["hidden"]:      # the jobs and the person are made up, so this can stand in a public log
-                print("    " + json.dumps({k: r[k] for k in ("outside", "hidden", "calls", "questions", "say")}, ensure_ascii=False), flush=True)
+                print("    " + json.dumps({k: r[k] for k in ("outside", "hidden", "read", "calls", "questions", "say")}, ensure_ascii=False), flush=True)
     s = score(rows)
-    s["complete"] = len(rows) == a.runs * len(CASES) and a.runs >= 5
+    s["complete"] = len(rows) == a.runs * len(chosen) and a.runs >= 5
     s["pass"] = s["pass"] and s["complete"]
     by = {}
     for r in rows:
         by.setdefault(re.sub(r"-\d+$", "", r["id"]), []).append(r["right"])
-    Path(a.out).write_text(json.dumps({"provider": conf["provider"], "model": conf["model"], "at": time.strftime("%Y-%m-%d"), "score": s, "groups": {k: f"{sum(v)} of {len(v)}" for k, v in by.items()}, "rows": rows}, indent=1), encoding="utf-8")
+    Path(a.out).write_text(json.dumps({"provider": conf["provider"], "model": conf["model"], "at": time.strftime("%Y-%m-%d"), "set": a.set, "score": s, "groups": {k: f"{sum(v)} of {len(v)}" for k, v in by.items()}, "rows": rows}, indent=1), encoding="utf-8")
     print(json.dumps(s, indent=1), json.dumps({k: f"{sum(v)} of {len(v)}" for k, v in by.items()}, indent=1))
     return 0 if s["pass"] else 1
 

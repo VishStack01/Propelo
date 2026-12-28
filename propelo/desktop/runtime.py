@@ -43,7 +43,7 @@ DEV_CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'sel
 RELEASES = "https://api.github.com/repos/VishStack01/Propelo/releases"
 SYSTEM = ("You are Propelo, an AI assistant running in a desktop app on the user's computer. Today is {today}. "
           "In this version you can only chat: you cannot see the screen, open files, browse or take actions, so never say you did. "
-          "Be direct and accurate, and say when you don't know.")
+          "Be direct and accurate, and say when you don't know. Answer in the language the person writes in.")
 SETTINGS = {"defaultProvider": "", "theme": "system", "wake": True, "talk": True, "notch": True, "monthlyTokenLimit": 0, "maxOutputTokens": 4096}
 
 
@@ -84,7 +84,7 @@ class Runtime:
             step = next((p for p in plan if p["state"] == "now"), None) or next((p for p in plan if p["state"] == "todo"), None)
             card("busy", "ask:" + a["startedAt"], "guide", (step or {}).get("why") or "Thinking it through", a["goal"], word="Working" if step else "Thinking", steps=steps, done=sum(p["state"] == "done" for p in plan), total=len(plan), stop="ask", place={"view": "ask"})
         elif a and a["state"] in ("yes", "question"):
-            card(a["state"], f"ask:{a['startedAt']}:{a['wants'].get('seal', '')}", "guide", a["wants"]["text"], a["goal"], steps=steps, seal=a["wants"].get("seal", ""), choices=a["wants"].get("choices") or [], place={"view": "ask"})
+            card(a["state"], f"ask:{a['startedAt']}:{a['wants'].get('seal', '')}", "guide", a["wants"]["text"], f"From “{a['wants']['skill']}”, a skill you added" if a["wants"].get("skill") else a["goal"], steps=steps, seal=a["wants"].get("seal", ""), choices=a["wants"].get("choices") or [], place={"view": "ask"})
         elif a:
             card("news", f"ask:{a['startedAt']}:{a['state']}", "guide", {"done": "Done", "answered": "Here's what I found", "stopped": "Stopped"}.get(a["state"], "Not all of it worked"), (a["say"] or a["why"])[:600], goal=a["goal"], steps=steps, place={"view": "ask"})
         r = self.apply.public()
@@ -326,10 +326,11 @@ def make_handler(rt: Runtime):
                 _json(self, 200, {"ok": True})
                 threading.Thread(target=rt.server.shutdown, daemon=True).start()
                 return
-            if rt.hunt and re.match(r"/v1/(hunt|team|apply|agent)(/|$)", path):
+            if rt.hunt and re.match(r"/v1/(hunt|team|apply|agent|skills)(/|$)", path):
                 try:   # a refusal here is written for the person, so it is shown as it is
                     done = rt.team.api(method, path, self._body) if path.startswith("/v1/team") else rt.apply.api(method, path, self._body) if path.startswith("/v1/apply") else \
                         rt.agent.api(method, path, self._body) if path.startswith("/v1/agent") else \
+                        rt.agent.skills.api(method, path, lambda: self._body(MAX_FILE_BODY, "That file is too large to be a skill.")) if path.startswith("/v1/skills") else \
                         rt.hunt.api(method, path, q, lambda: self._body(MAX_FILE_BODY, "That file is larger than 5 MB."))
                 except ValueError as e:
                     return _json(self, 400, {"error": str(e)})

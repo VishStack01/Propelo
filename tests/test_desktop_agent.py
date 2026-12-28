@@ -131,7 +131,7 @@ def test_a_failed_step_is_reported_as_failed_even_when_the_model_says_done(desk)
     r = until(g, *OVER)
     assert r["state"] == "partly" and r["missed"] == ["to use resume.check"] and [p["state"] for p in r["plan"]] == ["no", "done"]
     assert "Add your resume first" in json.dumps(g._ask.seen[-1])
-    g._ask.says += [plan("jobs.list"), "Here they are."]                                        # planned, and never done
+    g._ask.says += [plan("jobs.list"), "Here they are.", "Here they are."]                                        # planned, and never done
     g.start("List my jobs")
     assert until(g, *OVER)["state"] == "partly"
 
@@ -305,10 +305,27 @@ def test_a_step_that_turned_out_not_to_be_needed_is_left_out_in_the_open(desk):
 
 
 def test_a_step_never_done_and_never_left_out_is_still_missed(desk):
-    g = desk(plan("jobs.look", "jobs.decide"), [("jobs.look", {"job": "c1"})], "Done.")
+    g = desk(plan("jobs.look", "jobs.decide"), [("jobs.look", {"job": "c1"})], "Done.", "Done, really.")
     g.start("Approve Contoso")
     r = until(g, *OVER)
     assert r["state"] == "partly" and r["missed"] == ["to use jobs.decide"]
+    assert "never tried: jobs.decide" in g._ask.seen[-1][-1]["user"] and g._ask.says == []       # reminded once, and not again
+
+
+def test_reminded_of_a_step_it_forgot_it_does_it_or_leaves_it_out_openly(desk):
+    """From the real model's rounds of 27 December: a step planned, not needed, and left in the plan."""
+    g = desk(plan("jobs.look", "resume.check"), [("jobs.look", {"job": "c1"})], "Contoso is in London.", plan("jobs.look"), "Contoso is in London.")
+    g.start("Where is Contoso?")
+    r = until(g, *OVER)
+    assert r["state"] == "done" and [(p["tool"], p["state"]) for p in r["plan"]] == [("jobs.look", "done"), ("resume.check", "out")]
+
+
+def test_a_step_the_person_said_no_to_is_not_asked_for_again(desk):
+    g = desk(plan("jobs.decide"), [("jobs.decide", {"job": "n1", "to": "approved"})], "I left it.")
+    g.start("Approve Northwind")
+    until(g, "yes")
+    g.no()
+    assert until(g, *OVER)["state"] == "partly" and g._ask.says == []
 
 
 def test_a_guessed_job_id_is_corrected_and_is_not_reported_to_the_person_as_a_failure(desk):
@@ -319,7 +336,7 @@ def test_a_guessed_job_id_is_corrected_and_is_not_reported_to_the_person_as_a_fa
 
 
 def test_a_guessed_job_id_alone_is_not_a_success(desk):
-    g = desk(plan("jobs.look"), [("jobs.look", {"job": "initech"})], "It pays a lot.")
+    g = desk(plan("jobs.look"), [("jobs.look", {"job": "initech"})], "It pays a lot.", "It pays a lot.")
     g.start("What does Initech pay?")
     assert until(g, *OVER)["state"] == "partly"
 

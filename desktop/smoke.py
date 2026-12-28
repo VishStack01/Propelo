@@ -283,14 +283,17 @@ def main() -> int:
                     p.cpu_percent(None)                     # first call only sets the starting point
                 except psutil.Error:
                     pass
-            time.sleep(2.0)
-            cpu = 0.0
-            for p in procs:
-                try:
-                    cpu += p.cpu_percent(None)
-                except psutil.Error:
-                    pass
-            report["idleCpuPercent"] = round(cpu, 1)
+            looks = []                                      # five looks of two seconds: a program that is really busy is busy in most of them
+            for _ in range(5):
+                time.sleep(2.0)
+                cpu = 0.0
+                for p in procs:
+                    try:
+                        cpu += p.cpu_percent(None)
+                    except psutil.Error:
+                        pass
+                looks.append(round(cpu, 1))
+            report["idleCpuSamples"], report["idleCpuPercent"] = looks, sorted(looks)[2]
             report["checks"]["idle_memory_within_budget"] = 0 < mb <= IDLE_MB
             report["checks"]["idle_cpu_within_budget"] = report["idleCpuPercent"] <= IDLE_CPU
             report.update(wake_check(marker))

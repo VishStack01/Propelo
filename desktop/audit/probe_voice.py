@@ -48,6 +48,8 @@ def main() -> int:
                     return json.loads(r.read())
             except urllib.error.HTTPError as e:
                 return json.loads(e.read())
+        shelf = [s["name"] for s in call("GET", "/v1/skills")["skills"] if s["on"]]
+        assert len(shelf) == 5, f"Propelo's own skills are missing from the packaged program: {shelf}"
         v = call("GET", "/v1/voice")
         assert v["why"] == "" and not v["ready"], v
         assert "needs its model first" in call("POST", "/v1/voice/hear", raw=clip.read_bytes())["error"]
