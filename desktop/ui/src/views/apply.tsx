@@ -12,7 +12,7 @@ import { Mic } from "@/app/mic"
 import { join } from "@/lib/mic"
 import { Board, Note, Paper, Says, You } from "@/app/talk"
 import { DetailsForm, ResumePicker } from "@/views/me"
-import { applyDo, go, move, openJob, useApp, type ApplyRun, type Job, type Read, type Row } from "@/lib/store"
+import { applyDo, applyDraft, go, move, openJob, useApp, type ApplyRun, type Draft, type Job, type Read, type Row } from "@/lib/store"
 import { clock, day, inside } from "@/lib/words"
 
 const n = (k: number, one: string, many = one + "s") => `${k} ${k === 1 ? one : many}`
@@ -100,7 +100,7 @@ function Answers({ rows, can, bare, className }: { rows: Row[]; can?: boolean; b
         {can && (r.type === "checkbox" || !["private", "consent"].includes(r.topic)) && !["file", "many"].includes(r.type) ? <LinkButton className="mt-0.5 text-[14px]" aria-label={`Change the answer to ${r.label}`} onClick={() => void applyDo("change", { key: r.id })}>{r.state === "blank" ? "Answer" : "Change"}</LinkButton> : null}</li>))}</ul></section>
   ) : null
   const body = <>
-    {part(can ? "I'll type in" : "Filled in", rows.filter(r => r.state === "ok"), r => <div className="font-medium break-words whitespace-pre-wrap">{shown(r)}<span className="block text-[13.5px] font-normal text-quiet">{r.from}</span></div>)}
+    {part(can ? "I'll type in" : "Filled in", rows.filter(r => r.state === "ok"), r => <div className="font-medium break-words whitespace-pre-wrap">{shown(r)}<span className="block text-[13.5px] font-normal text-quiet">{r.from}{r.why ? `. ${r.why}` : ""}</span></div>)}
     {part("Yours to do in the form", rows.filter(r => r.state === "hand"), r => <div>{r.filled ? "Done. I can see something is there, not what it is." : HAND[r.topic] || "Pick the answer in the form."}</div>)}
     {part("Already chosen by the form", rows.filter(r => r.state === "blank" && r.value), r => <div className="font-medium">{shown(r)}</div>)}
     {part("Left blank, because the form lets you", rows.filter(r => r.state === "blank" && !r.value), () => null)}
@@ -160,6 +160,8 @@ export function Tray({ job, run }: { job: Job; run: ApplyRun | null }) {
 function Reply({ q, stop }: { q: Row; stop: React.ReactNode }) {
   const places = useApp(s => s.hunt?.countries)
   const [v, setV] = React.useState(""), [other, setOther] = React.useState(false), [keep, setKeep] = React.useState(!q.once), [first, setFirst] = React.useState<boolean | null>(null)
+  const [busy, setBusy] = React.useState(false), [tip, setTip] = React.useState<Draft | null>(null)
+  const write = async () => { setBusy(true); const d = await applyDraft(q.id, v); setBusy(false); if (!d) return; setTip(d); if (d.text) setV(d.text); if (d.kind === "pay") setKeep(false); box.current?.querySelector<HTMLElement>("textarea,input")?.focus() }
   const box = React.useRef<HTMLDivElement>(null)
   React.useLayoutEffect(() => { box.current?.querySelector<HTMLElement>("textarea,input:not([type=checkbox]),select,button")?.focus({ preventScroll: true }) }, [other, first])
   const send = (value: string) => void applyDo("answer", { key: q.id, value, keep: keep && !q.once })
@@ -184,7 +186,11 @@ function Reply({ q, stop }: { q: Row; stop: React.ReactNode }) {
         {long ? <Mic onText={t => { setV(x => join(x, t).slice(0, q.max || undefined)); box.current?.querySelector("textarea")?.focus() }} /> : null}
         <Button type="submit" disabled={!v.trim()} aria-label="Send this answer" className="gel-round size-11 shrink-0 p-0"><Icon name="arrow-up" size={20} /></Button>
       </div>
-      <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2">{long ? <span className="text-[13.5px] text-quiet">In your own words. I don't write these for you.{q.max ? ` ${v.length} of ${q.max} characters.` : ""}</span> : again}<span className="ml-auto flex items-center">{later}{stop}</span></div>
+      {tip ? <p data-tip aria-live="polite" className="basis-full text-[14px] leading-[1.5] text-quiet">{tip.need ? tip.need : tip.kind === "pay" ? `${tip.why} It's a suggestion. Change it if you know better.`
+        : `A draft from your resume and what you typed. Read it and make it yours before you send it.${tip.check.length ? ` I couldn't find ${tip.check.join(", ")} in what you gave me, so keep ${tip.check.length > 1 ? "them" : "it"} only if true.` : ""}${tip.stock.length ? ` It still says "${tip.stock.join('", "')}", which reads as written by a machine.` : ""}`}</p> : null}
+      <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2">
+        {q.ai ? <Button type="button" variant="outline" data-draft disabled={busy} onClick={() => void write()}>{busy ? "Writing…" : q.ai === "pay" ? "Suggest a figure" : v.trim() && !tip?.text ? "Write it up from my notes" : tip?.text ? "Try again" : "Write a draft"}</Button> : null}
+        {long ? <span className="text-[13.5px] text-quiet">{q.ai ? "Type a few notes first if you like. Nothing goes in the form until you send it." : "In your own words."}{q.max ? ` ${v.length} of ${q.max} characters.` : ""}</span> : again}<span className="ml-auto flex items-center">{later}{stop}</span></div>
     </form>
   )
 }

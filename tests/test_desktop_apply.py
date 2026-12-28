@@ -761,3 +761,56 @@ def test_a_town_the_list_does_not_know_is_handed_back(desk, site):
     a.fill()
     run = until(a, "yours")
     assert [r["label"] for r in run["rows"] if r["state"] == "hand"] == ["Location (City)"] and js(a, "document.getElementById('candidate-location').value") == ""
+
+
+def test_the_ai_helps_with_an_answer_from_what_the_person_gave_and_types_nothing_in(desk, site):
+    """Pay can be suggested and a long answer drafted, from the person's resume, their notes and the posting. A draft is shown to
+    them and goes nowhere on its own. "You decide" is never typed into a form: the AI picks a figure and says why."""
+    from propelo.desktop import models
+    from propelo.textutil import norm
+    pay = "What are your annual gross salary expectations?"
+    a = desk(site + "/greenhouse2.html")
+    a.store.put("hunt:answers", [{"question": norm(pay), "label": pay, "answer": "You decide on your own", "country": "", "at": "2026-12-28", "for": "Elsewhere"}])
+    a.start("n1")
+    until(a, "asking")
+    assert (row(a, "salary")["state"], row(a, "salary")["value"]) == ("ask", None), "what was typed into a real form on 28 December"
+    assert [row(a, w)["ai"] for w in ("salary", LONG, "First Name", "English", "LinkedIn")] == ["pay", "write", "", "", ""]
+    with pytest.raises(ValueError, match="AI provider"):
+        a.draft({"key": row(a, LONG)["id"]})
+    with pytest.raises(ValueError, match="I can't pick a figure for you.*Put a number in yourself"):
+        a.answer({"key": row(a, "salary")["id"], "value": "you can decide", "keep": True})
+
+    sent, say = [], {}
+    def ask(provider, key, base, model, system, history, tools, max_tokens=0, timeout=0):
+        sent.append((system, history[0]["user"], [t["name"] for t in tools]))
+        return models.Turn("", [models.Call("1", "answer", dict(say))], None, {"input": 900, "output": 80})
+    a.ai, a.ask = (lambda: {"provider": "anthropic", "key": "k", "base": "https://ai.example", "model": "m"}), ask
+
+    say.update(answer="Yes \u2014 I leveraged queues for the nightly loads and cut failures by 40%. I ran them for two years.", why="From your notes.", need="")
+    d = a.draft({"key": row(a, LONG)["id"], "notes": "I ran the nightly loads for two years"})["draft"]
+    assert d["text"] == "Yes, I leveraged queues for the nightly loads and cut failures by 40%. I ran them for two years." and d["kind"] == "write"
+    assert d["check"] == ["40%"], "a number that is in nothing they gave is pointed out"
+    assert d["stock"] == ["leveraged"], "and so is a word that gives a machine away"
+    system, user, tools = sent[-1]
+    assert "must come from MATERIAL or NOTES" in system and "Never these words" in system and tools == ["answer"]
+    assert "SQL and Python dashboards" in user and "I ran the nightly loads for two years" in user and "batch jobs" in user and "Northwind" in user
+    assert ME["phone"] not in user and "You decide" not in user
+    assert row(a, LONG)["value"] is None, "a draft is shown, never put in"
+    assert a.store.usage_this_month()["inputTokens"] == 900
+
+    say.update(answer="", why="", need="Your resume doesn't mention TypeScript. Tell me where you used it.")
+    d = a.draft({"key": row(a, LONG)["id"]})["draft"]
+    assert (d["text"], d["need"]) == ("", "Your resume doesn't mention TypeScript. Tell me where you used it."), "a gap is asked about, not filled"
+
+    say.update(answer="\u201c38,000 GBP a year\u201d", why="An estimate for a data analyst in Leeds with two years.", need="")
+    d = a.draft({"key": row(a, "salary")["id"]})["draft"]
+    assert (d["text"], d["kind"], d["check"]) == ("38,000 GBP a year", "pay", []) and "Suggest one figure" in sent[-1][0] and "How it sounds" not in sent[-1][0]
+    a.answer({"key": row(a, "salary")["id"], "value": "You decide on your own", "keep": True})
+    r = row(a, "salary")
+    assert (r["value"], r["state"], r["why"]) == ("38,000 GBP a year", "ok", "An estimate for a data analyst in Leeds with two years.") and r["from"].startswith("Picked for you by the AI")
+    assert [x["answer"] for x in a.store.get("hunt:answers")] == ["You decide on your own"], "a figure for one job is not kept for the next"
+
+    a.run["own"] = "Please do not use AI to write your answers."
+    assert row(a, LONG)["ai"] == ""
+    with pytest.raises(ValueError, match="without AI"):
+        a.draft({"key": row(a, LONG)["id"]})

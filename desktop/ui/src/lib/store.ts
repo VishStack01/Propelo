@@ -22,7 +22,8 @@ export interface TodayItem { id: string; bot: string; name: string; title: strin
 export interface Today { items: TodayItem[]; ready: boolean; visa: { days: number; label: string; tone: string; total: number | null } | null }
 export interface Read { at: string; state: "fits" | "no" | "gone" | "unread"; no: { what: string; why: string; quote: string }[]; said: string[] }
 export interface Applied { state: string; how: string; at: string; host?: string; say?: string; line?: string; record?: { label: string; value: string; by: string }[]; pressed?: string }
-export interface Row { id: string; label: string; type: string; required: boolean; options: string[]; max: number; value: any; state: "ok" | "look" | "ask" | "blank" | "hand"; topic: string; country: string; both?: boolean; file?: string; from: string; once: boolean; filled?: boolean }
+export interface Row { id: string; label: string; type: string; required: boolean; options: string[]; max: number; value: any; state: "ok" | "look" | "ask" | "blank" | "hand"; topic: string; country: string; both?: boolean; file?: string; from: string; once: boolean; filled?: boolean; ai?: "" | "pay" | "write"; why?: string }
+export interface Draft { key: string; kind: "pay" | "write"; text: string; why: string; need: string; check: string[]; stock: string[] }
 export interface ApplyRun { id: string; title: string; company: string; host: string; state: string; say: string; why?: string; rows: Row[]; left: number; done: number; total?: number; captcha: boolean; bad?: string[]; startedAt: string; seal: string; can: boolean; hold: string; button: string; pressed: string; sending?: boolean; no?: string; today?: Read | null }
 export interface Me { details: Record<string, string>; saved: boolean; hint: Record<string, string>; rights: Record<string, { authorized: boolean; needs_sponsorship: boolean; checked_on: string }>; answers: { question: string; label: string; answer: string; at: string; for: string }[]; eeo: string; resume: string; why: string }
 export interface Goal { goal: string; startedAt: string; state: "thinking" | "doing" | "yes" | "question" | "done" | "partly" | "answered" | "failed" | "stopped" | "closed"; say: string; why: string; missed: string[]; skills: { title: string; added: boolean }[]; wants: { tool?: string; skill?: string; text: string; choices?: string[]; seal: string } | null
@@ -133,6 +134,12 @@ export async function applyDo(path: string, body: unknown = {}, method = "POST")
   turn++
   try { const r = await must(method, "/v1/apply/" + path, body); turn++; set({ ...("run" in r ? { run: live(r.run) } : {}), ...("me" in r ? { me: r.me } : {}) }); await load(); follow(); return true }
   catch (e) { oops(e); return false }
+}
+
+/** A draft for one question, from what the person gave. It comes back to be read; nothing is put in the form. */
+export async function applyDraft(key: string, notes: string): Promise<Draft | null> {
+  try { return (await must("POST", "/v1/apply/draft", { key, notes })).draft as Draft }
+  catch (e) { oops(e); return null }
 }
 
 const DONE: Record<string, (j: Job) => string> = { approved: j => `Approved ${j.title} at ${j.company}. It's in Applications, ready to start.`, skipped: j => `Skipped ${j.title} at ${j.company}.`, applied: j => `Noted: you applied to ${j.company}.`, found: j => `${j.company} is back in Jobs.` }

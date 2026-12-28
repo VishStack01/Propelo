@@ -31,6 +31,7 @@ Settings says so.
 | What you ask on the Ask screen, and what the tools found for it: jobs, skills found in your resume, your visa dates, notes on your applications. Also what you always want, and the words of a skill it uses. Your email address, phone number and profile links are taken out | The AI provider marked as default in Settings | When you press Ask, and again after each step |
 | Your API key | That provider, as the sign-in for each request | With each request |
 | A request for the public list of jobs. It says nothing about you | GitHub | When you press Find, at most every 6 hours |
+| One question from an application form, your notes for it, the text of your resume, where you live, answers you kept for other forms (never the private ones) and the words of the form's page | The AI provider you picked | When you press Write a draft or Suggest a figure on a question, or answer a pay question with "you decide" |
 | A request for one job's posting | The hiring system that published it | When you start its application, or ask for your resume to be compared with it |
 | This computer's name, then for each application Propelo sent a number that says nothing about the job or the employer | Propelo's account service | Only if you sign in. The name when you press Sign in, a number after each application |
 | The answers you checked, and your resume | The employer's form, in the Chrome window you can see. The employer's page may save what is typed before it is sent | When you press Fill in the form |

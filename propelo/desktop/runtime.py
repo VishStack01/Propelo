@@ -59,6 +59,7 @@ class Runtime:
         self.voice = Voice(store, voice_dir, self.names) if voice_dir else None
         self.account = Account(store, keys, browser=lambda url: the_hunt.opener(url)) if the_hunt else None
         if the_hunt:
+            self.apply.ai = self.ai
             self.apply.may_start = self.account.may_apply
             self.apply.on_sent = lambda: threading.Thread(target=self.account.refresh, daemon=True).start()
             if self.account._token():               # signed in: ask once at the start what is left

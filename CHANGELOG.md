@@ -4,6 +4,14 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo Desktop: help with the answers
+- **Write a draft.** On a question that wants sentences, press it and the AI writes an answer from your resume, your kept answers and the posting. Type a few notes first and it writes those up. The draft lands in the box for you to read and change. It is an answer only when you send it.
+- **It doesn't make things up.** If your resume says nothing about what is asked, it tells you what it needs. A number it wrote that is in nothing you gave is pointed out, and so are words that read as written by a machine.
+- **Suggest a figure.** On a question about the pay you expect, it suggests one figure and says what that rests on: the posting's own range when there is one, never below your minimum, otherwise an estimate that says it is one.
+- **"You decide" works.** Answer a pay question with "you decide" and the AI picks. You see the figure and the reason before anything is sent. Those words are never typed into a form again, which is what happened on 28 December.
+- **Not when the employer says no.** If a posting asks for answers written without AI, the buttons aren't there.
+- **Needs your own AI provider for now,** set up in Settings. It has been tested with a stand-in for the provider, not with a real one yet.
+
 ### Propelo Desktop: sign in, and six free applications
 - **Sign in from Settings.** Your browser opens Propelo's website, you sign in there, and you check that it shows the code the app shows. The app never sees your password or the code from your email. It keeps one key, in the system keychain.
 - **Propelo still works without an account.** Everything stays on your computer either way.
