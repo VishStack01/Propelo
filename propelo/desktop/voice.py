@@ -244,7 +244,7 @@ class Voice:
     def _fetch(self, what: dict, to: Path) -> None:
         got, sum_ = 0, hashlib.sha256()
         with self.open(urllib.request.Request(what["url"], headers={"User-Agent": "Propelo Desktop"}), timeout=30) as r, to.open("wb") as f:
-            while block := r.read(1 << 18):
+            while block := r.read(1 << 16):                 # small pieces, so a slow line still shows that it is moving
                 if self._stop.is_set():
                     raise InterruptedError
                 got += len(block)

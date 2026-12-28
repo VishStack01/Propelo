@@ -692,3 +692,67 @@ def test_a_posting_that_rules_you_out_stops_before_the_form_is_opened(desk, site
     a.start("n1", anyway=True)                                                                # it is the person's decision
     assert until(a, "asking")["rows"]
     assert [t["state"] for t in a.store._q("SELECT state FROM tasks ORDER BY created_at")] == ["stopped", "waiting"]
+
+
+LONG = "Do you have hands-on experience designing and running production backend systems"
+
+
+@needs_chrome
+def test_the_form_a_real_application_met_on_28_december(desk, site):
+    """The first real application, to an employer on job-boards.greenhouse.io, went wrong in five ways. A copy of that form:
+    lists whose box carries a class with "select" in it, a town list that fills as you type, a file box the form takes away,
+    a long question with the word "batch" in it, and a code sent by email after Submit."""
+    a = desk(site + "/greenhouse2.html")
+    a.save_details({**ME, "graduation_year": "2026"})
+    a.start("n1")
+    run = until(a, "asking")
+    assert [(r["label"], r["type"], r["required"]) for r in run["rows"]] == [
+        ("First Name", "text", True), ("Last Name", "text", True), ("Email", "text", True), ("Country", "combobox", True), ("Phone", "tel", True),
+        ("Location (City)", "combobox", True), ("Resume/CV", "file", True), ("Cover Letter", "file", False), ("LinkedIn Profile", "text", False),
+        ("Before applying, how did you first hear about Northwind?", "combobox", True), ("What are your annual gross salary expectations?", "text", True),
+        ("Please select your English level:", "combobox", True), (LONG + " using TypeScript/Node.js and Python, including asynchronous processing (queues, batch jobs), CI/CD, and cloud infrastructure?", "textarea", True)]
+    # A question that wants sentences is asked. It used to get the year they graduate, because of the word "batch".
+    assert (row(a, LONG)["state"], row(a, LONG)["value"]) == ("ask", None)
+    assert row(a, "English")["options"] == ["A1", "A2", "B1", "B2", "C1", "C2"] and row(a, "Country")["value"] == "United Kingdom +44"
+    assert (row(a, "Location")["state"], row(a, "Location")["value"], row(a, "Location")["options"]) == ("ok", "Leeds, United Kingdom", [])
+    assert row(a, "Country")["state"] == "look"                     # a near match, so they are asked to look at it
+    for words, value in (("Country", "United Kingdom +44"), ("first hear", "Job board"), ("salary", "40,000 pounds"), ("English", "C1"), (LONG, "Yes. I ran the nightly loads for two years.")):
+        a.answer({"key": row(a, words)["id"], "value": value, "keep": True})
+    assert [(r["label"], r["state"]) for r in a.public()["rows"] if r["state"] in ("ask", "look")] == []
+    a.fill()
+    run = until(a, "yours")
+    assert [r["label"] for r in run["rows"] if r["state"] == "hand"] == [], "nothing is handed back that the form in fact kept"
+    assert js(a, "[...document.querySelectorAll('.select__single-value')].map(x => x.textContent).join('|')") == "United Kingdom +44|Leeds, England, United Kingdom|Job board|C1"
+    assert js(a, "had_resume") == "Asha Rao.txt" and row(a, "Resume")["file"] == "Asha Rao.txt" and js(a, "document.getElementById('resume')") is None
+    end = time.monotonic() + 5
+    while (a.public()["hold"] or not a.public()["button"]) and time.monotonic() < end:
+        time.sleep(.05)
+    run = a.public()
+    assert run["hold"] == "" and run["button"] == "Submit application"
+    # Their yes presses Submit once. The form then wants the code it emailed: that is said plainly, and is theirs.
+    a.send(run["seal"])
+    end = time.monotonic() + 8
+    while "sent a code to your email" not in a.public()["hold"]:
+        assert time.monotonic() < end, a.public()["hold"]
+        time.sleep(.05)
+    assert js(a, "presses") == 1 and a.public()["state"] == "yours"
+    js(a, "document.querySelectorAll('#code input').forEach((x, i) => x.value = i); document.querySelector('button[type=submit]').click()")
+    until(a, "sent")
+    j = a.store.hunt_job("n1")
+    assert j["stage"] == "applied" and j["apply"]["line"] == "Thank you for applying." and js(a, "presses") == 2      # one was Propelo's, one theirs
+    rec = {r["label"]: r["value"] for r in j["apply"]["record"]}
+    assert rec["Location (City)"] == "Leeds, England, United Kingdom" and rec["Resume/CV"] == "Asha Rao.txt" and rec["Please select your English level:"] == "C1"
+    assert not any("security" in k.lower() or "code" in k.lower() for k in rec), "the code is never written down"
+
+
+@needs_chrome
+def test_a_town_the_list_does_not_know_is_handed_back(desk, site):
+    a = desk(site + "/greenhouse2.html")
+    a.save_details({**ME, "city": "Ilkley"})
+    a.start("n1")
+    until(a, "asking")
+    for words, value in (("Country", "United Kingdom +44"), ("first hear", "Job board"), ("salary", "40,000 pounds"), ("English", "C1"), (LONG, "Yes.")):
+        a.answer({"key": row(a, words)["id"], "value": value})
+    a.fill()
+    run = until(a, "yours")
+    assert [r["label"] for r in run["rows"] if r["state"] == "hand"] == ["Location (City)"] and js(a, "document.getElementById('candidate-location').value") == ""

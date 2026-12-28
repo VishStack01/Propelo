@@ -4,6 +4,16 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo Desktop: what the first real application showed
+The owner sent the first real application from the installed Mac app on 28 December 2026. It went wrong in five ways, and each is fixed.
+- **A wrong answer.** A long question that held the words "batch jobs" got the year the person graduates. A question that wants sentences is now always asked.
+- **Answers that were kept, reported as lost.** On Greenhouse's new form the app read its own choices back wrongly, so it never offered to send. It reads them correctly now, checked by hand on the real page.
+- **The town list.** A list that only fills as you type is used for where you live.
+- **The resume.** The form takes the file box away once a file is in it. Its name beside the question now counts.
+- **The emailed code.** When a form asks for a code it sent to your email, the app says so and leaves it to you.
+- The speech download shows its first megabytes, so a slow line doesn't look stuck.
+- **Not known:** whether that application arrived.
+
 ### Propelo Desktop: a first run that starts with your resume
 - **Drop in your resume and check what was read.** Five short pages: your resume, who you are, where you live, where you can work, and the job you want. The first is read on your computer and fills in the rest, with your brief growing beside it.
 - **Nothing is assumed.** What was read is a suggestion until you press Continue. The two questions about work and visas are never answered for you.

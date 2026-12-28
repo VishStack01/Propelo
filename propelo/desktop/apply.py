@@ -386,7 +386,7 @@ class Apply:
                 return self._say("stuck", "The page wants to check that you're a person. Do that in the Chrome window, then press Look again.", why="check")
             return self._say("stuck", "I can't see a form on this page yet. Open it in the Chrome window, then press Look again.", why="noform")
         rows = [{"k": f["k"], "label": re.sub(r"\s*(\*|✱|\(required\))\s*$", "", f["label"], flags=re.I).strip(), "raw": f["label"], "type": f["type"], "required": f["required"],
-                 "options": f["options"], "max": f.get("max") or 0, "hand": False} for f in got["fields"]]
+                 "options": f["options"], "max": f.get("max") or 0, "hand": False, "search": bool(f.get("search"))} for f in got["fields"]]
         self.run = {**self.run, "place": place, "rows": rows, "captcha": got["captcha"], "before": got["text"], "own": own_words(got["text"])}
         base = self._look()["now"]                   # what the form came with, such as a country already chosen
         self.run["base"] = {r["k"]: v for r in rows if (v := self._shown(r, base.get(r["k"]))) and not (isinstance(v, str) and EMPTY.match(v))}
@@ -406,6 +406,10 @@ class Apply:
                 r["topic"], r["state"] = "consent", "ask" if r["required"] else "blank"
                 if norm(r["raw"]) in mine:
                     r["value"], r["state"], r["source"] = mine[norm(r["raw"])], "ok", "you"
+            elif kind == "combobox" and r.get("search") and not r["hand"] and (city := ctx.p("identity.city")) and (got := A.resolve(A.Field(r["k"], r["raw"], "text", r["required"], []), ctx)).confidence == A.HIGH \
+                    and "identity.city" in got.source and norm(str(got.value)).startswith(norm(city)):
+                # A list that fills as you type, asking where they live: type the town and take the choice that holds every part.
+                r["value"], r["source"], r["state"], r["find"] = got.value, got.source, "ok", city
             elif r["hand"] or r["type"] in ("many", "checkbox") or kind == "combobox" or (r["type"] == "file" and not re.search(r"resume|\bcv\b|curriculum", r["raw"], re.I)):
                 r["state"] = "hand" if r["required"] or r["hand"] else "blank"
                 r["topic"] = "consent" if r["type"] == "checkbox" else ""
@@ -539,7 +543,7 @@ class Apply:
                     fine = True
                 else:
                     v = r["options"].index(r["value"]) if r["type"] in ("radio", "buttons") else r["value"]
-                    fine = c.run(place, TYPE, {"k": r["k"], "type": r["type"], "value": v})
+                    fine = c.run(place, TYPE, {"k": r["k"], "type": r["type"], "value": v, "find": r.get("find") or ""})
                 if not fine:           # typed, read back, and not the same: say so instead of hoping
                     r = {**r, "state": "hand", "topic": "refused"}
                 self.run = {**self.run, "done": self.run["done"] + 1}
@@ -560,7 +564,8 @@ class Apply:
     # ---- what the form holds, and sending it
     def _look(self) -> dict:
         """The form as it is now. What is in a private box is never read, only whether something is."""
-        rows = [{"k": r["k"], "type": "secret" if r.get("topic") == "private" or PRIVATE.search(r["raw"]) else r["type"]} for r in self.run["rows"]]
+        rows = [{"k": r["k"], "type": "secret" if r.get("topic") == "private" or PRIVATE.search(r["raw"]) else r["type"],
+                 "name": Path(str(r["value"])).name if r["type"] == "file" and r.get("value") else ""} for r in self.run["rows"]]
         return self.chrome().run(self.run["place"], LOOK, rows)
 
     @staticmethod
@@ -586,7 +591,8 @@ class Apply:
             elif r["type"] == "tel":
                 same = re.sub(r"\D", "", now)[-7:] == re.sub(r"\D", "", str(mine or ""))[-7:]
             elif r["type"] == "combobox":                       # some show more than was chosen: a flag, a country code
-                same = bool(now) == bool(mine) and str(mine or "") in now
+                parts = [p.strip().lower() for p in str(mine or "").split(",") if p.strip()]                # a place: every part is there
+                same = bool(now) == bool(mine) and (str(mine or "") in now or bool(r.get("find")) and all(p in now.lower() for p in parts))
             else:
                 same = now == (bool(mine) if r["type"] == "checkbox" else mine or [] if r["type"] == "many" else re.sub(r"\s+", " ", str(mine or "")).strip())
             if not same:
@@ -598,6 +604,8 @@ class Apply:
 
     def _hold(self, look: dict) -> str:
         """Why Propelo can't press Submit here, in words for the person. Empty when it can."""
+        if look.get("code"):
+            return f"{self.run['company']}'s form sent a code to your email to check that you're a person. Type it in the Chrome window and press Submit there. That part is yours."
         if self.run["pressed"]:
             return self.run["pressed"]
         if look["robot"]:
