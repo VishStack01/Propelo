@@ -4,6 +4,21 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### The hiring radar is switched off
+- The hourly scan no longer looks up Indeed India or Naukri for the names of companies that are hiring. The owner switched it off on 28 December 2026.
+- Companies it had found before are still read on their own career pages. The code is kept and doesn't run.
+- The website and README now say that Propelo doesn't read LinkedIn, Indeed or Naukri.
+
+### Website and documents
+- **The website shows the app as it is now.** The story ends with one yes, there are new sections for filling in forms, asking and talking, and a "What works today" list that also says what isn't ready. The privacy page says what leaves your computer and when.
+- **Corrected:** the website said Propelo doesn't read Indeed or Naukri. No job comes from them and nothing is applied to there, but the scan does search them for the names of companies that are hiring. The site says so now.
+- **The website is for everyone who is looking for work.** The job board opens on every country instead of four, has quick searches such as Nurse, Driver and Chef, and lists the countries with the most jobs. The home page says who it's for.
+- **A guide to the whole product** at `guide.html`: using the website today, the app step by step, what the words mean, what it won't do, and what to do when something goes wrong.
+- **A menu on phones.** Only Pricing and Jobs could be reached before.
+- **Signing up and signing in are two clear pages** with the website's own header and footer, a second step that says where to look, and buttons that say they're working. The account page's "Sign out" buttons had lost their style.
+- A page for wrong addresses that looks like the rest of the site. Nothing on the job board is smaller than 14 pixels.
+- **The README, architecture, roadmap and requirements describe the app**, with six diagrams. The pictures of the app are made by a script from the real screens, with made-up people and employers.
+
 ### Propelo Desktop: talk to it, and the notch
 - **Talk instead of typing.** A microphone in Chat, Ask, the helper and the long questions of an application. Speech is turned into words on your computer, without the internet, by a model you download once (108 MB, or 488 MB for a more exact one with 25 languages). The sound is never kept or sent.
 - **Hold Command (Ctrl on Windows) and say what you need.** Let go, and Propelo does it. With any other key it is an ordinary shortcut, and what was heard is forgotten.

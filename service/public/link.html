@@ -3,26 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Connect the Propelo app</title>
-<meta name="description" content="Connect the app on your computer to your account.">
+<title>Connect the app | Propelo</title>
+<meta name="description" content="Connect the Propelo app to your account.">
 <meta name="theme-color" content="#bdb6fc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#26233d" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/img/icon-192.png">
 <link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/gel.css">
 <link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/frame.css">
 </head>
 <body data-page="link">
 <a class="skip" href="#main">Skip to content</a>
-<header class="wrap top">
-<a class="name" href="/"><img src="/img/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a>
-<nav aria-label="Main"><a class="wide-only" href="/#how">How it works</a><a class="wide-only" href="/#team">The team</a><a href="/jobs">Jobs</a><a href="/account">Account</a></nav>
-</header>
-<main id="main" class="card"><img class="card-face y" src="/crew/scout.svg" width="96" height="108" alt=""><h1>Connect the app</h1>
-<form id="find"><label>The code the app is showing<input id="link-code" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><button class="gel gel-pink gel-l" type="submit">Next</button></form>
+<header class="mast"><div class="mast-in">
+<a class="mast-name" href="/" aria-label="Propelo home"><img src="/img/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a>
+<nav class="mast-wide" aria-label="Main"><a href="https://propelo.org/guide.html">Guide</a><a href="https://propelo.org/jobs.html">Jobs</a><a href="https://propelo.org/visa-jobs.html">Visa jobs</a><a href="https://propelo.org/sponsor-check.html">Sponsor check</a><a href="https://propelo.org/#pricing">Pricing</a><a href="/account">Account</a></nav>
+<details class="mast-menu"><summary>Menu</summary><nav aria-label="Menu"><a href="https://propelo.org/guide.html">Guide</a><a href="https://propelo.org/jobs.html">Jobs</a><a href="https://propelo.org/visa-jobs.html">Visa jobs</a><a href="https://propelo.org/sponsor-check.html">Sponsor check</a><a href="https://propelo.org/#pricing">Pricing</a><a href="https://propelo.org/check.html">Is this job real?</a><a href="https://propelo.org/#questions">Questions</a><a href="/account">Account</a></nav></details>
+</div></header>
+<main id="main" class="door"><div class="door-form"><div class="door-say"><h1>Connect the app</h1><p>This joins the Propelo app on your computer to this account.</p></div>
+<form id="find"><label>The code the app is showing<input placeholder="ABCD-EFGH" id="link-code" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><button class="gel gel-pink gel-l" type="submit">Next</button></form>
 <div id="sure" class="stack" hidden><p>Is this the code on <b id="where"></b>?</p><p class="big" id="shown"></p><p class="small quiet">Connect only if you opened this page from the app yourself. If someone sent you here, close it.</p><div class="row"><button class="gel gel-pink" id="yes" type="button">Yes, connect it</button><a class="gel" href="/">No</a></div></div>
-<p class="say" id="say" role="status"></p></main>
-<footer class="foot"><div class="wrap row"><span class="name">propelo<i>.</i></span><a href="/privacy">Privacy</a><a href="mailto:trypropelo@gmail.com">trypropelo@gmail.com</a><a href="https://github.com/VishStack01/Propelo">Code on GitHub</a></div></footer>
+<p class="say" id="say" role="status"></p></div>
+<aside class="door-side"><img src="/crew/tracker.svg" width="120" height="136" alt=""><h2>Where the code is</h2><p>The app shows a short code when you choose to connect it. The code works for 10 minutes.</p><h2>What changes</h2><p>The app learns which plan you have. Your jobs, resume and answers stay on your computer and are not copied here.</p></aside></main>
+<footer>
+<div class="ground"><div class="ground-in">
+<div class="ground-top"><div class="ground-say"><a class="ground-name" href="/" aria-label="Propelo home"><img src="/img/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a><p>Your whole job hunt, on your own computer</p></div>
+<nav class="ground-links" aria-label="Footer">
+<div><h2>Propelo</h2><ul><li><a href="https://propelo.org/guide.html">How to use it</a></li><li><a href="https://propelo.org/#team">The team</a></li><li><a href="https://propelo.org/#pricing">Pricing</a></li><li><a href="https://propelo.org/#questions">Questions</a></li></ul></div>
+<div><h2>Find work</h2><ul><li><a href="https://propelo.org/jobs.html">All open jobs</a></li><li><a href="https://propelo.org/visa-jobs-uk.html">Visa jobs, UK</a></li><li><a href="https://propelo.org/visa-jobs-usa.html">Visa jobs, US</a></li><li><a href="https://propelo.org/visa-jobs-ireland.html">Visa jobs, Ireland</a></li><li><a href="https://propelo.org/visa-jobs-netherlands.html">Visa jobs, Netherlands</a></li></ul></div>
+<div><h2>Free tools</h2><ul><li><a href="https://propelo.org/sponsor-check.html">Can they sponsor?</a></li><li><a href="https://propelo.org/check.html">Is this job real?</a></li><li><a href="https://propelo.org/demo/">Dashboard demo</a></li></ul></div>
+<div><h2>Open source</h2><ul><li><a href="https://github.com/VishStack01/Propelo">Code on GitHub</a></li><li><a href="https://propelo.org/docs.html">Docs for developers</a></li><li><a href="https://propelo.org/api/jobs.json">Jobs as JSON</a></li><li><a href="https://propelo.org/feed.xml">Jobs as RSS</a></li></ul></div>
+</nav></div>
+<div class="ground-end"><span>© 2026 Propelo. MIT licence.</span><a href="/privacy">Privacy</a><a href="mailto:trypropelo@gmail.com">trypropelo@gmail.com</a><a class="ground-up" href="#">Back to top</a></div>
+</div></div>
+</footer>
 <script src="/site.js"></script>
 </body>
 </html>

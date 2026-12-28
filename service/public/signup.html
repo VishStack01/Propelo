@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create your Propelo account</title>
+<meta name="description" content="One email address, no password.">
+<meta name="theme-color" content="#bdb6fc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#26233d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/img/icon-192.png">
+<link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/gel.css">
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/frame.css">
+</head>
+<body data-page="signin">
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><div class="mast-in">
+<a class="mast-name" href="/" aria-label="Propelo home"><img src="/img/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a>
+<nav class="mast-wide" aria-label="Main"><a href="https://propelo.org/guide.html">Guide</a><a href="https://propelo.org/jobs.html">Jobs</a><a href="https://propelo.org/visa-jobs.html">Visa jobs</a><a href="https://propelo.org/sponsor-check.html">Sponsor check</a><a href="https://propelo.org/#pricing">Pricing</a><a href="/account">Account</a></nav>
+<details class="mast-menu"><summary>Menu</summary><nav aria-label="Menu"><a href="https://propelo.org/guide.html">Guide</a><a href="https://propelo.org/jobs.html">Jobs</a><a href="https://propelo.org/visa-jobs.html">Visa jobs</a><a href="https://propelo.org/sponsor-check.html">Sponsor check</a><a href="https://propelo.org/#pricing">Pricing</a><a href="https://propelo.org/check.html">Is this job real?</a><a href="https://propelo.org/#questions">Questions</a><a href="/account">Account</a></nav></details>
+</div></header>
+<main id="main" class="door"><div class="door-form"><div class="door-say"><h1 id="title">Create your account</h1><p id="lede">All it takes is an email address. There's no password to make up or forget.</p></div><form id="email-form"><label>Email address<input id="email" type="email" autocomplete="email" placeholder="you@example.com" required></label><div id="turnstile"></div><button class="gel gel-pink gel-l" type="submit" data-busy="Sending">Email me a code</button></form>
+<form id="code-form" hidden><label>The 6 numbers in the email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" required></label><button class="gel gel-pink gel-l" type="submit" data-busy="Checking">Continue</button><p class="quiet small">Nothing there after a minute? Look in spam, or <button class="text" type="button" id="again">use another address or get a new code</button>.</p></form>
+<p class="say" id="say" role="status"></p><p class="small quiet" id="swap">Already have one? <a href="/signin">Sign in</a>. How we use your address is on the <a href="/privacy">privacy page</a>.</p></div>
+<aside class="door-side"><img src="/crew/scout.svg" width="120" height="136" alt=""><h2>What it's for</h2><ul class="list"><li>Buying a plan, once plans are open</li><li>Using that plan in the app</li><li>Signing out a computer you've lost</li></ul><p class="small">You don't need one to look for jobs, check an employer or use the free app.</p><h2>What we keep</h2><ul class="list"><li>Your email address</li><li>Where you're signed in</li><li>The plans you've bought</li></ul><p class="small">Never your resume, answers, jobs or visa dates. Those stay in the app, on your computer.</p></aside></main>
+<footer>
+<div class="ground"><div class="ground-in">
+<div class="ground-top"><div class="ground-say"><a class="ground-name" href="/" aria-label="Propelo home"><img src="/img/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a><p>Your whole job hunt, on your own computer</p></div>
+<nav class="ground-links" aria-label="Footer">
+<div><h2>Propelo</h2><ul><li><a href="https://propelo.org/guide.html">How to use it</a></li><li><a href="https://propelo.org/#team">The team</a></li><li><a href="https://propelo.org/#pricing">Pricing</a></li><li><a href="https://propelo.org/#questions">Questions</a></li></ul></div>
+<div><h2>Find work</h2><ul><li><a href="https://propelo.org/jobs.html">All open jobs</a></li><li><a href="https://propelo.org/visa-jobs-uk.html">Visa jobs, UK</a></li><li><a href="https://propelo.org/visa-jobs-usa.html">Visa jobs, US</a></li><li><a href="https://propelo.org/visa-jobs-ireland.html">Visa jobs, Ireland</a></li><li><a href="https://propelo.org/visa-jobs-netherlands.html">Visa jobs, Netherlands</a></li></ul></div>
+<div><h2>Free tools</h2><ul><li><a href="https://propelo.org/sponsor-check.html">Can they sponsor?</a></li><li><a href="https://propelo.org/check.html">Is this job real?</a></li><li><a href="https://propelo.org/demo/">Dashboard demo</a></li></ul></div>
+<div><h2>Open source</h2><ul><li><a href="https://github.com/VishStack01/Propelo">Code on GitHub</a></li><li><a href="https://propelo.org/docs.html">Docs for developers</a></li><li><a href="https://propelo.org/api/jobs.json">Jobs as JSON</a></li><li><a href="https://propelo.org/feed.xml">Jobs as RSS</a></li></ul></div>
+</nav></div>
+<div class="ground-end"><span>© 2026 Propelo. MIT licence.</span><a href="/privacy">Privacy</a><a href="mailto:trypropelo@gmail.com">trypropelo@gmail.com</a><a class="ground-up" href="#">Back to top</a></div>
+</div></div>
+</footer>
+<script src="/site.js"></script>
+</body>
+</html>

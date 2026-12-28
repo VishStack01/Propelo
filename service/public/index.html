@@ -11,13 +11,15 @@
 <link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/gel.css">
 <link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/frame.css">
 </head>
 <body data-page="home">
 <a class="skip" href="#main">Skip to content</a>
-<header class="wrap top">
-<a class="name" href="/"><img src="/img/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a>
-<nav aria-label="Main"><a class="wide-only" href="/#how">How it works</a><a class="wide-only" href="/#team">The team</a><a href="/jobs">Jobs</a><a href="/account">Account</a></nav>
-</header>
+<header class="mast"><div class="mast-in">
+<a class="mast-name" href="/" aria-label="Propelo home"><img src="/img/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a>
+<nav class="mast-wide" aria-label="Main"><a href="https://propelo.org/guide.html">Guide</a><a href="https://propelo.org/jobs.html">Jobs</a><a href="https://propelo.org/visa-jobs.html">Visa jobs</a><a href="https://propelo.org/sponsor-check.html">Sponsor check</a><a href="https://propelo.org/#pricing">Pricing</a><a href="/account">Account</a></nav>
+<details class="mast-menu"><summary>Menu</summary><nav aria-label="Menu"><a href="https://propelo.org/guide.html">Guide</a><a href="https://propelo.org/jobs.html">Jobs</a><a href="https://propelo.org/visa-jobs.html">Visa jobs</a><a href="https://propelo.org/sponsor-check.html">Sponsor check</a><a href="https://propelo.org/#pricing">Pricing</a><a href="https://propelo.org/check.html">Is this job real?</a><a href="https://propelo.org/#questions">Questions</a><a href="/account">Account</a></nav></details>
+</div></header>
 <main id="main">
 <div class="wrap hero">
 <div class="lead"><h1>Your whole job hunt, one key away</h1>
@@ -42,7 +44,18 @@
 <section class="part end" id="get"><img src="/crew/scout.svg" width="150" height="168" alt=""><div><h2>Ready when you are</h2><p class="get-say">Free while we build it. macOS 11 or later, or Windows 10 and 11.</p><div class="row get"><a class="gel gel-pink gel-l" data-get="mac" href="#get"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Download for Mac</a><a class="gel gel-l" data-get="win" href="#get"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>Download for Windows</a></div></div></section>
 </div></div></main>
 <div class="helper" id="helper" role="dialog" aria-label="Propelo, a demonstration" hidden><div class="helper-top"><img id="helper-face" class="face" src="/crew/guide.svg" alt="" width="48" height="48"><div><small id="helper-name">Guide</small><p id="helper-ask">What do you need?</p></div><button class="close" id="helper-close" type="button" aria-label="Put away">×</button></div><div id="helper-body" aria-live="polite"></div></div>
-<footer class="foot"><div class="wrap row"><span class="name">propelo<i>.</i></span><a href="/privacy">Privacy</a><a href="mailto:trypropelo@gmail.com">trypropelo@gmail.com</a><a href="https://github.com/VishStack01/Propelo">Code on GitHub</a></div></footer>
+<footer>
+<div class="ground"><div class="ground-in">
+<div class="ground-top"><div class="ground-say"><a class="ground-name" href="/" aria-label="Propelo home"><img src="/img/icon-192.png" width="36" height="36" alt="">propelo<i>.</i></a><p>Your whole job hunt, on your own computer</p></div>
+<nav class="ground-links" aria-label="Footer">
+<div><h2>Propelo</h2><ul><li><a href="https://propelo.org/guide.html">How to use it</a></li><li><a href="https://propelo.org/#team">The team</a></li><li><a href="https://propelo.org/#pricing">Pricing</a></li><li><a href="https://propelo.org/#questions">Questions</a></li></ul></div>
+<div><h2>Find work</h2><ul><li><a href="https://propelo.org/jobs.html">All open jobs</a></li><li><a href="https://propelo.org/visa-jobs-uk.html">Visa jobs, UK</a></li><li><a href="https://propelo.org/visa-jobs-usa.html">Visa jobs, US</a></li><li><a href="https://propelo.org/visa-jobs-ireland.html">Visa jobs, Ireland</a></li><li><a href="https://propelo.org/visa-jobs-netherlands.html">Visa jobs, Netherlands</a></li></ul></div>
+<div><h2>Free tools</h2><ul><li><a href="https://propelo.org/sponsor-check.html">Can they sponsor?</a></li><li><a href="https://propelo.org/check.html">Is this job real?</a></li><li><a href="https://propelo.org/demo/">Dashboard demo</a></li></ul></div>
+<div><h2>Open source</h2><ul><li><a href="https://github.com/VishStack01/Propelo">Code on GitHub</a></li><li><a href="https://propelo.org/docs.html">Docs for developers</a></li><li><a href="https://propelo.org/api/jobs.json">Jobs as JSON</a></li><li><a href="https://propelo.org/feed.xml">Jobs as RSS</a></li></ul></div>
+</nav></div>
+<div class="ground-end"><span>© 2026 Propelo. MIT licence.</span><a href="/privacy">Privacy</a><a href="mailto:trypropelo@gmail.com">trypropelo@gmail.com</a><a class="ground-up" href="#">Back to top</a></div>
+</div></div>
+</footer>
 <script src="/site.js"></script>
 </body>
 </html>

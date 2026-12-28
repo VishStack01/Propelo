@@ -23,6 +23,7 @@ import hashlib
 import json
 import re
 import shutil
+from collections import Counter
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
@@ -105,7 +106,7 @@ def compact(r: dict) -> dict:
     t = r.get("tags") or tagger.tag(r.get("title", ""), r.get("summary", ""), f)  # feeds written before tags existed
     p = pay.of_role(r)
     return {
-        "id": r["id"], "t": r["title"], "c": r["company"], "cs": _slug(r["company"]), "l": r.get("location", ""),
+        "id": r["id"], "t": r["title"], "c": r["company"], "cs": _slug(r["company"]), "l": re.sub(r"\s*(?:,\s*)+", ", ", r.get("location", "")).strip(", "),
         "m": r.get("workMode", ""), "w": WHERE.get(f.get("loc", ""), "u" if "loc" not in f else ""), "p": r.get("postedAt", ""),
         "sal": _salary(r), "e": f.get("expMin"), "lv": t.get("level", ""), "ty": t.get("type", ""),
         "fm": t.get("family") or tagger.family(r.get("title", "")),
@@ -175,21 +176,11 @@ def _rss(jobs: list[dict], base_url: str, now: datetime) -> str:
                      f"<guid isPermaLink=\"false\">{escape(r['id'])}</guid><pubDate>{pub}</pubDate><description>{escape(desc)}</description></item>")
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Propelo Jobs</title>'
             f"<link>{escape(base_url or 'https://github.com/VishStack01/Propelo')}</link>"
-            "<description>Open roles in the US, UK, Ireland and the Netherlands, straight from company career pages.</description>"
+            "<description>Open jobs, straight from employers' own career pages.</description>"
             f"<lastBuildDate>{format_datetime(now)}</lastBuildDate>" + "".join(items) + "</channel></rss>\n")
 
 
-PAGES = ("index.html", "jobs.html", "docs.html", "privacy.html", "check.html", "sponsor-check.html")
-NOT_FOUND = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Page not found · Propelo</title><meta name="robots" content="noindex"><link rel="icon" href="{base}assets/favicon.png" type="image/png">
-<style>:root{{--page:#FAF3E6;--card:#FFFCF7;--ink:#151515;--muted:#5E574E}}@media (prefers-color-scheme:dark){{:root{{--page:#141311;--card:#1C1A17;--ink:#F3ECE0;--muted:#B3AB9F}}}}
-body{{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}}
-main{{max-width:460px;background:var(--card);border-radius:22px;padding:28px 26px}}h1{{font-size:24px;margin:0 0 8px}}p{{color:var(--muted);margin:0 0 16px}}
-a{{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;margin:0 8px 8px 0;border-radius:999px;border:1px solid var(--ink);color:var(--ink);font-weight:600;text-decoration:none}}</style></head>
-<body><main><h1>We couldn't find that page</h1><p>The role may have closed or the link may be mistyped.</p>
-<a href="{base}">Home</a><a href="{base}jobs.html">Browse jobs</a><a href="{base}docs.html">Docs</a></main></body></html>
-"""
+PAGES = ("index.html", "guide.html", "jobs.html", "docs.html", "privacy.html", "check.html", "sponsor-check.html")
 
 
 def seo(out: Path, base_url: str, extra: tuple[str, ...] = ()) -> None:
@@ -240,7 +231,9 @@ def seo(out: Path, base_url: str, extra: tuple[str, ...] = ()) -> None:
     urls = "".join(f"<url><loc>{base if n == 'index.html' else base + n}</loc><lastmod>{today}</lastmod></url>" for n in pages if (out / n).is_file())
     (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n',
                                      encoding="utf-8")
-    (out / "404.html").write_text(NOT_FOUND.format(base=base), encoding="utf-8")
+    lost = out / "404.html"        # shown at any address, so its own links are written in full
+    if lost.is_file():
+        lost.write_text(re.sub(r'(href|src)="(?!https?:|mailto:|#|/)(?:\./)?', rf'\1="{base}', lost.read_text(encoding="utf-8")), encoding="utf-8")
 
 
 _STAT = re.compile(r'(<(b|span|strong)\b[^>]*\bdata-stat="(\w+)"[^>]*>)[^<]*(</\2>)')
@@ -332,7 +325,8 @@ def build(feed_dir: str | Path, out_dir: str | Path, demo: str | Path | None = N
         e["jobs"] += 1
     meta = {"generatedAt": iso(now), "feedAt": summary.get("generatedAt", ""), "jobs": len(compacts),
             "companyBoards": summary.get("boards", 0), "companiesTracked": summary.get("companies", 0),
-            "remoteBoards": len(summary.get("remoteBoards") or {}), "companies": len(companies)}
+            "remoteBoards": len(summary.get("remoteBoards") or {}), "companies": len(companies),
+            "places": [[c, countries.name_of(c)] for c, _ in Counter(x for c in compacts for x in c["co"]).most_common(16)]}
     by_ats = summary.get("byAts") or {}
     total = sum(by_ats.values()) or 0
     top = sorted(by_ats.items(), key=lambda kv: -kv[1])

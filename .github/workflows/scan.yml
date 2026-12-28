@@ -68,9 +68,12 @@ jobs:
           gh release download feed-latest -p us-sponsors.csv -p ca-sponsors.csv -p ie-sponsors.csv -D feed --clobber 2>/dev/null || true
           if [ "${{ inputs.rediscover }}" = "true" ]; then rm -f feed/boards.json; fi
 
-      - name: Hiring radar (every third run)
-        # JobSpy reads Indeed India and Naukri to learn which companies are hiring.
-        # Only employer board links and company names are kept; see propelo/sources/radar.py.
+      - name: Hiring radar (switched off)
+        # Switched off on 28 December 2026 at the owner's word: it used JobSpy to read Indeed India
+        # and Naukri for the names of companies that are hiring. It runs only if the repository
+        # variable HIRING_RADAR is set to "on". The companies it found before are still read on
+        # their own career pages.
+        if: ${{ vars.HIRING_RADAR == 'on' }}
         continue-on-error: true
         run: |
           if [ $(( 10#$(date -u +%H) % 3 )) -eq 0 ] || { [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.chain }}" != "true" ]; }; then
