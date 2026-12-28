@@ -26,11 +26,18 @@ const doing = (button, work) => async (e) => {
 	if (button.disabled) {
 		return;
 	}
+	const was = button.textContent;
 	button.disabled = true;
+	if (button.dataset.busy) {
+		button.textContent = button.dataset.busy;
+	}
 	try {
 		await work();
 	} catch (error) {
 		say(error.message, "bad");
+	}
+	if (button.dataset.busy) {
+		button.textContent = was;
 	}
 	button.disabled = false;
 };
@@ -61,7 +68,7 @@ const pages = {
 		}
 	},
 	signin(config) {
-		if (config.signin === false) { $("#email-form").remove(); $("#code-form").remove(); return say("Accounts aren't open yet. You don't need one: the job list works without it, and so will the app."); }
+		if (config.signin === false) { $("#email-form").remove(); $("#code-form").remove(); $("#swap").remove(); $("#title").textContent = "Accounts aren't open yet"; $("#lede").textContent = "You don't need one. The job list and both checks work without it, and so will the app."; return; }
 		let widget;
 		script("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit").then(
 			() => {
@@ -74,7 +81,9 @@ const pages = {
 				),
 		);
 		const first = $("#email-form"),
-			second = $("#code-form");
+			second = $("#code-form"),
+			title = $("#title").textContent,
+			lede = $("#lede").textContent;
 		first.onsubmit = doing(first.querySelector("button"), async () => {
 			const token = window.turnstile?.getResponse(widget);
 			if (!token) {
@@ -84,7 +93,10 @@ const pages = {
 				const r = await ask("POST", "/signin", { email: $("#email").value, turnstile: token });
 				first.hidden = true;
 				second.hidden = false;
-				say(r.say);
+				$("#title").textContent = "Check your email";
+				$("#lede").textContent = `${r.say} It works for 10 minutes.`;
+				$("#swap").hidden = true;
+				say("");
 				$("#code").focus();
 			} finally {
 				window.turnstile.reset(widget);
@@ -98,6 +110,9 @@ const pages = {
 			second.hidden = true;
 			first.hidden = false;
 			$("#code").value = "";
+			$("#title").textContent = title;
+			$("#lede").textContent = lede;
+			$("#swap").hidden = false;
 			say("");
 			$("#email").focus();
 		};
@@ -115,7 +130,7 @@ const pages = {
 		]) {
 			if (me.onSale[plan]) {
 				const b = document.createElement("button");
-				b.className = "btn";
+				b.className = "gel gel-pink";
 				b.textContent = label;
 				b.onclick = doing(b, async () => {
 					location.href = (await ask("POST", "/checkout", { plan })).url;
@@ -131,7 +146,7 @@ const pages = {
 				li.append(text);
 				if (!p.here) {
 					const b = document.createElement("button");
-					b.className = "btn plain";
+					b.className = "gel gel-s";
 					b.textContent = "Sign out";
 					b.setAttribute("aria-label", "Sign out " + p.name);
 					b.onclick = doing(b, async () => {

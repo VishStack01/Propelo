@@ -160,7 +160,7 @@ STYLE = """<style>
 .vj{padding-block:56px 96px}
 .vj h1{font:500 clamp(36px,5vw,64px)/1.06 var(--font);letter-spacing:-.04em;color:var(--ink);max-width:18ch}
 .vj .sub{margin-top:18px;max-width:42em}
-.vj .meta{margin-top:10px;font-size:14.5px;color:var(--muted)}
+.vj .meta{margin-top:10px;font-size:15px;color:var(--muted)}
 .vj .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
 .vj-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
 .vj-tabs a{display:inline-flex;align-items:center;height:38px;padding:0 14px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--line-2);font:500 15px var(--font);color:var(--ink)}
@@ -170,8 +170,8 @@ STYLE = """<style>
 .vj-row a{font-weight:600;color:var(--ink)}
 .vj-row a:hover{text-decoration:underline}
 .vj-row .co{color:var(--muted);font-size:15px}
-.vj-row .tag{justify-self:end;align-self:start;font-size:13.5px;font-weight:600;color:var(--ink);background:var(--lav-t);border-radius:999px;padding:4px 10px;white-space:nowrap}
-.vj-row .age{justify-self:end;font-size:13.5px;color:var(--muted)}
+.vj-row .tag{justify-self:end;align-self:start;font-size:14px;font-weight:600;color:var(--ink);background:var(--lav-t);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.vj-row .age{justify-self:end;font-size:14px;color:var(--muted)}
 .vj-note{margin-top:28px;background:var(--sand);border-radius:var(--r-card);padding:20px 22px;max-width:48em}
 .vj-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:28px}
 .vj-card{background:var(--paper);border-radius:var(--r-card);box-shadow:inset 0 0 0 1px var(--line);padding:20px}

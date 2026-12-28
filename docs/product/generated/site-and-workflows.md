@@ -2,8 +2,10 @@
 
 ## Site pages (website/ and the job board build)
 
+- 404.html
 - check.html
 - docs.html
+- guide.html
 - index.html
 - privacy.html
 - sponsor-check.html

@@ -152,7 +152,8 @@ describe("signing in", () => {
 	it("slows down one address that keeps trying", async () => {
 		ip = 249;
 		const seen = new Set<number>();
-		for (let i = 0; i < 25; i++) {
+		// Twice the limit and a few more, so that a new minute starting halfway can't hide it.
+		for (let i = 0; i < 45; i++) {
 			seen.add(
 				(await call("POST", "/api/signin/check", { email: "f@example.com", code: "1" })).status,
 			);
