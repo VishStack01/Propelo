@@ -84,6 +84,8 @@ class Apply:
         self.patience = 10.0         # seconds without a confirmation before asking
         self.read_posting = jd.fetch        # the posting itself, read again in full before its form is opened
         self._yes: dict | None = None       # what the person agreed to send, until it is tried
+        self.may_start = lambda: ""         # why another application can't be started through the app; empty when it can
+        self.on_sent = lambda: None         # told when an application went, so the account can count it
         self.engine = Engine(store)
         self.engine.add(*self._tools())
         self._recover()
@@ -293,6 +295,8 @@ class Apply:
                 return self.public()
             if j["stage"] != "approved":
                 raise ValueError("Approve this job first." if j["stage"] in ("found", "skipped") else "You've already applied to this one.")
+            if why := self.may_start():
+                raise ValueError(why)
             if (j.get("apply") or {}).get("state") == "unsure":
                 raise ValueError("Say first whether your last try was sent, so the same application never goes twice.")
             if before := self.engine.taken("apply:" + jid):
@@ -526,6 +530,7 @@ class Apply:
             self.engine.do(tid, "job.record", {"step": step["id"]})
             self.engine.mark(tid, "done")
             self.run = {**self.run, "state": "sent", "say": line}
+            self.on_sent()
         else:
             self._say("unsure", step["result"]["say"], kept=step["result"]["record"])
 
@@ -811,6 +816,8 @@ class Apply:
                 self.store.hunt_save(j, "approved")
         if mine:
             self.run = None
+        if sent:
+            self.on_sent()
         return {"ok": True}
 
     def show(self) -> dict:

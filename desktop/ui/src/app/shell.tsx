@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Icon } from "@/components/ui/icon"
 import { Face } from "@/app/crew"
 import { cn } from "@/lib/utils"
+import { AccountCard } from "@/app/account"
 import { go, nameOf, running, set, stopFind, useApp, type View } from "@/lib/store"
 import { key } from "@/lib/words"
 
@@ -29,6 +30,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <nav aria-label="Sections" className="flex flex-col gap-0.5">{NAV.map(a => item(...a))}</nav>
         <div className="mt-auto flex flex-col gap-2">
           <Working />
+          <AccountCard />
           <button type="button" className="rail-item" onClick={() => set({ command: true })}><Icon name="command" size={19} /><span className="truncate">Find</span><kbd className="mr-3 ml-auto font-sans text-[13px]">{key("K")}</kbd></button>
           {item("settings", "Settings", "settings")}
         </div>

@@ -704,6 +704,10 @@ def test_the_form_a_real_application_met_on_28_december(desk, site):
     a long question with the word "batch" in it, and a code sent by email after Submit."""
     a = desk(site + "/greenhouse2.html")
     a.save_details({**ME, "graduation_year": "2026"})
+    a.may_start, counted = lambda: "Your 6 free applications are used.", []
+    with pytest.raises(ValueError, match="6 free applications are used"):          # what the account says can hold a new one back
+        a.start("n1")
+    a.may_start, a.on_sent = lambda: "", lambda: counted.append(1)
     a.start("n1")
     run = until(a, "asking")
     assert [(r["label"], r["type"], r["required"]) for r in run["rows"]] == [
@@ -743,6 +747,7 @@ def test_the_form_a_real_application_met_on_28_december(desk, site):
     rec = {r["label"]: r["value"] for r in j["apply"]["record"]}
     assert rec["Location (City)"] == "Leeds, England, United Kingdom" and rec["Resume/CV"] == "Asha Rao.txt" and rec["Please select your English level:"] == "C1"
     assert not any("security" in k.lower() or "code" in k.lower() for k in rec), "the code is never written down"
+    assert counted == [1], "the account is told once that one went"
 
 
 @needs_chrome
