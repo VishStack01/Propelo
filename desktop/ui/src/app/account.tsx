@@ -14,6 +14,15 @@ export function leftWords(a: Account): string {
   return `${left} of ${free} free applications left`
 }
 
+/** One line on Propelo's AI: how much of it is used, in words. Nothing about tokens or money. */
+export function aiWords(a: Account): string {
+  if (!a.email) return "Sign in to use Propelo's AI."
+  if (!a.ai) return "Propelo's AI comes with your account."
+  if (!a.ai.on) return "Propelo's AI isn't open yet."
+  const of = a.ai.renews ? "this month's AI" : "the AI that comes free"
+  return a.ai.left ? `You've used ${a.ai.used}% of ${of}.` : a.ai.renews ? "You've used this month's AI. It comes back on the 1st." : "You've used the AI that comes free. A pass gives you more every month."
+}
+
 /** In the side menu: what is left, and the way in. */
 export function AccountCard() {
   const a = useApp(s => s.account)
@@ -46,11 +55,12 @@ export function AccountPart() {
       ) : a.email ? (
         <>
           <p>Signed in as <b className="font-semibold">{a.email}</b>. This computer holds one key for it, in the system keychain.</p>
+          <p data-ai><b className="font-semibold">Propelo's AI is included.</b> {aiWords(a)} It writes your answers, runs tasks you ask for in your own words, and chats. There is no key to type.</p>
           <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy} onClick={() => void run("open")}>My account on the website</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => void run("signout", "Signed out. Nothing on this computer was deleted.")}>Sign out</Button></div>
         </>
       ) : (
         <>
-          <p className="text-quiet">Propelo works without an account, and everything stays on this computer. Signing in keeps your free applications with you on another computer, and later a pass.</p>
+          <p className="text-quiet">Propelo works without an account for finding jobs and filling in forms, and everything stays on this computer. Signing in brings Propelo's AI, which writes answers, runs tasks you ask for in your own words and chats. It also keeps your free applications with you on another computer.</p>
           <div><Button variant="bot" disabled={busy} onClick={() => void run("signin")}>{busy ? "Opening your browser…" : "Sign in"}</Button></div>
           <p className="text-[14px] text-quiet">You sign in on the website, in your own browser. Propelo never sees your password or the code from your email. New here? The same button makes your account.</p>
         </>

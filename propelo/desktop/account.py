@@ -85,6 +85,7 @@ class Account:
         lifted = bool(me) and (me.get("applications") or {}).get("left", 0) is None
         return {"email": me.get("email", ""), "plan": me.get("plan", "free"), "until": me.get("until"), "onSale": bool(me.get("onSale")),
                 "applications": {"free": FREE, "used": used, "left": None if lifted else max(0, FREE - used)},
+                "ai": me.get("ai"),      # how much of Propelo's AI is used, as the website last said: {"on", "used" (of 100), "left", "renews"}
                 "linking": {k: self.linking[k] for k in ("code", "url")} if self.linking else None, "trouble": self.trouble, "site": self.site}
 
     def may_apply(self) -> str:
@@ -173,7 +174,7 @@ class Account:
                 break
         self.store.put("account:told", sorted(told))
         self.store.put("account:me", {"email": me.get("email", ""), "plan": me.get("plan", "free"), "until": me.get("until"), "onSale": any((me.get("onSale") or {}).values()),
-                                      "applications": {"used": int(allowance.get("used", 0)), "left": allowance.get("left", 0)}})
+                                      "applications": {"used": int(allowance.get("used", 0)), "left": allowance.get("left", 0)}, "ai": (me.get("allowance") or {}).get("ai")})
         self.trouble = ""
         return self.public()
 

@@ -60,7 +60,7 @@ export function Quick() {
   const app = useApp(s => s), c = useChat(), [text, setText] = React.useState("")
   const box = React.useRef<HTMLInputElement>(null), card = React.useRef<HTMLDivElement>(null)
   const help = useHelping(() => void away(), async t => {
-    if (!ready().length) return setShown({ bot: "guide", kind: "sorry", text: "I can't answer that yet. Questions in your own words need an AI provider, in Settings under AI for chat. These I can do now:" })
+    if (!ready().length) return setShown({ bot: "guide", kind: "sorry", text: "I can't answer that yet. Questions in your own words need Propelo's AI, which comes when you sign in. It's in Settings, under Account. These I can do now:" })
     setText(""); setShown({ bot: "guide", kind: "chat" }); await send(t)
   })
   const { shown, setShown, all } = help, { list, sure: best } = match(text, all)

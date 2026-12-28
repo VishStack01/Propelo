@@ -7,6 +7,7 @@ import {
 } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { Share } from "../src/ai.ts";
 import type { Allowance } from "../src/allowance.ts";
 import worker from "../src/index.ts";
 import type { Mail } from "../src/mail.ts";
@@ -228,12 +229,12 @@ describe("what comes free", () => {
 
 	it("is six applications, each counted once, and only the app can count them", async () => {
 		const app = await linked("six@example.com");
-		expect(await left(app)).toEqual({ applications: { free: 6, used: 0, left: 6 } });
+		expect(await left(app)).toMatchObject({ applications: { free: 6, used: 0, left: 6 } });
 		for (let n = 1; n <= 6; n++) {
 			expect((await call("POST", "/api/use", { ref: ref(n) }, app)).status).toBe(200);
 		}
 		expect((await call("POST", "/api/use", { ref: ref(3) }, app)).status).toBe(200); // told twice, counted once
-		expect(await left(app)).toEqual({ applications: { free: 6, used: 6, left: 0 } });
+		expect(await left(app)).toMatchObject({ applications: { free: 6, used: 6, left: 0 } });
 		const no = await call("POST", "/api/use", { ref: ref(7) }, app);
 		expect(no.status).toBe(402);
 		expect(await say(no)).toBe("Your 6 free applications are used.");
@@ -369,7 +370,7 @@ describe("passes", () => {
 		expect(
 			((await (await call("GET", "/api/me", undefined, me)).json()) as { allowance: unknown })
 				.allowance,
-		).toEqual({ applications: { free: 6, used: 0, left: null } });
+		).toMatchObject({ applications: { free: 6, used: 0, left: null } });
 		await pay("payment.succeeded", await paid("pro", "pdt_pro", "pay_2"), "msg_2");
 		expect(Math.round(((await plan(me)).until - Date.now()) / 864e5)).toBe(180);
 	});
@@ -497,5 +498,135 @@ describe("before the owner has turned everything on", () => {
 			createScheduledController({ cron: "7 * * * *", scheduledTime: new Date() }),
 		);
 		expect(outside).toHaveLength(1);
+	});
+});
+
+describe("Propelo's AI", () => {
+	const linked = async (email: string): Promise<{ Authorization: string }> => {
+		const { code, secret } = (await (
+			await call("POST", "/api/link", { name: "A Mac" })
+		).json()) as { code: string; secret: string };
+		await call("POST", "/api/link/confirm", { code }, await signIn(email));
+		const { token } = (await (await call("POST", "/api/link/collect", { secret })).json()) as {
+			token: string;
+		};
+		return { Authorization: `Bearer ${token}` };
+	};
+	const share = async (h: Record<string, string>): Promise<Share> =>
+		((await (await call("GET", "/api/me", undefined, h)).json()) as { allowance: { ai: Share } })
+			.allowance.ai;
+	const ask = (h: Record<string, string>, model: string, more = {}): Promise<Response> =>
+		call(
+			"POST",
+			"/api/ai/v1/messages",
+			{ model, max_tokens: 99_999, messages: [{ role: "user", content: "Hi" }], ...more },
+			h,
+		);
+	const reply = (): Response =>
+		Response.json({
+			content: [{ type: "text", text: "Hello" }],
+			usage: { input_tokens: 1000, output_tokens: 200 },
+		});
+
+	it("passes a question on with our key and our choice of model, and counts what it cost", async () => {
+		const app = await linked("ai@example.com");
+		answers["api.anthropic.com"] = reply;
+		const r = await ask(app, "propelo-steps", { system: "Be brief.", temperature: 2 });
+		expect(r.status).toBe(200);
+		expect(await r.json()).toMatchObject({ content: [{ text: "Hello" }] });
+		const sent = outside.at(-1)!;
+		expect(sent.url).toBe("https://api.anthropic.com/v1/messages");
+		expect(sent.headers.get("x-api-key")).toBe("test-ai-key");
+		expect(sent.headers.get("Authorization")).toBeNull(); // the app's own key goes no further than us
+		expect(JSON.parse(sent.body)).toEqual({
+			model: "claude-haiku-5-5",
+			max_tokens: 4096,
+			messages: [{ role: "user", content: "Hi" }],
+			system: "Be brief.",
+		});
+		// 1,000 tokens in and 200 out on the cheaper model: 200 millionths of a dollar, of the 10,000 that come free in these tests.
+		expect(await share(app)).toEqual({ on: true, used: 2, left: true, renews: false });
+		await ask(app, "propelo-writing");
+		expect(JSON.parse(outside.at(-1)!.body).model).toBe("claude-sonnet-5-6");
+		expect(await share(app)).toEqual({ on: true, used: 42, left: true, renews: false });
+
+		const before = outside.length;
+		expect((await ask(await signIn("ai@example.com"), "propelo-steps")).status).toBe(403);
+		expect((await ask({}, "propelo-steps")).status).toBe(401);
+		expect((await ask(app, "claude-fable-5-2")).status).toBe(400); // the app can't choose a dearer model
+		expect((await ask(app, "propelo-steps", { system: "x".repeat(200_001) })).status).toBe(413);
+		expect(outside.filter((o) => o.url.includes("anthropic"))).toHaveLength(
+			outside.slice(0, before).filter((o) => o.url.includes("anthropic")).length,
+		);
+		answers["api.anthropic.com"] = () => new Response("overloaded", { status: 529 });
+		const busy = await ask(app, "propelo-steps");
+		expect([busy.status, await say(busy)]).toEqual([503, "The AI is busy. Try again in a minute."]);
+		expect(await share(app)).toMatchObject({ used: 42 }); // a question that got no answer costs nothing
+	});
+
+	it("stops at what the plan allows and at the ceiling for everyone, and keeps no words", async () => {
+		const app = await linked("limit@example.com");
+		answers["api.anthropic.com"] = reply;
+		for (let n = 0; n < 3; n++) {
+			expect((await ask(app, "propelo-writing", { system: "SECRET WORDS" })).status).toBe(200);
+		}
+		const no = await ask(app, "propelo-writing");
+		expect([no.status, await say(no)]).toEqual([
+			402,
+			"You've used the AI that comes free. A pass gives you more every month.",
+		]);
+		expect(await share(app)).toEqual({ on: true, used: 100, left: false, renews: false });
+		const { results } = await env.DB.prepare("SELECT * FROM ai_use ORDER BY user_id").all();
+		expect(results.map((r) => [r.period, r.micro, r.calls])).toEqual([
+			[new Date().toISOString().slice(0, 7), 12_000, 3],
+			["free", 12_000, 3],
+		]);
+		expect(JSON.stringify(results)).not.toContain("SECRET");
+
+		// A pass gives a new amount each month.
+		const user = (await env.DB.prepare("SELECT id FROM users WHERE email = ?")
+			.bind("limit@example.com")
+			.first<{ id: string }>())!.id;
+		await env.DB.prepare(
+			"INSERT INTO passes (payment_id, user_id, plan, starts_at, ends_at) VALUES ('pay_1', ?, 'pro', ?, ?)",
+		)
+			.bind(user, Date.now() - 1000, Date.now() + 86_400_000)
+			.run();
+		expect(await share(app)).toEqual({ on: true, used: 0, left: true, renews: true });
+		expect((await ask(app, "propelo-writing")).status).toBe(200);
+
+		// Everyone together has a ceiling for the month. Past it, nobody's question is passed on.
+		await env.DB.prepare("UPDATE ai_use SET micro = 50000 WHERE user_id = '*'").run();
+		const rest = await ask(await linked("late@example.com"), "propelo-steps");
+		expect([rest.status, await say(rest)]).toEqual([
+			503,
+			"Propelo's AI is resting until next month. Nothing you did is lost.",
+		]);
+	});
+
+	it("passes a streamed answer on as it comes and counts it", async () => {
+		const app = await linked("stream@example.com");
+		const stream = [
+			'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":500,"output_tokens":1}}}\n\n',
+			'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Hel"}}\n\n',
+			'event: message_delta\ndata: {"type":"message_delta","usage":{"output_tokens":100}}\n\nevent: message_stop\ndata: {"type":"message_stop"}\n\n',
+		];
+		answers["api.anthropic.com"] = () =>
+			new Response(
+				new ReadableStream({
+					start(c) {
+						for (const part of stream) {
+							c.enqueue(new TextEncoder().encode(part));
+						}
+						c.close();
+					},
+				}),
+				{ headers: { "Content-Type": "text/event-stream" } },
+			);
+		const r = await ask(app, "propelo-steps", { stream: true });
+		expect(r.headers.get("Content-Type")).toBe("text/event-stream");
+		expect(await r.text()).toBe(stream.join(""));
+		expect(JSON.parse(outside.at(-1)!.body).stream).toBe(true);
+		expect(await share(app)).toMatchObject({ used: 1 }); // 500 in and 100 out: 100 millionths of a dollar
 	});
 });

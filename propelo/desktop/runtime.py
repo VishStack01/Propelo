@@ -32,7 +32,7 @@ from .agent import Agent
 from .apply import Apply
 from .store import NewerData, Store
 from .team import Team
-from .account import Account
+from .account import KEY as ACCOUNT_KEY, SITE as ACCOUNT_SITE, Account
 from .voice import MAX_SOUND, Voice
 
 MAX_BODY = 2_000_000          # bytes in one request
@@ -45,12 +45,17 @@ RELEASES = "https://api.github.com/repos/VishStack01/Propelo/releases"
 SYSTEM = ("You are Propelo, an AI assistant running in a desktop app on the user's computer. Today is {today}. "
           "In this version you can only chat: you cannot see the screen, open files, browse or take actions, so never say you did. "
           "Be direct and accurate, and say when you don't know. Answer in the language the person writes in.")
+PROPELO = "propelo"
+SIGN_IN = "Sign in to use Propelo's AI. It's in Settings, under Account."
 SETTINGS = {"defaultProvider": "", "theme": "system", "wake": True, "talk": True, "notch": True, "monthlyTokenLimit": 0, "maxOutputTokens": 4096}
 
 
 class Runtime:
     def __init__(self, store: Store, keys, token: str, ui_dir: str | None = None, the_hunt: hunt.Hunt | None = None, voice_dir: str | Path | None = None):
         self.store, self.keys, self.token, self.ui_dir, self.hunt = store, keys, token, ui_dir, the_hunt
+        # Propelo's own AI comes with the account, and it is the only one a person can reach. The code for other providers
+        # stays for the tests and for building, behind this switch. Nobody is shown it.
+        self.own_keys = os.environ.get("PROPELO_OWN_KEYS") == "1"
         self.team = Team(store, the_hunt) if the_hunt else None
         self.apply = Apply(store, the_hunt) if the_hunt else None
         if the_hunt:
@@ -132,11 +137,22 @@ class Runtime:
         return [x for x in dict.fromkeys([d.get("first_name", ""), d.get("last_name", ""), *(j["company"] for j in jobs[:300])]) if x]
 
     # ---- providers and settings
+    def provider_ids(self) -> list[str]:
+        return [p for p in providers.PROVIDERS if (p != PROPELO) == self.own_keys]
+
+    def key_of(self, pid: str) -> str:
+        return self.keys.get(ACCOUNT_KEY if pid == PROPELO else pid) or ""
+
     def ai(self) -> dict:
-        """The provider the person chose for work, or a plain reason why there isn't one. Never another one instead."""
+        """The AI that does the work, or a plain reason why there isn't one. Never another one instead."""
+        if not self.own_keys:
+            p = self.provider_public(PROPELO)
+            if not p["ready"]:
+                raise ValueError(SIGN_IN)
+            return {"provider": PROPELO, "key": self.key_of(PROPELO), "base": p["baseUrl"], "model": providers.STEPS, "writing": providers.WRITING}
         pid = self.settings()["defaultProvider"]
         if pid not in providers.PROVIDERS:              # none marked: the only one that is set up is meant
-            has = [p for p in providers.PROVIDERS if self.provider_public(p)["ready"]]
+            has = [p for p in self.provider_ids() if self.provider_public(p)["ready"]]
             pid = has[0] if len(has) == 1 else ""
         if not pid:
             raise ValueError("I need an AI provider to understand requests. Add one in Settings.")
@@ -156,6 +172,10 @@ class Runtime:
                 "models": c.get("models") or [], "checkedAt": c.get("checkedAt") or ""}
 
     def provider_public(self, pid: str) -> dict:
+        if pid == PROPELO:
+            base, key = (self.account.site if getattr(self, "account", None) else ACCOUNT_SITE) + "/api/ai", self.key_of(PROPELO)
+            return {"id": pid, "name": providers.PROVIDERS[pid]["name"], "needsKey": True, "local": False, "keyHelp": "", "keySaved": bool(key), "keyHint": "",
+                    "ready": bool(key), "defaultBaseUrl": base, "baseUrl": base, "model": providers.STEPS, "models": [], "checkedAt": ""}
         p, c = providers.PROVIDERS[pid], self.provider_conf(pid)
         key = self.keys.get(pid) if p["needsKey"] else ""
         ready = bool(c["model"]) and (bool(key) if p["needsKey"] else bool(c["checkedAt"]))
@@ -164,10 +184,12 @@ class Runtime:
 
     def settings(self) -> dict:
         s = {k: self.store.get(k, v) for k, v in SETTINGS.items()}
-        ready = [p for p in providers.PROVIDERS if self.provider_public(p)["ready"]]
+        ready = [p for p in self.provider_ids() if self.provider_public(p)["ready"]]
         if s["defaultProvider"] not in ready:
             s["defaultProvider"] = ready[0] if ready else ""
-        return {**s, "keysPersist": self.keys.persistent, "version": VERSION, "damagedCopy": self.store.damaged_copy}
+        if not self.own_keys:
+            s["defaultProvider"] = PROPELO
+        return {**s, "ownKeys": self.own_keys, "keysPersist": self.keys.persistent, "version": VERSION, "damagedCopy": self.store.damaged_copy}
 
     # ---- chat
     def history(self, conv: dict) -> list[dict]:
@@ -361,9 +383,9 @@ def make_handler(rt: Runtime):
                     return _json(self, 400, {"error": str(e)})
                 return _json(self, 200, done) if done is not None else _json(self, 404, {"error": "not found"})
             if (method, path) == ("GET", "/v1/providers"):
-                return _json(self, 200, {"providers": [rt.provider_public(p) for p in providers.PROVIDERS]})
+                return _json(self, 200, {"providers": [rt.provider_public(p) for p in rt.provider_ids()]})
             m = re.fullmatch(r"/v1/providers/([a-z]+)(/key|/check)?", path)
-            if m and m.group(1) in providers.PROVIDERS:
+            if m and m.group(1) in rt.provider_ids() and m.group(1) != PROPELO:      # Propelo's AI has nothing to set up
                 pid, sub = m.group(1), m.group(2)
                 if method == "PUT" and not sub:
                     b, conf = self._body(), s.get(f"provider:{pid}", {}) or {}
@@ -405,7 +427,7 @@ def make_handler(rt: Runtime):
                 return _json(self, 200, rt.settings())
             if (method, path) == ("PUT", "/v1/settings"):
                 b = self._body()
-                if "defaultProvider" in b and b["defaultProvider"] in providers.PROVIDERS:
+                if "defaultProvider" in b and b["defaultProvider"] in rt.provider_ids() and rt.own_keys:
                     s.put("defaultProvider", b["defaultProvider"])
                 if b.get("theme") in ("system", "light", "dark"):
                     s.put("theme", b["theme"])
@@ -475,11 +497,13 @@ def make_handler(rt: Runtime):
             text = str(b.get("content") or "").strip()
             if not text:
                 raise ValueError("write a message first")
-            pid = b.get("provider") or rt.settings()["defaultProvider"]
-            if pid not in providers.PROVIDERS:
+            pid = (b.get("provider") or rt.settings()["defaultProvider"]) if rt.own_keys else PROPELO
+            if pid not in dict.fromkeys(rt.provider_ids()):       # a dict, so something that isn't a name at all is a wrong type, as before
                 return _json(self, 409, {"error": "Set up an AI provider in Settings first.", "code": "no_provider"})
             pub = rt.provider_public(pid)
-            model = str(b.get("model") or pub["model"]).strip()
+            if pid == PROPELO and not pub["ready"]:
+                return _json(self, 409, {"error": SIGN_IN, "code": "no_provider"})
+            model = str(b.get("model") or pub["model"]).strip() if rt.own_keys else pub["model"]
             if not pub["ready"] and not (model and (pub["keySaved"] or not pub["needsKey"])):
                 return _json(self, 409, {"error": f"{pub['name']} isn't set up yet. Add it in Settings.", "code": "no_provider"})
             if not model:
@@ -507,7 +531,7 @@ def make_handler(rt: Runtime):
                 for attempt in (1, 2):
                     got = False
                     try:
-                        for kind, val in providers.stream_chat(pid, rt.keys.get(pid), pub["baseUrl"], model, history,
+                        for kind, val in providers.stream_chat(pid, rt.key_of(pid), pub["baseUrl"], model, history,
                                                                SYSTEM.format(today=date.today().isoformat()), s.get("maxOutputTokens", 4096) or 4096,
                                                                on_open=lambda r: live.__setitem__("resp", r)):
                             if cancel.is_set():

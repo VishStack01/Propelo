@@ -96,7 +96,7 @@ function Tray({ r, why }: { r?: Goal | null; why: string }) {
           <Textarea aria-label={r ? r.wants!.text : "What do you need?"} placeholder={r ? "Or say it in your own words" : "What do you need?"} rows={r ? 1 : 2} maxLength={2000} value={text} onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send() } }} className="max-h-[180px] min-w-0 flex-1" />
           <Mic onText={t => { setText(x => join(x, t)); box.current?.querySelector("textarea")?.focus() }} />
           <Button type="submit" disabled={!text.trim()} aria-label={r ? "Send this answer" : "Ask"} className="gel-round size-11 shrink-0 p-0"><Icon name="arrow-up" size={20} /></Button>
-          <div className="flex basis-full items-center text-[13.5px] text-quiet"><span className="min-w-0 flex-1">{r ? "" : "Your words, and what I find for them, go to the AI provider you chose. Your email address and phone number don't, unless you type them."}</span>{r ? stop : null}</div>
+          <div className="flex basis-full items-center text-[13.5px] text-quiet"><span className="min-w-0 flex-1">{r ? "" : "Your words, and what I find for them, go to the AI that answers. Your email address and phone number don't, unless you type them."}</span>{r ? stop : null}</div>
         </form>
       ) : null}
       {r?.state === "yes" ? <><Button size="lg" onClick={() => void askDo("yes", { seal: wants })}>Yes, do it</Button><Button variant="outline" onClick={() => void askDo("no")}>No</Button>{stop}</> : null}

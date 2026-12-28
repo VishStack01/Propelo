@@ -73,19 +73,19 @@ export function SettingsView() {
             <div><FieldLabel htmlFor="wake">Tap {info?.wake || "Command"} by itself to wake Propelo</FieldLabel><FieldDescription>It appears beside your pointer, in any app. Shortcuts like {info?.wake || "Command"} with C work as before. Propelo checks only whether that one key was pressed alone; it never sees what you type, so it needs no permission for this. While this is on, closing the window keeps Propelo ready by the clock; choose Quit there to stop it.</FieldDescription></div></Field>
         </Part> : null}
         <Talking change={change} name={info?.wake || "Command"} settings={settings} />
-        <Part id="s-prov" title="AI for chat">
+{settings.ownKeys ?         <Part id="s-prov" title="AI for chat">
           <p className="text-pretty">Finding jobs, checking visas and every bot's tasks work without this. Chat uses your own account with the provider you choose, and the provider bills you directly. Keys are saved in this computer's credential store{settings.keysPersist === false ? " (this computer has none Propelo can use, so keys last only until you close the app)" : ""}.</p>
           <div id="providers" className="flex flex-col">{providers.map(p => <Provider key={p.id} p={p} main={settings.defaultProvider === p.id} />)}</div>
-        </Part>
+        </Part> : null}
         <Part id="s-how" title="How I work for you"><Skills /></Part>
-        <Part id="s-use" title="Usage and limit">
+{settings.ownKeys ?         <Part id="s-use" title="Usage and limit">
           {usage ? <p id="usage">This month: {num(usage.inputTokens)} tokens sent and {num(usage.outputTokens)} received across {num(usage.replies)} replies{usage.byModel?.length ? ` (${usage.byModel.map((b: any) => `${b.model}: ${num(b.inputTokens + b.outputTokens)}`).join(", ")})` : ""}. Replies you stopped are estimated. Your provider's price list turns tokens into cost.</p> : null}
           <form id="limit-form" className="flex items-end gap-3 max-[560px]:flex-wrap" onSubmit={e => { e.preventDefault(); void change({ monthlyTokenLimit: Number(limit || 0) }, "Limit saved.") }}>
             <Field className="max-w-[260px]"><FieldLabel htmlFor="limit">Monthly token limit (0 for none)</FieldLabel><Input id="limit" type="number" min={0} step={1} inputMode="numeric" autoComplete="off" value={limit} onChange={e => setLimit(e.target.value)} /></Field>
             <Button type="submit" variant="outline">Save limit</Button>
           </form>
           <p className="text-[14.5px] text-quiet">When the limit is reached Propelo stops sending, and tells you. It never switches to another model by itself.</p>
-        </Part>
+        </Part> : null}
         <Part id="s-priv" title="Privacy and your data">
           <p className="text-pretty">Your jobs, answers, resume text and chats are kept in a file on this computer. Finding jobs downloads a public list; it sends nothing about you. A chat message goes only to the provider you chose for that chat. The microphone is open only while you hold the key or have it turned on, and what you say is turned into words on this computer. This version cannot see your screen, or read any file except a resume or a skill you choose. It opens a job's page only when you press the button.</p>
           <div className="flex flex-wrap gap-2"><Button id="export-all" variant="outline" onClick={save}>Export my data</Button><Button id="delete-all" variant="destructive" onClick={wipe}>Delete everything</Button></div>

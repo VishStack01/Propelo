@@ -3,7 +3,9 @@
 | What you see | What it means | What to do |
 |---|---|---|
 | "Propelo's local service didn't start" | The runtime inside the app stopped before it was ready, or didn't come up within 2 minutes | Close Propelo and open it again. Antivirus software sometimes holds a new program back the first time; allow `propelo-runtime` if asked |
-| "Check your API key" | The provider refused the key | Paste it again without spaces. Check on the provider's site that the key is active |
+| "Sign in to use Propelo's AI" | Ask, Chat and help with answers use Propelo's AI, which comes with your account | Settings, Account, Sign in. There is no key to type |
+| "You've used the AI that comes free" or "You've used this month's AI" | Your plan's AI is used up | A pass gives more every month, and a month's AI comes back on the 1st. Finding jobs and filling in forms go on working |
+| "Propelo's AI is resting until next month" | Propelo reached the most it spends on AI in a month, for everyone together | Nothing you did is lost. It comes back on the 1st |
 | "Rate limited or out of credit" | The provider is limiting you or the account has no credit | Wait, or add credit with the provider. Propelo will not switch to another model for you |
 | "Couldn't reach the provider" | No internet, or the address in Settings is wrong | Check the connection. For Ollama, check it is running and a model is pulled |
 | "You've reached the monthly limit you set" | Your own limit in Settings | Raise it or set it to 0 |

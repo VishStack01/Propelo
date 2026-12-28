@@ -16,7 +16,6 @@ This describes version 0.4 as built. It makes no claim of certification or outsi
 | Sign-ins you make in the Chrome window Propelo opens | A `chrome` folder beside it, apart from your own Chrome | Settings → Delete everything |
 | The speech model, 124 or 672 MB, if you downloaded one, and the names and shortcuts you gave it | A `voice` folder beside it, and the same file | Settings → Remove, or Delete everything |
 | The public list of jobs, about 60 MB | A `jobs` folder beside it | Settings → Delete everything |
-| API keys | macOS Keychain or Windows Credential Manager, under "Propelo Desktop" | Remove key, or Delete all |
 | Exports you make | Your Downloads folder | Delete the file |
 
 The chat file is not encrypted by Propelo; it is protected by your user account like your other documents.
@@ -27,11 +26,11 @@ Settings says so.
 
 | What | To whom | When |
 |---|---|---|
-| The messages of the chat you are in | The AI provider you picked for that chat | When you press Send |
-| What you ask on the Ask screen, and what the tools found for it: jobs, skills found in your resume, your visa dates, notes on your applications. Also what you always want, and the words of a skill it uses. Your email address, phone number and profile links are taken out | The AI provider marked as default in Settings | When you press Ask, and again after each step |
-| Your API key | That provider, as the sign-in for each request | With each request |
+| The messages of the chat you are in | Propelo's account service, which passes it to the AI company (Anthropic) with Propelo's key and keeps none of the words | When you press Send |
+| What you ask on the Ask screen, and what the tools found for it: jobs, skills found in your resume, your visa dates, notes on your applications. Also what you always want, and the words of a skill it uses. Your email address, phone number and profile links are taken out | Propelo's account service, which passes it to the AI company (Anthropic) with Propelo's key and keeps none of the words | When you press Ask, and again after each step |
+| The key this computer got when you signed in | Propelo's account service, as the sign-in for each request. It goes no further: the AI company never sees it | With each request to the AI |
 | A request for the public list of jobs. It says nothing about you | GitHub | When you press Find, at most every 6 hours |
-| One question from an application form, your notes for it, the text of your resume, where you live, answers you kept for other forms (never the private ones) and the words of the form's page | The AI provider you picked | When you press Write a draft or Suggest a figure on a question, or answer a pay question with "you decide" |
+| One question from an application form, your notes for it, the text of your resume, where you live, answers you kept for other forms (never the private ones) and the words of the form's page | Propelo's account service, which passes it to the AI company (Anthropic) with Propelo's key and keeps none of the words | When you press Write a draft or Suggest a figure on a question, or answer a pay question with "you decide" |
 | A request for one job's posting | The hiring system that published it | When you start its application, or ask for your resume to be compared with it |
 | This computer's name, then for each application Propelo sent a number that says nothing about the job or the employer | Propelo's account service | Only if you sign in. The name when you press Sign in, a number after each application |
 | The answers you checked, and your resume | The employer's form, in the Chrome window you can see. The employer's page may save what is typed before it is sent | When you press Fill in the form |
@@ -43,12 +42,24 @@ Nothing is sent to Propelo. There is no account, no analytics and no crash repor
 Ollama, nothing leaves the computer at all.
 
 The microphone is open only while you hold the key or have it turned on. What you say is turned into words on this
-computer, kept only as those words, and sent nowhere: words you then send in a chat go to your AI provider like typed
+computer, kept only as those words, and sent nowhere: words you then send in a chat go to Propelo's AI like typed
 ones. Holding the key acts on what you said at once; the microphone button only puts words in a box. The speech model is
 downloaded from GitHub once, when you press Download, and says nothing about you.
 
 This version cannot see the screen, and reads no file except a resume you choose. It opens a page in your browser only
 when you press a button. Copy puts a draft on your clipboard when you press it.
+
+## Propelo's AI
+
+There is one AI in the app, and it comes with your account. Nobody types a key. Each question goes from this computer
+to Propelo's account service, which checks how much of your plan's AI is left, passes the question to the AI company
+(Anthropic) with Propelo's own key, and passes the answer back. The service counts what the question cost and adds it
+to your account's total for the month. It does not keep or log what was asked or what came back. The AI company
+handles what it receives under its own terms.
+
+Two models are used: a faster one for the steps of a task and for chat, and a stronger one for writing that goes out
+under your name. The app can't choose a dearer one. When your plan's AI is used up, the app says so and nothing more is
+sent. Finding jobs and filling in forms go on working.
 
 ## How the parts are kept apart
 

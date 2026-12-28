@@ -28,7 +28,7 @@ build to anyone else as a finished product.
    separate Chrome window and shows you every answer. **Send it** sends it once. On Windows, open the employer's page
    from there, fill it in yourself, and tell Propelo when you have applied.
 4. Open **Team** to ask a helper for something: check your visa, your resume, an offer, or who to ask at a company.
-5. **Ask** and **Chat** are optional. They need your own AI key, or Ollama running on this computer.
+5. **Ask**, **Chat** and help with answers use Propelo's AI. It comes with your account: sign in under Settings, Account. There is no key to type.
 6. To talk, download a speech model in Settings, then hold Command (Ctrl on Windows) by itself.
 
 Press **Ctrl+Shift+Space** (Windows) or **Command+Shift+Space** (Mac) anywhere for a quick question. Closing the
