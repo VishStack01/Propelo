@@ -43,6 +43,7 @@ flowchart TD
 | Visa sponsor jobs | visa-jobs.html, visa-jobs-uk.html and six more countries; lists/*.md | students and graduates abroad, search engines | Recent junior and mid-level roles with a sponsorship signal, rebuilt by every scan | none | Open a role, sign up, check an employer | job board | Verified (local build) |
 | Demo | demo/index.html | visitor | Dashboard with fictional data | none | Click around | home page | Verified (noindex) |
 | 404 | 404.html | anyone | Lost link recovery | none | Home, jobs, guide | | Verified (local build) |
+| Google's ownership check | google83be506c3e01d885.html | Google Search Console, not people | One line that proves to Google who owns the site, so the owner can see how the site does in search. Nothing links to it | none | none | | Verified (local build) |
 | robots / sitemap / RSS / API | robots.txt, sitemap.xml, feed.xml, api/jobs.json | crawlers, developers | Discovery and reuse | none | | | Implemented |
 | About / team | (none) | visitor, partner | Who is behind it, why trust it | none | | | **Missing** |
 | Blog / guides | (none) | visitor from search | Organic acquisition | none | | | **Missing** |

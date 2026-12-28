@@ -185,7 +185,8 @@ def test_website_prices_match_the_catalog_and_nothing_can_be_bought_yet():
 
 
 def test_every_page_of_the_website_has_the_same_top_and_bottom():
-    pages = [*(ROOT / "website").glob("*.html"), ROOT / "propelo/site_app.html"]
+    # Google's ownership file is one line for Google to read, not a page: it has no top or bottom.
+    pages = [*(p for p in (ROOT / "website").glob("*.html") if not re.fullmatch(r"google[0-9a-f]+\.html", p.name)), ROOT / "propelo/site_app.html"]
     feet = {f.name: re.findall(r"<footer.*?</footer>", f.read_text(encoding="utf-8"), re.S) for f in pages}
     first = feet["index.html"][0]
     for name, found in feet.items():
