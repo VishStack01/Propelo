@@ -45,6 +45,8 @@ def test_from_an_application_to_a_letter_that_went_out(world, look):
         page.wait_for_timeout(450)
         shot(page, f"mail-{look}-{name}")
         bad.extend([f"{name}: {f}" for f in page.evaluate(RULES)] + ([] if fits(page) else [f"{name}: wider than its window"]) + [f"{name}: no name on {x}" for x in unnamed(page)])
+        pink = page.locator("main .gel-pink:visible").count()
+        bad.extend([f"{name}: {pink} main buttons at once"] if pink > 1 else [])
     to(page, "Mail")
     page.wait_for_selector("text=No letters yet")
     pic("1-empty")

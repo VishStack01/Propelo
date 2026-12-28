@@ -42,7 +42,7 @@ export function MailView() {
   React.useEffect(() => { if (picked) setOpen(true) }, [picked])
   if (!mail) return <Head title="Mail" />
   const all = mail.messages, one = all.find(m => m.id === picked) || all[0]
-  const start = <Button onClick={() => void write()}>Write an email</Button>
+  const start = <Button variant={one ? "bot" : "default"} onClick={() => void write()}>Write an email</Button>
   const sub = mail.account?.ready ? `From ${mail.account.address}` : "Goes out from your own address, only when you press Send."
   if (!one) return (
     <><Head title="Mail" sub={sub}>{mail.account?.ready ? start : null}</Head>
@@ -95,7 +95,7 @@ function Sheet({ m, mail, back, className }: { m: Letter; mail: MailInfo; back: 
       <header className="flex items-center gap-3 border-b border-line px-6 py-3 max-[720px]:px-4">
         <Button variant="ghost" size="sm" className="-ml-2 hidden max-[860px]:inline-flex" onClick={back}>All</Button>
         <p className="min-w-0 flex-1 truncate text-[14.5px] text-quiet">{m.about ? <>About <LinkButton onClick={() => go("apps", { app: m.job })}>{m.about}</LinkButton></> : "Not about a job"}</p>
-        {m.state === "sending" ? null : m.state === "unsure" ? null : <Button size="sm" variant="ghost" onClick={() => void drop()}>{draft ? "Delete draft" : "Remove"}</Button>}
+        {m.state === "sending" ? null : m.state === "unsure" ? null : <Button size="sm" variant="ghost" className="-mr-3.5" onClick={() => void drop()}>{draft ? "Delete draft" : "Remove"}</Button>}
       </header>
       <div className="board min-h-0 flex-1 overflow-y-auto" tabIndex={0} role="region" aria-label="The letter"><div className="mx-auto flex max-w-[720px] flex-col gap-4 px-6 py-6 max-[720px]:px-3.5">
         {m.risk && draft ? <Problem>This job has signs of a scam. A real employer never asks for money, a bank login or a photo of your ID by email.</Problem> : null}

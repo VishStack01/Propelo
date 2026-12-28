@@ -11,6 +11,7 @@ This describes version 0.4 as built. It makes no claim of certification or outsi
 | Your details, your work and visa answers for each country, the answers you chose to reuse, and what was in each form you sent | The same file | My details → Forget, or Settings → Delete everything |
 | Each step of an application, what you said yes to, and what the app was refused | The same file | Settings → Delete everything |
 | Your resume file | A `resume` folder beside it, readable only by your user account | Settings → Delete everything |
+| The resumes made for one job, and the lines you added for them | A `fitted` folder beside it, and the same file as your chats | Use my own file on that job, or Settings → Delete everything |
 | A picture of the employer's confirmation page | A `records` folder beside it | Settings → Delete everything |
 | Sign-ins you make in the Chrome window Propelo opens | A `chrome` folder beside it, apart from your own Chrome | Settings → Delete everything |
 | The speech model, 124 or 672 MB, if you downloaded one, and the names and shortcuts you gave it | A `voice` folder beside it, and the same file | Settings → Remove, or Delete everything |
@@ -33,6 +34,7 @@ Settings says so.
 | Your API key | That provider, as the sign-in for each request | With each request |
 | A request for the public list of jobs. It says nothing about you | GitHub | When you press Find, at most every 6 hours |
 | A request for one job's posting | The hiring system that published it | When you start its application, or ask for your resume to be compared with it |
+| The posting, and up to 12 lines of your resume without your name, email address or phone number at the top of it | The AI provider you connected | Only when you press Suggest other words |
 | The answers you checked, and your resume | The employer's form, in the Chrome window you can see. The employer's page may save what is typed before it is sent | When you press Fill in the form |
 | Your application | The employer | Only when you press Send it, Fill it in and send, or Submit on the page |
 | An email you wrote, and your resume if you attached it | Google or Microsoft, whichever you connected, and through them the person you wrote to | Only when you press Send on that email |
@@ -61,6 +63,7 @@ when you press a button. Copy puts a draft on your clipboard when you press it.
 | The page doing more than it should | The shell exposes seventeen commands of its own and no file, shell, network or clipboard plugin (`capabilities/default.json`) | Review of that file |
 | The runtime outliving the app | It exits when the shell's end of its input closes | test_the_runtime_announces_itself_and_stops_with_its_parent, and the build check on each system |
 | Propelo sending an application you didn't agree to | One step presses Submit. The gate lets it through only with your yes to exactly what the form holds, once ever for each job, and the form is read again just before. A model has no tool for it. It never presses past a check that you're a person, or when the employer asks for applications without AI | test_one_place_can_press_submit_and_only_the_gate_leads_there, test_an_answer_the_page_swaps_is_never_sent, test_when_it_will_not_press, test_killed_at_any_write_it_tells_the_truth_and_nothing_is_sent_twice |
+| Something untrue in your resume | A suggested line is compared with yours. A new number, skill, name, time or a bigger claim throws it away. Words that are only new are marked and wait for your yes. The PDF is read back before it is used. The comparison knows English words, so read a line before you take it | tests/test_desktop_fit.py |
 | An email you didn't agree to | One step sends. The gate lets it through only for a press of Send on exactly those words, that address and that attachment, once ever. A model has no tool for it. When the connection breaks in between, you are asked whether it went | test_the_engine_alone_never_sends, test_words_that_changed_after_the_look_are_not_sent, test_two_presses_at_once_send_one, test_when_nobody_knows_it_asks_and_never_sends_again_by_itself |
 | Propelo reading your mail | It never asks for that permission, so Google and Microsoft would refuse | test_connecting_asks_only_to_send_and_keeps_the_key_out_of_the_file |
 | Another page or program finishing your email sign-in | The answer must carry a random word made for that one attempt, and only this app holds the secret that turns it into a key | test_an_answer_that_isnt_from_this_sign_in_is_ignored |

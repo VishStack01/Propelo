@@ -17,6 +17,7 @@ import gzip
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -166,10 +167,12 @@ class Hunt:
     def _drop_file(self) -> None:
         for f in (self.dir.parent / "resume").glob("*"):
             f.unlink(missing_ok=True)
+        shutil.rmtree(self.dir.parent / "fitted", ignore_errors=True)          # the ones made from it for single jobs go with it
 
     def delete_resume(self) -> None:
         self._drop_file()
         self.store.put("hunt:resume", None)
+        self.store.put("hunt:lines", None)
         self.store._wipe_log()
 
     def _resume_public(self) -> dict | None:

@@ -11,6 +11,7 @@ import { LinkButton, Said } from "@/app/bits"
 import { Mic } from "@/app/mic"
 import { join } from "@/lib/mic"
 import { Board, Note, Paper, Says, You } from "@/app/talk"
+import { FitCard } from "@/views/fit"
 import { WriteMenu } from "@/views/mail"
 import { DetailsForm, ResumePicker } from "@/views/me"
 import { applyDo, go, move, openJob, useApp, type ApplyRun, type Job, type Read, type Row } from "@/lib/store"
@@ -39,7 +40,7 @@ export function Thread({ job, run }: { job: Job; run: ApplyRun | null }) {
       {waiting && !me.why && !job.openedAt ? <Says bot="tailor">
         {a?.state === "notsent" ? <>We stopped here before, and nothing was sent. We can start again whenever you like.</>
           : <>I'll open {job.company}'s form in a separate Chrome window and read its questions. You see every answer first, and nothing is sent until you say so.</>}
-        {!me.saved ? <Paper label="Your details"><h3 className="mb-1 text-[21px] font-bold">First, a few details</h3><p className="mb-4 text-quiet">Every form asks for these. You do this once.</p><DetailsForm short /></Paper> : !me.resume ? <>Forms ask for your resume as a file. Add it and I'll attach it for you.</> : null}
+        {!me.saved ? <Paper label="Your details"><h3 className="mb-1 text-[21px] font-bold">First, a few details</h3><p className="mb-4 text-quiet">Every form asks for these. You do this once.</p><DetailsForm short /></Paper> : !me.resume ? <>Forms ask for your resume as a file. Add it and I'll attach it for you.</> : <FitCard job={job} />}
       </Says> : null}
       {waiting && me.why && !job.openedAt ? <Says bot="tailor"><>{me.why}</><>You can still open the application and fill it in yourself. I'll keep track of it.</></Says> : null}
       {waiting && job.openedAt ? <Says bot="tailor" when={clock(job.openedAt)}><>I opened it in your browser. Did you send it?</></Says> : null}

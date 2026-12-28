@@ -84,9 +84,9 @@ function BotPage({ bot, team }: { bot: Bot; team: TeamInfo }) {
   const needsJob = task?.fields.some(f => f.type === "job") && !team.jobs.length
   return (
     <>
-      <div className="px-5 pt-3 max-[720px]:px-2"><Button variant="ghost" size="sm" data-back onClick={() => { go("team"); requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-bot=${bot.id}]`)?.focus())) }}>All bots</Button></div>
+      <div className="px-7 pt-3 max-[720px]:px-4"><Button variant="ghost" size="sm" className="-ml-3.5" data-back onClick={() => { go("team"); requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-bot=${bot.id}]`)?.focus())) }}>All helpers</Button></div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-10">
-        <Head title={bot.name} sub={bot.does} face={<Face bot={bot.id} full className="h-[112px] w-[100px]" />}><Button variant="ghost" size="sm" data-rename onClick={rename}>Rename</Button></Head>
+        <Head title={bot.name} sub={bot.does} face={<Face bot={bot.id} full className="h-[112px] w-[100px]" />}><Button variant="ghost" size="sm" className="-mr-3.5" data-rename onClick={rename}>Rename</Button></Head>
         <div className="flex max-w-[760px] flex-col gap-6 px-7 max-[720px]:px-4">
           <div className="flex flex-wrap gap-2">{bot.tasks.map((k, i) => <Button key={k.id} data-task={k.id} aria-pressed={task?.id === k.id || undefined} variant={task && task.id !== k.id ? "outline" : "bot"} disabled={busy} onClick={() => choose(k.id)}>{k.label}</Button>)}</div>
           {needsJob ? <Problem action={<Button size="sm" variant="outline" data-see-jobs onClick={() => go("jobs")}>See jobs</Button>}>Approve a job first, then {bot.name} can work on it.</Problem>
