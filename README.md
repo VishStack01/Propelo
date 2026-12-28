@@ -230,7 +230,7 @@ Every AI output passes a code check before you see it: quotes must appear in the
 | Stage | What happens | How |
 |---|---|---|
 | Brain | Interviews you and turns your career into claims with evidence | `career-brain` skill, `propelo brain-check` |
-| Discover | Reads 28,184 known career pages in turn and the open job lists, looks up on Indeed and Naukri which other companies are hiring (names and career links only, via JobSpy), and reads published pay ranges; the agent skills cover the rest of the 96 platforms | `propelo discover`, `deep`, `radar`, `scan`, `filter-feed`, `job-scout` skill |
+| Discover | Reads 28,184 known career pages in turn and the open job lists, and reads published pay ranges; the agent skills cover the rest of the 96 platforms | `propelo discover`, `deep`, `scan`, `filter-feed`, `job-scout` skill |
 | Gate | Role, seniority, experience, freshness, open, location, pay, dealbreakers, company; each with a quote | `propelo/gates.py` |
 | Check | Still open? A real opening? Re-listed? Work authorization you can meet? | `propelo liveness`, `propelo/signals.py` |
 | Research | Company brief, the three problems the team needs solved | `company-research` skill |
@@ -288,7 +288,7 @@ that day 38,629 more didn't fit.
 | Employers' career pages | 28,184 known, about 2,400 read each hour in turn | The public feeds of 13 hiring systems: Greenhouse, SmartRecruiters, Ashby, Workable, Workday, Lever, Teamtailor, Recruitee, Breezy, Personio, Pinpoint, iCIMS and Amazon. [docs/feed.md](docs/feed.md) |
 | Open job lists | 9 | Remote OK, Remotive, Himalayas, Jobicy, Working Nomads, We Work Remotely, HN jobs, HN "Who is hiring?", Arbeitnow |
 | Official sponsor lists | 5 countries | United Kingdom, Netherlands, United States, Canada and Ireland. A listing means an employer may sponsor, not that it will |
-| Indeed and Naukri | No jobs are taken from them | Every third hour a "hiring radar" searches them for the names of companies that are hiring, keeps no listing, and then reads those companies' own pages. [`radar.py`](propelo/sources/radar.py) |
+| Indeed and Naukri | Not read | A "hiring radar" that looked up there which companies were hiring was switched off on 28 December 2026. The companies it had found are still read on their own pages. The code is kept in [`radar.py`](propelo/sources/radar.py) and doesn't run. |
 | LinkedIn, Wellfound, foundit, Glassdoor, Shine | None | Only their own email alerts, if you ask an agent skill to read yours. Never automated |
 
 <details>

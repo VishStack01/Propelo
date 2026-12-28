@@ -4,6 +4,11 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### The hiring radar is switched off
+- The hourly scan no longer looks up Indeed India or Naukri for the names of companies that are hiring. The owner switched it off on 28 December 2026.
+- Companies it had found before are still read on their own career pages. The code is kept and doesn't run.
+- The website and README now say that Propelo doesn't read LinkedIn, Indeed or Naukri.
+
 ### Website and documents
 - **The website shows the app as it is now.** The story ends with one yes, there are new sections for filling in forms, asking and talking, and a "What works today" list that also says what isn't ready. The privacy page says what leaves your computer and when.
 - **Corrected:** the website said Propelo doesn't read Indeed or Naukri. No job comes from them and nothing is applied to there, but the scan does search them for the names of companies that are hiring. The site says so now.
