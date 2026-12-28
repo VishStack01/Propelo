@@ -9,6 +9,7 @@ Every page route the app serves must appear below in backticks (checked by `test
 flowchart TD
   subgraph SITE["propelo.org (site)"]
     H[index.html: landing] --> J[jobs.html: job board]
+    H --> G[guide.html: how to use it]
     H --> D[docs.html]
     H --> C[check.html: scam check]
     H --> DM[demo/: sample dashboard]
@@ -34,13 +35,14 @@ flowchart TD
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Landing | index.html | visitor | Explain the app, show its key and its parts, lead to the job list | none | Tap the key, Browse jobs, See how it works, pause the sky, compare prices | jobs, docs, GitHub | Verified (local build) |
 | Job board | jobs.html (+ `#/job/<id>`, `#/companies`, `#/api`) | visitor, job seeker | Browse and filter 58k+ roles; role detail with quotes | none | Search, filter, open role, apply on employer site | employer pages, home page | Verified |
+| Guide | guide.html | anyone looking for a job | How to use Propelo from the first minute to the interview, in plain words, with what it won't do and what isn't ready | none | Read, jump to a section, open the job board | job board, docs, privacy | Verified (local build) |
 | Docs | docs.html | developer, power user | Install, own key, run locally | none | Read | GitHub | Verified |
 | Privacy | privacy.html | everyone | What the website and the app do with information | none | Read, write to us | email | Verified (local build) |
 | Scam check | check.html | anyone with a suspicious offer | Free warning-sign check, in the browser | none | Paste text, see signals | home page | Verified |
 | Sponsor check | sponsor-check.html | anyone abroad | Free lookup: is this employer on the UK or Dutch sponsor register? Runs in the browser | none | Search a company, open its roles | job board | Verified (local build) |
 | Visa sponsor jobs | visa-jobs.html, visa-jobs-uk.html and six more countries; lists/*.md | students and graduates abroad, search engines | Recent junior and mid-level roles with a sponsorship signal, rebuilt by every scan | none | Open a role, sign up, check an employer | job board | Verified (local build) |
 | Demo | demo/index.html | visitor | Dashboard with fictional data | none | Click around | home page | Verified (noindex) |
-| 404 | 404.html | anyone | Lost link recovery | none | Home, jobs, docs | | Implemented (generated) |
+| 404 | 404.html | anyone | Lost link recovery | none | Home, jobs, guide | | Verified (local build) |
 | robots / sitemap / RSS / API | robots.txt, sitemap.xml, feed.xml, api/jobs.json | crawlers, developers | Discovery and reuse | none | | | Implemented |
 | About / team | (none) | visitor, partner | Who is behind it, why trust it | none | | | **Missing** |
 | Blog / guides | (none) | visitor from search | Organic acquisition | none | | | **Missing** |

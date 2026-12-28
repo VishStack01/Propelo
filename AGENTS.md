@@ -167,7 +167,7 @@ propelo apply <url> --job-id <id> --package packages/<id>/package.json [--submit
 propelo pause | propelo resume     # kill switch
 propelo serve                       # dashboard at http://127.0.0.1:8765
 propelo discover                    # find job boards for config/companies/companies.csv
-propelo radar                       # companies hiring on Indeed/Naukri (JobSpy) -> their own boards (pip install -e ".[radar]")
+propelo radar                       # switched off in the hourly scan since 28 December 2026. Companies hiring on Indeed/Naukri (JobSpy) -> their own boards (pip install -e ".[radar]")
 propelo deep                        # ~20,000 boards from the open ats-scrapers inventory, for discover to check
 propelo scan                        # read every board + remote feeds -> feed/india.jsonl.gz
 propelo uk-sponsors | nl-sponsors | registers   # download the official sponsor lists

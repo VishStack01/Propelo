@@ -18,7 +18,7 @@ def test_readme_links_and_pictures_exist():
 def test_the_diagrams_match_their_source_and_the_scan_schedule():
     html = (ROOT / "design/diagrams/diagrams.html").read_text(encoding="utf-8")
     boards = re.findall(r'class="board" id="([\w-]+)"', html)
-    assert len(boards) == 3
+    assert len(boards) == 6
     for b in boards:
         assert (ROOT / f"docs/assets/diagram-{b}.png").is_file(), b
         assert f"docs/assets/diagram-{b}.png" in (ROOT / "README.md").read_text(encoding="utf-8"), b

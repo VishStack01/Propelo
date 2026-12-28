@@ -1,4 +1,9 @@
-# The India feed: 1,400 career pages every hour
+# The hourly job scan
+
+> **On 27 December 2026** the scan knew 28,184 career pages in 13 hiring systems, read about 2,400 of them each run
+> with the ones waiting longest first, and published 120,000 open jobs from 117 countries. It began as a feed for
+> India, and this page still explains it that way: the hand-picked company list, the file name `india.jsonl.gz` and some
+> examples come from then. The steps are the same.
 
 Most openings at Indian product companies never reach a job board, or reach it
 days later with hundreds of applicants already in. They are first posted on the
