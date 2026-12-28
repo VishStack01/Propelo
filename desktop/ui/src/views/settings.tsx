@@ -5,6 +5,7 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea"
+import { AccountPart } from "@/app/account"
 import { ask } from "@/app/ask"
 import { Head } from "@/app/bits"
 import { VoiceModels } from "@/app/mic"
@@ -63,6 +64,7 @@ export function SettingsView() {
     <>
       <Head title="Settings" />
       <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-10 max-[720px]:px-4">
+        <Part id="s-account" title="Account"><AccountPart /></Part>
         <Part id="s-look" title="Appearance">
           <Field className="max-w-[260px]"><FieldLabel htmlFor="theme">Theme</FieldLabel><NativeSelect id="theme" value={settings.theme || "system"} onChange={e => void change({ theme: e.target.value })}><NativeSelectOption value="system">Match this computer</NativeSelectOption><NativeSelectOption value="light">Light</NativeSelectOption><NativeSelectOption value="dark">Dark</NativeSelectOption></NativeSelect></Field>
         </Part>

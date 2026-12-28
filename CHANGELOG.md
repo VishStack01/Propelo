@@ -4,6 +4,13 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo Desktop: sign in, and six free applications
+- **Sign in from Settings.** Your browser opens Propelo's website, you sign in there, and you check that it shows the code the app shows. The app never sees your password or the code from your email. It keeps one key, in the system keychain.
+- **Propelo still works without an account.** Everything stays on your computer either way.
+- **Six applications are free.** The side menu shows how many are left. Only the ones Propelo fills in and sends are counted, each once. With an account the count stays with you on another computer.
+- **Running out stops nothing yet,** because no pass is on sale. When one is, it lifts the limit.
+- **Not on yet:** the account service isn't online, so pressing Sign in says that accounts aren't open. Free AI isn't built.
+
 ### Propelo Desktop: what the first real application showed
 The owner sent the first real application from the installed Mac app on 28 December 2026. It went wrong in five ways, and each is fixed.
 - **A wrong answer.** A long question that held the words "batch jobs" got the year the person graduates. A question that wants sentences is now always asked.

@@ -46,7 +46,7 @@ export function pick(alphabet: string, length: number): string {
 
 /** A refusal whose words are written for the person reading them. */
 export class Refusal extends Error {
-	status: 400 | 401 | 403 | 404 | 409 | 413 | 429 | 502 | 503;
+	status: 400 | 401 | 402 | 403 | 404 | 409 | 413 | 429 | 502 | 503;
 	constructor(status: Refusal["status"], message: string) {
 		super(message);
 		this.status = status;

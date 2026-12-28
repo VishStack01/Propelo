@@ -7,6 +7,7 @@ import {
 } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vite-plus/test";
+import type { Allowance } from "../src/allowance.ts";
 import worker from "../src/index.ts";
 import type { Mail } from "../src/mail.ts";
 import { clean } from "../src/reports.ts";
@@ -206,6 +207,53 @@ describe("the app", () => {
 	});
 });
 
+describe("what comes free", () => {
+	const linked = async (email: string): Promise<{ Authorization: string }> => {
+		const { code, secret } = (await (
+			await call("POST", "/api/link", { name: "A Mac" })
+		).json()) as {
+			code: string;
+			secret: string;
+		};
+		await call("POST", "/api/link/confirm", { code }, await signIn(email));
+		const { token } = (await (await call("POST", "/api/link/collect", { secret })).json()) as {
+			token: string;
+		};
+		return { Authorization: `Bearer ${token}` };
+	};
+	const ref = (n: number): string => n.toString(16).padStart(64, "0");
+	const left = async (h: Record<string, string>): Promise<Allowance> =>
+		((await (await call("GET", "/api/me", undefined, h)).json()) as { allowance: Allowance })
+			.allowance;
+
+	it("is six applications, each counted once, and only the app can count them", async () => {
+		const app = await linked("six@example.com");
+		expect(await left(app)).toEqual({ applications: { free: 6, used: 0, left: 6 } });
+		for (let n = 1; n <= 6; n++) {
+			expect((await call("POST", "/api/use", { ref: ref(n) }, app)).status).toBe(200);
+		}
+		expect((await call("POST", "/api/use", { ref: ref(3) }, app)).status).toBe(200); // told twice, counted once
+		expect(await left(app)).toEqual({ applications: { free: 6, used: 6, left: 0 } });
+		const no = await call("POST", "/api/use", { ref: ref(7) }, app);
+		expect(no.status).toBe(402);
+		expect(await say(no)).toBe("Your 6 free applications are used.");
+		expect((await call("POST", "/api/use", { ref: "the job at Northwind" }, app)).status).toBe(400);
+		expect(
+			(await call("POST", "/api/use", { ref: ref(9) }, await signIn("six@example.com"))).status,
+		).toBe(403);
+		expect((await call("POST", "/api/use", { ref: ref(9) })).status).toBe(401);
+		// Another account starts with its own six, and the download of this one says what was counted and nothing about the jobs.
+		expect(await left(await linked("other@example.com"))).toMatchObject({
+			applications: { left: 6 },
+		});
+		const mine = (await (
+			await call("GET", "/api/me/export", undefined, await signIn("six@example.com"))
+		).json()) as { used: Array<Record<string, unknown>> };
+		expect(mine.used).toHaveLength(6);
+		expect(Object.keys(mine.used[0]!).sort()).toEqual(["at", "kind"]);
+	});
+});
+
 describe("your data", () => {
 	it("can be downloaded and is all gone after deleting the account", async () => {
 		const me = await signIn();
@@ -317,6 +365,11 @@ describe("passes", () => {
 		const one = await plan(me);
 		expect(one.plan).toBe("pro");
 		expect(Math.round((one.until - Date.now()) / 864e5)).toBe(90);
+		// A pass lifts the limit of six applications while it lasts.
+		expect(
+			((await (await call("GET", "/api/me", undefined, me)).json()) as { allowance: unknown })
+				.allowance,
+		).toEqual({ applications: { free: 6, used: 0, left: null } });
 		await pay("payment.succeeded", await paid("pro", "pdt_pro", "pay_2"), "msg_2");
 		expect(Math.round(((await plan(me)).until - Date.now()) / 864e5)).toBe(180);
 	});
