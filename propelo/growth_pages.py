@@ -246,9 +246,10 @@ def visa_pages(records: list[dict], out: Path, site_dir: Path, scan_at: datetime
                 + (f'<a class="btn light" href="sponsor-check.html?country={ {"GB": "uk", "NL": "nl", "US": "us", "CA": "ca", "IE": "ie"}[code] }">Check one employer</a>' if code in ("GB", "NL", "US", "CA", "IE") else "") + "</div>"
                 f'{tabs(slug)}<div class="vj-list">{items}</div></div></main>\n{footer}\n'
                 f'<script type="application/ld+json">{json.dumps(ld, separators=(",", ":"))}</script>')
+        if tag:                             # the few lines that let the sticker land once when it comes into view
+            body += '\n<script src="assets/stickers.js" defer></script>'
         fname = f"visa-jobs-{slug}.html"
-        land = '\n<script src="assets/stickers.js" defer></script>' if tag else ""
-        (out / fname).write_text(_head(base_head, title, desc) + STYLE + body + land + tail, encoding="utf-8")
+        (out / fname).write_text(_head(base_head, title, desc) + STYLE + body + tail, encoding="utf-8")
         pages.append(fname)
         md = [f"# {TITLE[slug]} jobs at employers that can sponsor a visa", "",
               f"Updated {when} by [Propelo](https://propelo.org/?src=github-list). {rule} A signal means the employer can sponsor, not that this role is sponsored.", "",
