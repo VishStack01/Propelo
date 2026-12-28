@@ -256,7 +256,8 @@ def main() -> int:
     threading.Thread(target=up.serve_forever, daemon=True).start()
     errlog = marker.with_name("app-stderr.txt")
     proc = subprocess.Popen([a.app], stderr=errlog.open("wb"),
-                            env={**os.environ, "PROPELO_SMOKE_FILE": str(marker), "PROPELO_SMOKE_UPSTREAM": f"http://127.0.0.1:{up.server_address[1]}"})
+                            env={**os.environ, "PROPELO_SMOKE_FILE": str(marker), "PROPELO_SMOKE_UPSTREAM": f"http://127.0.0.1:{up.server_address[1]}",
+                                 "PROPELO_OWN_KEYS": "1"})          # the check talks to a stand-in provider, which a person can't set up
     try:
         while time.time() - t0 < READY_WAIT_S and not marker.exists() and proc.poll() is None:
             time.sleep(0.1)

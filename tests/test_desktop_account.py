@@ -41,8 +41,10 @@ class Site:
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         self.url = f"http://127.0.0.1:{self.srv.server_port}"
 
+    ai = None       # what the service says about Propelo's AI for this account, once a test sets it
+
     def allowance(self):
-        return {"applications": {"free": 6, "used": len(self.used), "left": None if self.plan != "free" else max(0, 6 - len(self.used))}}
+        return {"applications": {"free": 6, "used": len(self.used), "left": None if self.plan != "free" else max(0, 6 - len(self.used))}, **({"ai": self.ai} if self.ai else {})}
 
     def answer(self, method, path, body, auth):
         if path == "/api/config":
@@ -101,7 +103,7 @@ def until(what, seconds=5):
 
 
 def test_without_an_account_everything_works_and_six_are_counted(me):
-    assert me.public() == {"email": "", "plan": "free", "until": None, "onSale": False, "applications": {"free": 6, "used": 0, "left": 6}, "linking": None, "trouble": "", "site": me.site}
+    assert me.public() == {"email": "", "plan": "free", "until": None, "onSale": False, "applications": {"free": 6, "used": 0, "left": 6}, "ai": None, "linking": None, "trouble": "", "site": me.site}
     sent(me, 2)
     assert me.public()["applications"] == {"free": FREE, "used": 2, "left": 4}
     sent(me, 9)

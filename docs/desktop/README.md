@@ -33,9 +33,9 @@ to send a real application, and nobody has filled in a form with the installed a
    └─ starts and owns  propelo-runtime  (propelo/desktop, Python, packaged as a folder inside the app)
          ├─ listens on 127.0.0.1 only, answers only with this launch's token
          ├─ keeps chats in a SQLite file in the app's data folder
-         ├─ keeps API keys in the macOS Keychain / Windows Credential Manager
+         ├─ keeps the account's key in the macOS Keychain / Windows Credential Manager
          ├─ finds jobs (hunt.py) and runs the ten bots (team.py) on Propelo's own rules
-         └─ talks to the AI provider you chose, GitHub (the public job file) and the postings you ask about
+         └─ talks to Propelo's account service (sign-in and AI), GitHub (the public job file) and the postings you ask about
 ```
 
 The page never holds a key, the token or the runtime's address: it asks the shell (`rt`, `rt_stream`) and the

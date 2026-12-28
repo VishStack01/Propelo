@@ -16,6 +16,7 @@ import { go, oops, say, useApp } from "@/lib/store"
 export function ChatView() {
   const c = useChat(); useApp(s => s.providers); useApp(s => s.settings)
   const box = React.useRef<HTMLTextAreaElement>(null), thread = React.useRef<HTMLDivElement>(null), near = React.useRef(true)
+  const own = useApp(s => s.settings?.ownKeys) === true
   const has = ready().length > 0, conv = c.conv, chosen = pick(), any = !!conv?.messages.length
   React.useLayoutEffect(() => { const t = box.current; if (t) { t.style.height = "auto"; t.style.height = Math.min(180, t.scrollHeight) + "px" } }, [c.draft, has])
   React.useLayoutEffect(() => { const t = thread.current; if (t && near.current) t.scrollTop = t.scrollHeight }, [c.v])
@@ -47,21 +48,22 @@ export function ChatView() {
           {any ? <><Button id="chat-export" size="sm" variant="ghost" onClick={save}>Export</Button><Button id="chat-rename" size="sm" variant="ghost" onClick={rename}>Rename</Button><Button id="chat-delete" size="sm" variant="ghost" onClick={remove}>Delete</Button></> : null}
         </Head>
         <div ref={thread} id="thread" className="min-h-0 flex-1 overflow-y-auto px-7 max-[720px]:px-4" onScroll={e => { const t = e.currentTarget; near.current = t.scrollHeight - t.scrollTop - t.clientHeight < 80 }}>
-          {!has ? <Nothing title="Connect an AI provider to start" face={<Face bot="builder" full className="h-40 w-36" />} actions={<Button id="welcome-setup" onClick={() => go("settings")}>Set up a provider</Button>}>Chat works with your own Anthropic, OpenAI, Google Gemini or OpenRouter account, or with Ollama on this computer. The rest of Propelo doesn't need it.</Nothing>
+          {!has ? (own ? <Nothing title="Connect an AI provider to start" face={<Face bot="builder" full className="h-40 w-36" />} actions={<Button id="welcome-setup" onClick={() => go("settings")}>Set up a provider</Button>}>Chat works with your own Anthropic, OpenAI, Google Gemini or OpenRouter account, or with Ollama on this computer. The rest of Propelo doesn't need it.</Nothing>
+            : <Nothing title="Sign in to start chatting" face={<Face bot="builder" full className="h-40 w-36" />} actions={<Button id="welcome-setup" onClick={() => go("settings")}>Sign in</Button>}>Propelo's AI comes with your account. There is nothing to set up and no key to type.</Nothing>)
             : !any ? <Nothing title="What can I help with?" face={<Face bot="guide" full className="h-40 w-36" />}>This chats with the model you chose. It can't see your screen, your jobs or your resume yet.</Nothing>
             : <div className="mx-auto flex max-w-[720px] flex-col gap-5 pb-6">{conv!.messages.map((m, i) => <Message key={i} m={m} />)}</div>}
         </div>
         <div className="mx-auto flex w-full max-w-[776px] flex-col gap-2 px-7 pt-2 pb-5 max-[720px]:px-4">
           {c.trouble ? <div id="notice"><Problem action={c.trouble.settings ? <Button size="sm" variant="outline" onClick={() => go("settings")}>Open Settings</Button> : undefined}>{c.trouble.text}</Problem></div> : null}
           <form id="composer-form" onSubmit={e => { e.preventDefault(); submit() }} className="flex items-end gap-2 rounded-[14px] border border-pencil-mark bg-paper p-2 focus-within:border-ink focus-within:outline-2 focus-within:outline-(--ll-focus)">
-            <textarea ref={box} id="composer" aria-label="Message" rows={1} value={c.draft} disabled={!has} onChange={e => put({ draft: e.target.value })} placeholder={has ? "Write a message…" : "Set up a provider first"}
+            <textarea ref={box} id="composer" aria-label="Message" rows={1} value={c.draft} disabled={!has} onChange={e => put({ draft: e.target.value })} placeholder={has ? "Write a message…" : own ? "Set up a provider first" : "Sign in first"}
               onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit() } }} className="min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 outline-none focus-visible:outline-none" />
             <Mic disabled={!has} onText={(t, h) => { heard.current = join(heard.current, h.text); put({ draft: join(c.draft, t) }); box.current?.focus() }} />
             {c.busy ? <Button id="stop" type="button" variant="destructive" onClick={() => void stop()}>Stop</Button> : <Button id="send" type="submit" disabled={!has || !c.draft.trim()}>Send</Button>}
           </form>
           <div className="flex min-h-8 items-center justify-between gap-3 text-[13.5px] text-quiet">
             <span id="status" role="status">{c.status}</span>
-            {has ? <NativeSelect id="model" aria-label="Model" size="sm" value={chosen?.id} onChange={e => put({ pick: e.target.value })}>{ready().map(p => <NativeSelectOption key={p.id} value={p.id}>{p.name.replace(/ \(.*/, "")}, {p.model}</NativeSelectOption>)}</NativeSelect> : null}
+            {has && own ? <NativeSelect id="model" aria-label="Model" size="sm" value={chosen?.id} onChange={e => put({ pick: e.target.value })}>{ready().map(p => <NativeSelectOption key={p.id} value={p.id}>{p.name.replace(/ \(.*/, "")}, {p.model}</NativeSelectOption>)}</NativeSelect> : null}
           </div>
         </div>
       </section>

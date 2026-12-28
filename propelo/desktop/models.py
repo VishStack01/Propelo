@@ -52,6 +52,7 @@ def _args(v) -> dict | None:
 def ask(provider: str, key: str, base: str, model: str, system: str, history: list[dict], tools: list[dict], max_tokens: int = 2000, timeout: float = 90) -> Turn:
     """`history` is a list of {"user": text}, {"turn": Turn.raw} and {"results": [{"id", "name", "text", "error"}]}.
     `tools` is a list of {"name", "does", "schema"}."""
+    asked, provider = provider, providers.wire(provider)
     base, schema = base.rstrip("/"), [{"name": _out(t["name"]), "description": t["does"], "schema": t["schema"]} for t in tools]
     if provider == "anthropic":
         msgs = []
@@ -89,7 +90,7 @@ def ask(provider: str, key: str, base: str, model: str, system: str, history: li
         raise LLMError(f"Unknown provider {provider!r}.")
     if not schema:
         body.pop("tools")
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json", "User-Agent": "propelo-desktop", **providers._headers(provider, key)})
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json", "User-Agent": "propelo-desktop", **providers._headers(asked, key)})
     try:
         with providers._open(req, timeout=timeout) as r:
             d = json.loads(r.read(20_000_000).decode("utf-8"))

@@ -4,6 +4,14 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo's AI, included
+- **One AI, and it comes with your account.** Sign in and Ask, Chat and help with answers work. There is no key to type and no provider to choose.
+- **The option to bring your own key is gone from the app.** The screens for it are no longer shown.
+- **Two models.** A fast one for the steps of a task and for chat, a stronger one for writing that goes out under your name. The service picks; the app can't ask for a dearer one.
+- **A limit for each plan.** What comes free is given once. A pass gets an amount every month. Your account shows how much is used, as a share, and the app says so plainly when it is used up. Everyone together has a ceiling for the month.
+- **What the service keeps:** the count. Not what you asked, and not what came back.
+- **Not on yet.** The account service isn't online, so in a build with this change the AI works for nobody until it is. The amounts for each plan are first proposals.
+
 ### Propelo Desktop: help with the answers
 - **Write a draft.** On a question that wants sentences, press it and the AI writes an answer from your resume, your kept answers and the posting. Type a few notes first and it writes those up. The draft lands in the box for you to read and change. It is an answer only when you send it.
 - **It doesn't make things up.** If your resume says nothing about what is asked, it tells you what it needs. A number it wrote that is in nothing you gave is pointed out, and so are words that read as written by a machine.

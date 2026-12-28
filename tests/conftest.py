@@ -12,6 +12,9 @@ from types import SimpleNamespace
 
 import pytest
 
+# The desktop tests that set up an AI provider by hand use the switch for it. A person never sees that switch: the tests of
+# what a person gets (test_desktop_propelo_ai.py) take it away again.
+os.environ["PROPELO_OWN_KEYS"] = "1"
 PG_URL = os.environ.get("CAREEROS_TEST_POSTGRES_URL", "")
 BACKENDS = ["sqlite"] + (["postgres"] if PG_URL else [])
 
@@ -101,3 +104,4 @@ def cloud(request, tmp_path):
     ns = SimpleNamespace(cfg=cfg, app=app, db=app.state.db, client=client, user=user, last_token=last_token, outbox=OUTBOX, backend=request.param)
     yield ns
     app.state.db.close()
+

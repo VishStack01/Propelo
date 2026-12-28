@@ -25,7 +25,7 @@ export function Skills() {
       <form className="flex flex-col items-start gap-3" onSubmit={e => { e.preventDefault(); void send("/wishes", { wishes: mine ?? d.wishes }, "Saved. I'll keep to it.", "PUT").then(ok => ok && setMine(null)) }}>
         <Field><FieldLabel htmlFor="wishes">What you always want</FieldLabel>
           <Textarea id="wishes" rows={3} maxLength={1000} value={mine ?? d.wishes} onChange={e => setMine(e.target.value)} placeholder={"Keep answers to two sentences.\nOnly tell me about jobs in London."} />
-          <FieldDescription>I follow this every time you ask for something, unless you say otherwise right then. It can't switch off the questions I ask before doing something that matters. It goes to your AI provider with what you ask.</FieldDescription></Field>
+          <FieldDescription>I follow this every time you ask for something, unless you say otherwise right then. It can't switch off the questions I ask before doing something that matters. It goes to the AI with what you ask.</FieldDescription></Field>
         <Button type="submit" size="sm" variant="outline" disabled={mine === null || mine === d.wishes}>Save</Button>
       </form>
       <div>

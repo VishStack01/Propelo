@@ -44,6 +44,7 @@ export default defineConfig(({ mode }) => {
 				...(R2_IS_ON ? { FILES: bindings.r2({ name: "propelo-files" }) } : null),
 				MAIL: bindings.queue<Mail>({ name: "propelo-mail" }),
 				BURST: bindings.rateLimit({ namespace: "1001", simple: { limit: 20, period: 60 } }),
+				AI_BURST: bindings.rateLimit({ namespace: "1002", simple: { limit: 60, period: 60 } }),
 				SITE: bindings.text(
 					local ? "http://localhost:5173" : "https://propelo.propelo.workers.dev",
 				),
@@ -59,6 +60,17 @@ export default defineConfig(({ mode }) => {
 				DODO_MODE: bindings.text("off"), // off, test_mode or live_mode
 				DODO_PASS_PRO: bindings.text(""),
 				DODO_PASS_ULTRA: bindings.text(""),
+				// Propelo's AI. Off until the owner turns it on and types the key in. Prices are dollars for a million tokens, in and out.
+				AI_MODE: bindings.text("off"), // off or on
+				AI_MODEL_STEPS: bindings.text("claude-haiku-5-5"),
+				AI_MODEL_WRITING: bindings.text("claude-sonnet-5-6"),
+				AI_PRICE_STEPS: bindings.text("0.10/0.50"),
+				AI_PRICE_WRITING: bindings.text("2/10"),
+				AI_FREE: bindings.text("0.50"), // dollars of AI that come free, once
+				AI_PRO: bindings.text("8"), // dollars of AI a month with a pass
+				AI_ULTRA: bindings.text("20"),
+				AI_MONTH_CAP: bindings.text("50"), // the most Propelo spends on AI in a month, everyone together
+				ANTHROPIC_API_KEY: bindings.secret(),
 				PEPPER: bindings.secret(),
 				RESEND_API_KEY: bindings.secret(),
 				TURNSTILE_SECRET: bindings.secret(),

@@ -2,6 +2,8 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { HonoRequest } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { except } from "hono/combine";
+import * as ai from "./ai.ts";
 import * as allowance from "./allowance.ts";
 import * as auth from "./auth.ts";
 import { copyJobs, file } from "./files.ts";
@@ -43,6 +45,7 @@ app.use("/api/*", async (c, next) => {
 		}
 		if (
 			c.req.path !== "/api/link/collect" &&
+			!c.req.path.startsWith("/api/ai/") && // counted for each account instead, where it is asked
 			!(await env.BURST.limit({ key: `${c.req.path}:${ip(c.req.raw.headers)}` })).success
 		) {
 			throw new Refusal(429, "Too many tries. Wait a minute, then try again.");
@@ -50,15 +53,13 @@ app.use("/api/*", async (c, next) => {
 	}
 	await next();
 });
-app.use(
-	"/api/*",
-	bodyLimit({
-		maxSize: 16_384,
-		onError: () => {
-			throw new Refusal(413, "That is too large.");
-		},
-	}),
-);
+const tooLarge = (): never => {
+	throw new Refusal(413, "That is too large.");
+};
+const small = bodyLimit({ maxSize: 16_384, onError: tooLarge });
+const large = bodyLimit({ maxSize: 262_144, onError: tooLarge }); // a question for the AI carries a resume and a posting
+app.use("/api/*", except("/api/ai/*", small));
+app.use("/api/ai/*", large);
 app.use(
 	"/hooks/*",
 	bodyLimit({
@@ -160,7 +161,7 @@ app.get("/api/me", async (c) => {
 		email: w.email,
 		...(await passes.planOf(w.user)),
 		onSale: { pro: passes.onSale("pro"), ultra: passes.onSale("ultra") },
-		allowance: await allowance.of(w.user),
+		allowance: { ...(await allowance.of(w.user)), ai: await ai.of(w.user) },
 		places: results.map((r) => ({ ...r, here: r.id === w.session })),
 	});
 });
@@ -202,6 +203,7 @@ app.delete("/api/me", async (c) => {
 	}
 	await env.DB.batch([
 		env.DB.prepare("DELETE FROM codes WHERE email = ?").bind(w.email),
+		env.DB.prepare("DELETE FROM ai_use WHERE user_id = ?").bind(w.user),
 		env.DB.prepare("DELETE FROM users WHERE id = ?").bind(w.user),
 	]);
 	await env.MAIL.send({ kind: "deleted", to: w.email, id: `deleted-${token(12)}` });
@@ -216,6 +218,18 @@ app.post("/api/use", async (c) => {
 		throw new Refusal(403, "Only the app can say this.");
 	}
 	return c.json({ allowance: await allowance.used(w.user, (await read(c.req)).ref) });
+});
+
+/** A question for Propelo's AI, from the app. Shaped like the AI company's own address, so the app speaks one language. */
+app.post("/api/ai/v1/messages", async (c) => {
+	const w = await auth.need(c);
+	if (w.kind !== "app") {
+		throw new Refusal(403, "Only the app can ask this.");
+	}
+	if (!(await env.AI_BURST.limit({ key: w.user })).success) {
+		throw new Refusal(429, "That's a lot of questions at once. Wait a minute, then carry on.");
+	}
+	return ai.relay(w.user, await c.req.text());
 });
 
 app.post("/api/link", async (c) => c.json(await link.start((await read(c.req)).name)));

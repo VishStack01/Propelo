@@ -4,7 +4,7 @@ import type { Voice } from "@/lib/mic"
 import { useSyncExternalStore } from "react"
 import { api, must, shell, sure, notch } from "@/lib/api"
 
-export interface Account { email: string; plan: string; until: number | null; onSale: boolean; applications: { free: number; used: number; left: number | null }; linking: { code: string; url: string } | null; trouble: string; site: string }
+export interface Account { email: string; plan: string; until: number | null; onSale: boolean; applications: { free: number; used: number; left: number | null }; ai?: { on: boolean; used: number; left: boolean; renews: boolean } | null; linking: { code: string; url: string } | null; trouble: string; site: string }
 export interface Check { gate: string; passed: boolean; value: string; quote: string }
 export interface Job {
   id: string; stage: string; title: string; company: string; location: string; workMode: string; salary: string; postedAt: string; url: string; region: string

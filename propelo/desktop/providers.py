@@ -24,6 +24,9 @@ PROVIDERS: dict[str, dict] = {
                "keyHelp": "aistudio.google.com → Get API key"},
     "openrouter": {"name": "OpenRouter", "needsKey": True, "local": False, "baseUrl": "https://openrouter.ai/api/v1",
                    "keyHelp": "openrouter.ai → Keys"},
+    # Propelo's own AI, reached through the account service with the key this computer got at sign-in. It speaks the same
+    # language as Anthropic's address. The service chooses the model: one for the steps of a task, one for writing.
+    "propelo": {"name": "Propelo AI", "needsKey": True, "local": False, "baseUrl": "", "keyHelp": "Sign in under Account"},
     "ollama": {"name": "Ollama (runs on this computer)", "needsKey": False, "local": True, "baseUrl": "http://127.0.0.1:11434",
                "keyHelp": "Install Ollama from ollama.com and pull a model"},
 }
@@ -34,7 +37,17 @@ def default_model(provider: str) -> str:
     return (DEFAULT_MODELS.get(provider) or {}).get("default", "") if provider in ("anthropic", "openai", "gemini") else ""
 
 
+STEPS, WRITING = "propelo-steps", "propelo-writing"
+
+
+def wire(provider: str) -> str:
+    """Whose language a provider speaks."""
+    return "anthropic" if provider == "propelo" else provider
+
+
 def _headers(provider: str, key: str) -> dict:
+    if provider == "propelo":
+        return {"Authorization": f"Bearer {key}", "anthropic-version": "2023-06-01"}
     if provider == "anthropic":
         return {"x-api-key": key, "anthropic-version": "2023-06-01"}
     if provider == "gemini":
@@ -74,6 +87,10 @@ def _fail(e: Exception) -> LLMError:
         try:
             payload = json.loads(e.read().decode("utf-8", "replace"))
             err = payload.get("error", payload) if isinstance(payload, dict) else payload
+            if isinstance(err, str) and isinstance(payload, dict):      # Propelo's own service: its words are written for the person
+                said = LLMError(err[:400])
+                said.status = e.code  # type: ignore[attr-defined]
+                return said
             detail = err.get("message") if isinstance(err, dict) else str(err)
         except Exception:  # noqa: BLE001 - any unreadable body
             pass
@@ -138,6 +155,7 @@ def stream_chat(provider: str, key: str, base: str, model: str, messages: list[d
     """
     base = base.rstrip("/")
     h = {"Content-Type": "application/json", "User-Agent": "propelo-desktop", **_headers(provider, key)}
+    provider = wire(provider)
     if provider == "anthropic":
         url, body = f"{base}/v1/messages", {"model": model, "max_tokens": max_tokens, "messages": messages, "stream": True}
         if system:

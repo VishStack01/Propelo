@@ -67,3 +67,34 @@ def test_from_the_side_menu_to_signed_in_and_out_again(win, site, look):
     assert len(win.opened) == n
     pic("5-not-open")
     assert page.errors == [] and not bad, "\n".join(bad + page.errors)
+
+
+def test_propelo_ai_comes_with_the_account_and_there_is_no_key_to_type(win, site):
+    """As a person has it: no provider to set up anywhere, chat asks them to sign in, and once signed in the account part
+    says how much of the AI is used, in words."""
+    win.rt.own_keys = False
+    acc = win.rt.account
+    acc.site, acc.pause = site.url, .05
+    site.ai = {"on": True, "used": 42, "left": True, "renews": False}
+    page = win.start()
+    nav(page, "Chat")
+    page.locator("text=Sign in to start chatting").wait_for()
+    assert page.locator("#composer").get_attribute("placeholder") == "Sign in first" and page.locator("#model").count() == 0
+    shot(page, "account-ai-1-chat")
+    page.locator("#welcome-setup").click()
+    part = page.locator("section[aria-labelledby=s-account]")
+    part.locator("text=Signing in brings Propelo's AI").wait_for()
+    assert page.locator("#s-prov").count() == 0 and page.locator("#providers").count() == 0 and page.locator("#limit-form").count() == 0
+    assert "API key" not in page.locator("main").inner_text()
+    part.locator("button", has_text="Sign in").click()
+    part.locator("[data-code]").wait_for()
+    site.confirmed = True
+    part.locator("[data-ai]").wait_for(timeout=10_000)
+    assert part.locator("[data-ai]").inner_text().startswith("Propelo's AI is included. You've used 42% of the AI that comes free.")
+    shot(page, "account-ai-2-signed-in")
+    site.ai = {"on": True, "used": 100, "left": False, "renews": False}
+    acc.refresh()
+    page.reload()
+    page.locator("[data-account]").click()
+    page.locator("[data-ai]", has_text="You've used the AI that comes free. A pass gives you more every month.").wait_for()
+    assert fits(page) and unnamed(page) == [] and page.errors == []

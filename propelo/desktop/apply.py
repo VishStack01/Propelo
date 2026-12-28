@@ -568,13 +568,14 @@ class Apply:
         shape = "digits only, no currency sign, commas or words" if r["type"] == "number" else "the figure with its currency and period, such as 60,000 EUR a year"
         system = TRUE + (FIGURE.format(shape=shape) if kind == "pay" else VOICE.format(length=length))
         ask = f"QUESTION\n{r['raw']}\n\nNOTES\n{notes or '(none)'}\n\nMATERIAL\n{material}\n\nPOSTING\n{posting}"
+        model = c.get("writing") or c["model"]          # what goes out under their name is written by the better model
         try:
-            t = self.ask(c["provider"], c["key"], c["base"], c["model"], system, [{"user": ask}], [WRITE], 1200, 75)
+            t = self.ask(c["provider"], c["key"], c["base"], model, system, [{"user": ask}], [WRITE], 1200, 75)
         except ValueError:
             raise
         except Exception as e:
             raise ValueError(f"The AI provider didn't answer ({str(e)[:160]}). Try again, or write it yourself.") from None
-        self.store.count_usage(c["provider"], c["model"], t.usage["input"], t.usage["output"])
+        self.store.count_usage(c["provider"], model, t.usage["input"], t.usage["output"])
         got = next((x.args for x in t.calls if x.name == "answer" and x.args), None) or {"answer": "" if t.cut else t.text, "why": "", "need": ""}
         text, why, need = (re.sub(r"\s+", " ", str(got.get(k) or "")).strip() if k != "answer" else str(got.get(k) or "").strip() for k in ("answer", "why", "need"))
         text = re.sub(r"\s*[\u2014\u2013]\s*", ", ", text).strip(' "\u201c\u201d')

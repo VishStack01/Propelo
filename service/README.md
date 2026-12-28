@@ -50,6 +50,25 @@ Cloudflare builds it from GitHub. In the dashboard: Workers & Pages, `propelo`, 
 After that, every push to the production branch goes live. A new file in `migrations/` has to be applied by hand first,
 because `cf deploy` doesn't do it.
 
+## Propelo's AI
+
+`POST /api/ai/v1/messages` takes a question from the app (never from a web page), in Anthropic's own shape, and passes
+it on with Propelo's key. The app sends `propelo-steps` or `propelo-writing` as the model; the service puts the real
+model in (`AI_MODEL_STEPS`, `AI_MODEL_WRITING`) and refuses any other. What each account used is kept in `ai_use` as
+millionths of a dollar, worked out from the prices in `AI_PRICE_STEPS` and `AI_PRICE_WRITING` (dollars for a million
+tokens, in and out). Nothing that was asked or answered is kept or logged.
+
+| Setting | Meaning | First value |
+|---|---|---|
+| `AI_MODE` | `on` or `off`. Off: every question is refused with "Propelo's AI isn't open yet" | `off` |
+| `AI_FREE` | Dollars of AI that come free, once | `0.50` |
+| `AI_PRO`, `AI_ULTRA` | Dollars of AI in a month while a pass is on | `8`, `20` |
+| `AI_MONTH_CAP` | The most the service spends in a month, everyone together | `50` |
+| `ANTHROPIC_API_KEY` | A secret. The owner types it into Cloudflare, never into chat or a file | none |
+
+To turn it on: apply `migrations/0003_ai.sql`, enter `ANTHROPIC_API_KEY` in Cloudflare, set `AI_MODE` to `on`, deploy.
+If the prices of the models change, change the two price settings in the same deploy.
+
 ## What only the owner can do
 
 1. Connect GitHub, as above.

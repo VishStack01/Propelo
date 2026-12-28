@@ -34,7 +34,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
 	vi.restoreAllMocks();
-	for (const t of ["users", "codes", "sessions", "links", "passes", "hooks", "errors"]) {
+	for (const t of ["users", "codes", "sessions", "links", "passes", "hooks", "errors", "ai_use"]) {
 		await env.DB.prepare(`DELETE FROM ${t}`).run();
 	}
 });
