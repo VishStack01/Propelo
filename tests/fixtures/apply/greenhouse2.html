@@ -53,11 +53,11 @@ function make(id) {
 }
 Object.keys(lists).forEach(make);
 // A file goes to the employer's store and its name takes the place of the buttons, the box included.
-for (const id of ['resume', 'cover_letter']) document.getElementById(id).addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; window['had_' + id] = f.name; e.target.closest('.file-upload__wrapper').innerHTML = '<div class="file-upload__filename"><p>' + f.name + '</p><button type="button" aria-label="Remove file">x</button></div>'; });
+for (const id of ['resume', 'cover_letter']) document.getElementById(id).addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; window['had_' + id] = f.name; const box = e.target.closest('.file-upload__wrapper'); box.innerHTML = '<div class="file-upload__filename"><p></p><button type="button" aria-label="Remove file">x</button></div>'; box.querySelector('p').textContent = f.name; });
 // Submit asks for a code first, then says thank you. With ?back it goes to the posting and says nothing.
 let asked = false;
 document.getElementById('application-form').addEventListener('submit', e => { e.preventDefault(); window.presses = (window.presses || 0) + 1;
-  if (!asked) { asked = true; document.getElementById('code').innerHTML = '<p>A verification code was sent to ' + document.getElementById('email').value + '. To submit your application, enter the 8-character code to confirm you\'re a human.</p><fieldset><legend>Security code</legend>' + Array.from({length: 8}, (_, i) => '<input id="security-input-' + i + '" maxlength="1" required aria-label="Security code character ' + (i + 1) + '" style="width:24px">').join('') + '</fieldset>'; return; }
+  if (!asked) { asked = true; document.getElementById('code').innerHTML = '<p></p><fieldset><legend>Security code</legend>' + Array.from({length: 8}, (_, i) => '<input id="security-input-' + i + '" maxlength="1" required aria-label="Security code character ' + (i + 1) + '" style="width:24px">').join('') + '</fieldset>'; document.querySelector('#code p').textContent = 'A verification code was sent to ' + document.getElementById('email').value + '. To submit your application, enter the 8-character code to confirm you\'re a human.'; return; }
   window.sent = Object.fromEntries([...document.querySelectorAll('#application-form input[id], #application-form textarea[id]')].map(x => [x.id, x.value]));
   document.body.innerHTML = location.search.includes('back') ? '<h1>Data Analyst</h1><p>We are Northwind.</p><button>Apply</button>' : '<h1>Thank you for applying.</h1><p>Your application has been received.</p>'; });
 </script></body></html>
