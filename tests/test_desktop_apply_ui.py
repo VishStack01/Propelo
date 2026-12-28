@@ -279,3 +279,53 @@ def test_a_late_refresh_never_takes_back_an_answer_or_what_is_being_typed(win, d
     page.wait_for_timeout(900)
     assert tray(page).locator("textarea").input_value() == "Because the numbers"
     assert page.errors == [], page.errors
+
+
+@needs_chrome
+def test_the_ai_suggests_a_figure_and_writes_up_notes_and_the_person_sends_them(win, desk):  # noqa: F811
+    """Help with an answer, as the person meets it: a button beside the box, what comes back in the box to read and change, and a line that
+    says what it rests on and what to check. Nothing is an answer until they send it."""
+    from propelo.desktop import models
+    a = desk("/greenhouse2.html")
+    a.save_details(ME)
+    a.hunt.save_resume("cv.txt", "QXNoYSBSYW8gYW5hbHlzdCB3aXRoIFNRTCBhbmQgUHl0aG9u")
+    say = {}
+    a.ai = lambda: {"provider": "anthropic", "key": "k", "base": "https://ai.example", "model": "m"}
+    a.ask = lambda *x, **k: models.Turn("", [models.Call("1", "answer", dict(say))], None, {"input": 10, "output": 5})
+    page = win.start()
+    nav(page, "Applications")
+    page.click("[data-job=n1]")
+    tray(page).locator("button", has_text="Start the application").click()
+    end = time.monotonic() + 40
+    while not (a.run and a.run["state"] == "asking"):
+        assert time.monotonic() < end, a.run and (a.run["state"], a.run["say"])
+        time.sleep(.1)
+    row = lambda words: next(r for r in a.public()["rows"] if words in r["label"])  # noqa: E731
+    for words, value in (("Country", "United Kingdom +44"), ("first hear", "Job board")):
+        a.answer({"key": row(words)["id"], "value": value})
+    page.reload()
+    nav(page, "Applications")
+    page.click("[data-job=n1]")
+
+    say.update(answer="38,000 GBP a year", why="An estimate for a data analyst in Leeds with two years.", need="")
+    tray(page).locator("[data-draft]", has_text="Suggest a figure").click(timeout=20_000)
+    tray(page).locator("[data-tip]", has_text="An estimate for a data analyst in Leeds with two years. It's a suggestion. Change it if you know better.").wait_for()
+    assert tray(page).locator("input[aria-label*='salary']").input_value() == "38,000 GBP a year" and row("salary")["value"] is None
+    shot(page, "38-suggested-figure")
+    assert fits(page) and unnamed(page) == []
+    tray(page).locator("button[aria-label='Send this answer']").click()
+    tray(page).locator("button", has_text="C1").click()
+
+    tray(page).locator("textarea").wait_for()
+    assert tray(page).locator("[data-draft]").inner_text() == "Write a draft"
+    page.keyboard.type("I ran the nightly loads for two years")
+    say.update(answer="Yes. I ran the nightly loads for two years and cut failures by 40%.", why="", need="")
+    tray(page).locator("[data-draft]", has_text="Write it up from my notes").click()
+    tray(page).locator("[data-tip]", has_text="I couldn't find 40% in what you gave me, so keep it only if true.").wait_for()
+    assert tray(page).locator("textarea").input_value() == "Yes. I ran the nightly loads for two years and cut failures by 40%." and row("hands-on")["value"] is None
+    shot(page, "39-draft-to-read")
+    assert fits(page) and unnamed(page) == []
+    tray(page).locator("textarea").fill("Yes. I ran the nightly loads for two years.")
+    tray(page).locator("button[aria-label='Send this answer']").click()
+    until(page, "!document.querySelector('[data-slot=tray] textarea')")
+    assert row("hands-on")["value"] == "Yes. I ran the nightly loads for two years." and row("salary")["value"] == "38,000 GBP a year"
