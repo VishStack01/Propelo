@@ -17,6 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/frame.css">
+<link rel="stylesheet" href="assets/stickers.css">
 <style>
 .chk{padding-block:56px 96px}
 .chk h1{font:500 clamp(40px,5.6vw,76px)/1.04 var(--font);letter-spacing:-.045em;color:var(--ink);max-width:14ch}
@@ -80,6 +81,7 @@
 
 <main id="main" class="chk">
   <div class="wrap">
+    <img class="sticker by-head" src="assets/stickers/w11-passport.webp" width="512" height="512" alt="" aria-hidden="true" decoding="async" style="--w:160px;--tilt:6deg;--pull:20px">
     <h1>Can this employer <mark>sponsor you?</mark></h1>
     <p class="sub">Type a company name to search the lists governments publish: licensed sponsors in the UK and the Netherlands, and recent sponsors in the US and Ireland. Free, no sign-up, and updated when each government updates its list.</p>
 
@@ -198,6 +200,7 @@
   pick(qs.get('country') || 'uk');
 })();
 </script>
+<script src="assets/stickers.js" defer></script>
 <script src="assets/site.js"></script>
 </body>
 </html>

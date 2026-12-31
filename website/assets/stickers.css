@@ -1,0 +1,15 @@
+/* Stickers, for the few pages that carry one. A few, one in view at a time, each beside the words it explains. The border, light and shadow are in the picture, so
+   nothing is added here. --w is the width, --tilt the turn, --pull is the clear space in the file, taken off so the drawing and not the file's edge sits on the column.
+   A sticker can't be pressed. With Reduce Motion, or without JavaScript, it is simply there. */
+.sticker { --w: 144px; --w-phone: 104px; --tilt: -6deg; --pull: 0px; display: block; width: var(--w); height: auto; max-width: none; rotate: var(--tilt); pointer-events: none; user-select: none; -webkit-user-select: none; }
+.sticker.land { animation: sticker-land .35s var(--ease, cubic-bezier(.16, 1, .3, 1)) both; }
+@keyframes sticker-land { from { scale: 1.12; rotate: calc(var(--tilt) + 6deg); } }
+.sticker.under { justify-self: start; margin: 16px 0 0 calc(var(--pull) * -1); }                                   /* in a left column, under its words */
+.sticker.by-key { position: absolute; z-index: -1; left: calc(50% + 86px); top: calc(220px - var(--w)); }   /* beside the lower right corner of the Command key */
+.sticker.on-letter { position: absolute; right: 24px; bottom: calc(var(--w) * -.25); }                  /* on the lower right corner of the letter */
+.sticker.by-head { float: right; margin: -4px calc(var(--pull) * -1) calc(4px - var(--w)) 0; }        /* beside a page's headline: at the right edge of the column, taking no room of its own */
+@media (max-width: 1100px) { .sticker.by-key { display: none; } }
+@media (max-width: 1360px) { .sticker.by-head { margin-right: 0; } }                                  /* no room beyond the column: stay inside it */
+@media (max-width: 900px) { .sticker.by-head { display: none; } }
+@media (max-width: 720px) { .sticker { width: var(--w-phone); } .sticker.on-letter { right: 16px; bottom: calc(var(--w-phone) * -.25); } }
+@media (prefers-reduced-motion: reduce) { .sticker.land { animation: none; } }
