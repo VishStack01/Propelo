@@ -10,6 +10,8 @@ import { oops, say, set, useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 const mb = (n: number) => `${Math.round(n / 1e6)} MB`
+/* Under 10 MB a slow line would sit at "0 MB" and look stuck, so the first megabytes show a decimal. */
+const soFar = (n: number) => n < 1e7 ? `${(n / 1e6).toFixed(1)} MB` : mb(n)
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`
 
 /** How loud it is, as it happens. Only a picture: the words beside it say the same. */
@@ -63,7 +65,7 @@ export function VoiceModels({ onReady }: { onReady?: () => void }) {
               : m.here ? <>{on ? null : <Button size="sm" variant="outline" onClick={() => void voiceDo("", { model: m.id }, "PUT").catch(oops)}>Use this one</Button>}<Button size="sm" variant="ghost" aria-label={`Remove ${m.name}`} onClick={() => run("/remove", m.id)}>Remove</Button></>
               : <Button size="sm" variant={m.id === "quick" && !v.ready ? "default" : "outline"} disabled={!!g} aria-label={`Download ${m.name}, ${mb(m.bytes)}`} onClick={() => run("/get", m.id)}>Download</Button>}
           </div>
-          {busy ? <div className="mt-3"><div className={cn("groove", g!.step !== "Downloading" && "wait")} role="progressbar" aria-label="Download" aria-valuemin={0} aria-valuemax={g!.total} aria-valuenow={g!.done}><i ref={e => { if (e) e.style.width = g!.step === "Downloading" ? `calc(${Math.max(3, (g!.done / g!.total) * 100)}% - 2px)` : "" }} /></div><p className="mt-1.5 text-[13.5px] text-quiet tabular-nums" role="status">{g!.step === "Downloading" ? `${mb(g!.done)} of ${mb(g!.total)}` : "Unpacking. This takes a moment."}</p></div> : null}
+          {busy ? <div className="mt-3"><div className={cn("groove", g!.step !== "Downloading" && "wait")} role="progressbar" aria-label="Download" aria-valuemin={0} aria-valuemax={g!.total} aria-valuenow={g!.done}><i ref={e => { if (e) e.style.width = g!.step === "Downloading" ? `calc(${Math.max(3, (g!.done / g!.total) * 100)}% - 2px)` : "" }} /></div><p className="mt-1.5 text-[13.5px] text-quiet tabular-nums" role="status">{g!.step !== "Downloading" ? "Unpacking. This takes a moment." : g!.done ? `${soFar(g!.done)} of ${mb(g!.total)}` : "Connecting. Nothing has arrived yet. If it stays like this for half a minute, I'll say so."}</p></div> : null}
         </div>) })}
       {v.trouble ? <p role="alert" className="text-bad">{v.trouble}</p> : null}
     </div>

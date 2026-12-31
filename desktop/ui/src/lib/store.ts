@@ -4,6 +4,7 @@ import type { Voice } from "@/lib/mic"
 import { useSyncExternalStore } from "react"
 import { api, must, shell, sure, notch } from "@/lib/api"
 
+export interface Account { email: string; plan: string; until: number | null; onSale: boolean; applications: { free: number; used: number; left: number | null }; linking: { code: string; url: string } | null; trouble: string; site: string }
 export interface Check { gate: string; passed: boolean; value: string; quote: string }
 export interface Job {
   id: string; stage: string; title: string; company: string; location: string; workMode: string; salary: string; postedAt: string; url: string; region: string
@@ -21,7 +22,8 @@ export interface TodayItem { id: string; bot: string; name: string; title: strin
 export interface Today { items: TodayItem[]; ready: boolean; visa: { days: number; label: string; tone: string; total: number | null } | null }
 export interface Read { at: string; state: "fits" | "no" | "gone" | "unread"; no: { what: string; why: string; quote: string }[]; said: string[] }
 export interface Applied { state: string; how: string; at: string; host?: string; say?: string; line?: string; record?: { label: string; value: string; by: string }[]; pressed?: string }
-export interface Row { id: string; label: string; type: string; required: boolean; options: string[]; max: number; value: any; state: "ok" | "look" | "ask" | "blank" | "hand"; topic: string; country: string; both?: boolean; file?: string; from: string; once: boolean; filled?: boolean }
+export interface Row { id: string; label: string; type: string; required: boolean; options: string[]; max: number; value: any; state: "ok" | "look" | "ask" | "blank" | "hand"; topic: string; country: string; both?: boolean; file?: string; from: string; once: boolean; filled?: boolean; ai?: "" | "pay" | "write"; why?: string }
+export interface Draft { key: string; kind: "pay" | "write"; text: string; why: string; need: string; check: string[]; stock: string[] }
 export interface ApplyRun { id: string; title: string; company: string; host: string; state: string; say: string; why?: string; rows: Row[]; left: number; done: number; total?: number; captcha: boolean; bad?: string[]; startedAt: string; seal: string; can: boolean; hold: string; button: string; pressed: string; sending?: boolean; no?: string; today?: Read | null }
 export interface Me { details: Record<string, string>; saved: boolean; hint: Record<string, string>; rights: Record<string, { authorized: boolean; needs_sponsorship: boolean; checked_on: string }>; answers: { question: string; label: string; answer: string; at: string; for: string }[]; eeo: string; resume: string; why: string }
 export interface Goal { goal: string; startedAt: string; state: "thinking" | "doing" | "yes" | "question" | "done" | "partly" | "answered" | "failed" | "stopped" | "closed"; say: string; why: string; missed: string[]; skills: { title: string; added: boolean }[]; wants: { tool?: string; skill?: string; text: string; choices?: string[]; seal: string } | null
@@ -32,9 +34,9 @@ export interface Note { id: number; text: string; bad?: boolean; undo?: () => vo
 
 export interface State {
   view: View; bot: string | null; task: string | null; editing: boolean; hunt: Hunt | null; jobs: Job[]; team: TeamInfo | null; today: Today | null
-  settings: any; providers: any[]; note: Note | null; picked: string | null; command: boolean; run: ApplyRun | null; me: Me | null; app: string | null; asking: Asking | null; voice: Voice | null
+  settings: any; providers: any[]; note: Note | null; picked: string | null; command: boolean; run: ApplyRun | null; me: Me | null; app: string | null; asking: Asking | null; voice: Voice | null; account: Account | null
 }
-let state: State = { view: "today", bot: null, task: null, editing: false, hunt: null, jobs: [], team: null, today: null, settings: {}, providers: [], note: null, picked: null, command: false, run: null, me: null, app: null, asking: null, voice: null }
+let state: State = { view: "today", bot: null, task: null, editing: false, hunt: null, jobs: [], team: null, today: null, settings: {}, providers: [], note: null, picked: null, command: false, run: null, me: null, app: null, asking: null, voice: null, account: null }
 const subs = new Set<() => void>()
 export const get = () => state
 export function set(patch: Partial<State>) { state = { ...state, ...patch }; subs.forEach(f => f()) }
@@ -49,11 +51,21 @@ export const nameOf = (s: State, bot: string) => s.team?.bots.find(b => b.id ===
 let turn = 0, loads = 0
 export async function load() {
   const t = turn, mine = ++loads
-  const [apply, hunt, jobs, team, today] = await Promise.all([sure("GET", "/v1/apply"), sure<Hunt>("GET", "/v1/hunt"), sure("GET", "/v1/hunt/jobs"), sure<TeamInfo>("GET", "/v1/team"), sure<Today>("GET", "/v1/team/today")])
+  const [apply, hunt, jobs, team, today, account] = await Promise.all([sure("GET", "/v1/apply"), sure<Hunt>("GET", "/v1/hunt"), sure("GET", "/v1/hunt/jobs"), sure<TeamInfo>("GET", "/v1/team"), sure<Today>("GET", "/v1/team/today"), sure<Account>("GET", "/v1/account")])
   const found = (await sure("GET", "/v1/hunt/jobs?stage=found")).body.jobs as Job[]   // in the order worth reading; the other stages in the order decided
   if (mine !== loads) return                                 // a newer look is on its way
-  set({ ...(t === turn ? { run: live(apply.body.run), me: apply.body.me } : {}), hunt: hunt.body, jobs: [...found, ...(jobs.body.jobs as Job[]).filter(j => j.stage !== "found")], team: team.body, today: today.body })
+  set({ ...(t === turn ? { run: live(apply.body.run), me: apply.body.me } : {}), hunt: hunt.body, account: account.body, jobs: [...found, ...(jobs.body.jobs as Job[]).filter(j => j.stage !== "found")], team: team.body, today: today.body })
 }
+/* The account: who is signed in, and how many of the free applications are left. While the person is confirming the code
+   on the website, ask every second and a half whether they have. */
+let linkBeat = 0
+export async function loadAccount() {
+  const a = (await sure<Account>("GET", "/v1/account")).body
+  set({ account: a }); clearTimeout(linkBeat)
+  if (a.linking) linkBeat = window.setTimeout(() => void loadAccount().catch(() => {}), 1500)
+  return a
+}
+export async function accountDo(what: string) { await must("POST", "/v1/account/" + what, {}); return loadAccount() }
 export async function loadCore() {
   const [p, s] = await Promise.all([sure("GET", "/v1/providers"), sure("GET", "/v1/settings")])
   set({ providers: p.body.providers || [], settings: s.body || {} })
@@ -122,6 +134,12 @@ export async function applyDo(path: string, body: unknown = {}, method = "POST")
   turn++
   try { const r = await must(method, "/v1/apply/" + path, body); turn++; set({ ...("run" in r ? { run: live(r.run) } : {}), ...("me" in r ? { me: r.me } : {}) }); await load(); follow(); return true }
   catch (e) { oops(e); return false }
+}
+
+/** A draft for one question, from what the person gave. It comes back to be read; nothing is put in the form. */
+export async function applyDraft(key: string, notes: string): Promise<Draft | null> {
+  try { return (await must("POST", "/v1/apply/draft", { key, notes })).draft as Draft }
+  catch (e) { oops(e); return null }
 }
 
 const DONE: Record<string, (j: Job) => string> = { approved: j => `Approved ${j.title} at ${j.company}. It's in Applications, ready to start.`, skipped: j => `Skipped ${j.title} at ${j.company}.`, applied: j => `Noted: you applied to ${j.company}.`, found: j => `${j.company} is back in Jobs.` }

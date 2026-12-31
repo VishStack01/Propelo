@@ -692,3 +692,125 @@ def test_a_posting_that_rules_you_out_stops_before_the_form_is_opened(desk, site
     a.start("n1", anyway=True)                                                                # it is the person's decision
     assert until(a, "asking")["rows"]
     assert [t["state"] for t in a.store._q("SELECT state FROM tasks ORDER BY created_at")] == ["stopped", "waiting"]
+
+
+LONG = "Do you have hands-on experience designing and running production backend systems"
+
+
+@needs_chrome
+def test_the_form_a_real_application_met_on_28_december(desk, site):
+    """The first real application, to an employer on job-boards.greenhouse.io, went wrong in five ways. A copy of that form:
+    lists whose box carries a class with "select" in it, a town list that fills as you type, a file box the form takes away,
+    a long question with the word "batch" in it, and a code sent by email after Submit."""
+    a = desk(site + "/greenhouse2.html")
+    a.save_details({**ME, "graduation_year": "2026"})
+    a.may_start, counted = lambda: "Your 6 free applications are used.", []
+    with pytest.raises(ValueError, match="6 free applications are used"):          # what the account says can hold a new one back
+        a.start("n1")
+    a.may_start, a.on_sent = lambda: "", lambda: counted.append(1)
+    a.start("n1")
+    run = until(a, "asking")
+    assert [(r["label"], r["type"], r["required"]) for r in run["rows"]] == [
+        ("First Name", "text", True), ("Last Name", "text", True), ("Email", "text", True), ("Country", "combobox", True), ("Phone", "tel", True),
+        ("Location (City)", "combobox", True), ("Resume/CV", "file", True), ("Cover Letter", "file", False), ("LinkedIn Profile", "text", False),
+        ("Before applying, how did you first hear about Northwind?", "combobox", True), ("What are your annual gross salary expectations?", "text", True),
+        ("Please select your English level:", "combobox", True), (LONG + " using TypeScript/Node.js and Python, including asynchronous processing (queues, batch jobs), CI/CD, and cloud infrastructure?", "textarea", True)]
+    # A question that wants sentences is asked. It used to get the year they graduate, because of the word "batch".
+    assert (row(a, LONG)["state"], row(a, LONG)["value"]) == ("ask", None)
+    assert row(a, "English")["options"] == ["A1", "A2", "B1", "B2", "C1", "C2"] and row(a, "Country")["value"] == "United Kingdom +44"
+    assert (row(a, "Location")["state"], row(a, "Location")["value"], row(a, "Location")["options"]) == ("ok", "Leeds, United Kingdom", [])
+    assert row(a, "Country")["state"] == "look"                     # a near match, so they are asked to look at it
+    for words, value in (("Country", "United Kingdom +44"), ("first hear", "Job board"), ("salary", "40,000 pounds"), ("English", "C1"), (LONG, "Yes. I ran the nightly loads for two years.")):
+        a.answer({"key": row(a, words)["id"], "value": value, "keep": True})
+    assert [(r["label"], r["state"]) for r in a.public()["rows"] if r["state"] in ("ask", "look")] == []
+    a.fill()
+    run = until(a, "yours")
+    assert [r["label"] for r in run["rows"] if r["state"] == "hand"] == [], "nothing is handed back that the form in fact kept"
+    assert js(a, "[...document.querySelectorAll('.select__single-value')].map(x => x.textContent).join('|')") == "United Kingdom +44|Leeds, England, United Kingdom|Job board|C1"
+    assert js(a, "had_resume") == "Asha Rao.txt" and row(a, "Resume")["file"] == "Asha Rao.txt" and js(a, "document.getElementById('resume')") is None
+    end = time.monotonic() + 5
+    while (a.public()["hold"] or not a.public()["button"]) and time.monotonic() < end:
+        time.sleep(.05)
+    run = a.public()
+    assert run["hold"] == "" and run["button"] == "Submit application"
+    # Their yes presses Submit once. The form then wants the code it emailed: that is said plainly, and is theirs.
+    a.send(run["seal"])
+    end = time.monotonic() + 8
+    while "sent a code to your email" not in a.public()["hold"]:
+        assert time.monotonic() < end, a.public()["hold"]
+        time.sleep(.05)
+    assert js(a, "presses") == 1 and a.public()["state"] == "yours"
+    js(a, "document.querySelectorAll('#code input').forEach((x, i) => x.value = i); document.querySelector('button[type=submit]').click()")
+    until(a, "sent")
+    j = a.store.hunt_job("n1")
+    assert j["stage"] == "applied" and j["apply"]["line"] == "Thank you for applying." and js(a, "presses") == 2      # one was Propelo's, one theirs
+    rec = {r["label"]: r["value"] for r in j["apply"]["record"]}
+    assert rec["Location (City)"] == "Leeds, England, United Kingdom" and rec["Resume/CV"] == "Asha Rao.txt" and rec["Please select your English level:"] == "C1"
+    assert not any("security" in k.lower() or "code" in k.lower() for k in rec), "the code is never written down"
+    assert counted == [1], "the account is told once that one went"
+
+
+@needs_chrome
+def test_a_town_the_list_does_not_know_is_handed_back(desk, site):
+    a = desk(site + "/greenhouse2.html")
+    a.save_details({**ME, "city": "Ilkley"})
+    a.start("n1")
+    until(a, "asking")
+    for words, value in (("Country", "United Kingdom +44"), ("first hear", "Job board"), ("salary", "40,000 pounds"), ("English", "C1"), (LONG, "Yes.")):
+        a.answer({"key": row(a, words)["id"], "value": value})
+    a.fill()
+    run = until(a, "yours")
+    assert [r["label"] for r in run["rows"] if r["state"] == "hand"] == ["Location (City)"] and js(a, "document.getElementById('candidate-location').value") == ""
+
+
+def test_the_ai_helps_with_an_answer_from_what_the_person_gave_and_types_nothing_in(desk, site):
+    """Pay can be suggested and a long answer drafted, from the person's resume, their notes and the posting. A draft is shown to
+    them and goes nowhere on its own. "You decide" is never typed into a form: the AI picks a figure and says why."""
+    from propelo.desktop import models
+    from propelo.textutil import norm
+    pay = "What are your annual gross salary expectations?"
+    a = desk(site + "/greenhouse2.html")
+    a.store.put("hunt:answers", [{"question": norm(pay), "label": pay, "answer": "You decide on your own", "country": "", "at": "2026-12-28", "for": "Elsewhere"}])
+    a.start("n1")
+    until(a, "asking")
+    assert (row(a, "salary")["state"], row(a, "salary")["value"]) == ("ask", None), "what was typed into a real form on 28 December"
+    assert [row(a, w)["ai"] for w in ("salary", LONG, "First Name", "English", "LinkedIn")] == ["pay", "write", "", "", ""]
+    with pytest.raises(ValueError, match="AI provider"):
+        a.draft({"key": row(a, LONG)["id"]})
+    with pytest.raises(ValueError, match="I can't pick a figure for you.*Put a number in yourself"):
+        a.answer({"key": row(a, "salary")["id"], "value": "you can decide", "keep": True})
+
+    sent, say = [], {}
+    def ask(provider, key, base, model, system, history, tools, max_tokens=0, timeout=0):
+        sent.append((system, history[0]["user"], [t["name"] for t in tools]))
+        return models.Turn("", [models.Call("1", "answer", dict(say))], None, {"input": 900, "output": 80})
+    a.ai, a.ask = (lambda: {"provider": "anthropic", "key": "k", "base": "https://ai.example", "model": "m"}), ask
+
+    say.update(answer="Yes \u2014 I leveraged queues for the nightly loads and cut failures by 40%. I ran them for two years.", why="From your notes.", need="")
+    d = a.draft({"key": row(a, LONG)["id"], "notes": "I ran the nightly loads for two years"})["draft"]
+    assert d["text"] == "Yes, I leveraged queues for the nightly loads and cut failures by 40%. I ran them for two years." and d["kind"] == "write"
+    assert d["check"] == ["40%"], "a number that is in nothing they gave is pointed out"
+    assert d["stock"] == ["leveraged"], "and so is a word that gives a machine away"
+    system, user, tools = sent[-1]
+    assert "must come from MATERIAL or NOTES" in system and "Never these words" in system and tools == ["answer"]
+    assert "SQL and Python dashboards" in user and "I ran the nightly loads for two years" in user and "batch jobs" in user and "Northwind" in user
+    assert ME["phone"] not in user and "You decide" not in user
+    assert row(a, LONG)["value"] is None, "a draft is shown, never put in"
+    assert a.store.usage_this_month()["inputTokens"] == 900
+
+    say.update(answer="", why="", need="Your resume doesn't mention TypeScript. Tell me where you used it.")
+    d = a.draft({"key": row(a, LONG)["id"]})["draft"]
+    assert (d["text"], d["need"]) == ("", "Your resume doesn't mention TypeScript. Tell me where you used it."), "a gap is asked about, not filled"
+
+    say.update(answer="\u201c38,000 GBP a year\u201d", why="An estimate for a data analyst in Leeds with two years.", need="")
+    d = a.draft({"key": row(a, "salary")["id"]})["draft"]
+    assert (d["text"], d["kind"], d["check"]) == ("38,000 GBP a year", "pay", []) and "Suggest one figure" in sent[-1][0] and "How it sounds" not in sent[-1][0]
+    a.answer({"key": row(a, "salary")["id"], "value": "You decide on your own", "keep": True})
+    r = row(a, "salary")
+    assert (r["value"], r["state"], r["why"]) == ("38,000 GBP a year", "ok", "An estimate for a data analyst in Leeds with two years.") and r["from"].startswith("Picked for you by the AI")
+    assert [x["answer"] for x in a.store.get("hunt:answers")] == ["You decide on your own"], "a figure for one job is not kept for the next"
+
+    a.run["own"] = "Please do not use AI to write your answers."
+    assert row(a, LONG)["ai"] == ""
+    with pytest.raises(ValueError, match="without AI"):
+        a.draft({"key": row(a, LONG)["id"]})

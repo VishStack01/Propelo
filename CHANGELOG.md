@@ -4,6 +4,31 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Propelo Desktop: help with the answers
+- **Write a draft.** On a question that wants sentences, press it and the AI writes an answer from your resume, your kept answers and the posting. Type a few notes first and it writes those up. The draft lands in the box for you to read and change. It is an answer only when you send it.
+- **It doesn't make things up.** If your resume says nothing about what is asked, it tells you what it needs. A number it wrote that is in nothing you gave is pointed out, and so are words that read as written by a machine.
+- **Suggest a figure.** On a question about the pay you expect, it suggests one figure and says what that rests on: the posting's own range when there is one, never below your minimum, otherwise an estimate that says it is one.
+- **"You decide" works.** Answer a pay question with "you decide" and the AI picks. You see the figure and the reason before anything is sent. Those words are never typed into a form again, which is what happened on 28 December.
+- **Not when the employer says no.** If a posting asks for answers written without AI, the buttons aren't there.
+- **Needs your own AI provider for now,** set up in Settings. It has been tested with a stand-in for the provider, not with a real one yet.
+
+### Propelo Desktop: sign in, and six free applications
+- **Sign in from Settings.** Your browser opens Propelo's website, you sign in there, and you check that it shows the code the app shows. The app never sees your password or the code from your email. It keeps one key, in the system keychain.
+- **Propelo still works without an account.** Everything stays on your computer either way.
+- **Six applications are free.** The side menu shows how many are left. Only the ones Propelo fills in and sends are counted, each once. With an account the count stays with you on another computer.
+- **Running out stops nothing yet,** because no pass is on sale. When one is, it lifts the limit.
+- **Not on yet:** the account service isn't online, so pressing Sign in says that accounts aren't open. Free AI isn't built.
+
+### Propelo Desktop: what the first real application showed
+The owner sent the first real application from the installed Mac app on 28 December 2026. It went wrong in five ways, and each is fixed.
+- **A wrong answer.** A long question that held the words "batch jobs" got the year the person graduates. A question that wants sentences is now always asked.
+- **Answers that were kept, reported as lost.** On Greenhouse's new form the app read its own choices back wrongly, so it never offered to send. It reads them correctly now, checked by hand on the real page.
+- **The town list.** A list that only fills as you type is used for where you live.
+- **The resume.** The form takes the file box away once a file is in it. Its name beside the question now counts.
+- **The emailed code.** When a form asks for a code it sent to your email, the app says so and leaves it to you.
+- The speech download shows its first megabytes, so a slow line doesn't look stuck.
+- **Not known:** whether that application arrived.
+
 ### Propelo Desktop: a first run that starts with your resume
 - **Drop in your resume and check what was read.** Five short pages: your resume, who you are, where you live, where you can work, and the job you want. The first is read on your computer and fills in the rest, with your brief growing beside it.
 - **Nothing is assumed.** What was read is a suggestion until you press Continue. The two questions about work and visas are never answered for you.

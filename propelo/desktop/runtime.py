@@ -32,6 +32,7 @@ from .agent import Agent
 from .apply import Apply
 from .store import NewerData, Store
 from .team import Team
+from .account import Account
 from .voice import MAX_SOUND, Voice
 
 MAX_BODY = 2_000_000          # bytes in one request
@@ -56,6 +57,13 @@ class Runtime:
             self.team.applying = self.apply.public
         self.agent = Agent(store, self.apply.engine, the_hunt, self.team, self.apply, self.ai) if the_hunt else None
         self.voice = Voice(store, voice_dir, self.names) if voice_dir else None
+        self.account = Account(store, keys, browser=lambda url: the_hunt.opener(url)) if the_hunt else None
+        if the_hunt:
+            self.apply.ai = self.ai
+            self.apply.may_start = self.account.may_apply
+            self.apply.on_sent = lambda: threading.Thread(target=self.account.refresh, daemon=True).start()
+            if self.account._token():               # signed in: ask once at the start what is left
+                self.apply.on_sent()
         # Development and tests only (--serve-ui): the pages this runtime may hand out, listed once at start.
         # A request picks one of these by name; no path is ever built from what a request says.
         self.ui_files: dict[str, tuple[bytes, str]] = {}
@@ -326,9 +334,9 @@ def make_handler(rt: Runtime):
                 _json(self, 200, {"ok": True})
                 threading.Thread(target=rt.server.shutdown, daemon=True).start()
                 return
-            if rt.hunt and re.match(r"/v1/(hunt|team|apply|agent|skills)(/|$)", path):
+            if rt.hunt and re.match(r"/v1/(hunt|team|apply|agent|skills|account)(/|$)", path):
                 try:   # a refusal here is written for the person, so it is shown as it is
-                    done = rt.team.api(method, path, self._body) if path.startswith("/v1/team") else rt.apply.api(method, path, self._body) if path.startswith("/v1/apply") else \
+                    done = rt.account.api(method, path, self._body) if path.startswith("/v1/account") else rt.team.api(method, path, self._body) if path.startswith("/v1/team") else rt.apply.api(method, path, self._body) if path.startswith("/v1/apply") else \
                         rt.agent.api(method, path, self._body) if path.startswith("/v1/agent") else \
                         rt.agent.skills.api(method, path, lambda: self._body(MAX_FILE_BODY, "That file is too large to be a skill.")) if path.startswith("/v1/skills") else \
                         rt.hunt.api(method, path, q, lambda: self._body(MAX_FILE_BODY, "That file is larger than 5 MB."))
@@ -422,6 +430,7 @@ def make_handler(rt: Runtime):
                 if rt.hunt:
                     rt.agent.stop()
                     rt.apply.delete_everything()
+                    rt.account.delete_everything()
                     rt.hunt.delete_everything()
                 if rt.voice:
                     rt.voice.delete_everything()

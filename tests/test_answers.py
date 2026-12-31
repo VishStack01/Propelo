@@ -2,6 +2,8 @@ import json
 import tomllib
 from pathlib import Path
 
+import pytest
+
 from propelo.apply.answers import ESCALATE, HIGH, MEDIUM, SKIP, Context, Field, match_option, ready_to_submit, resolve
 
 ROOT = Path(__file__).parents[1]
@@ -186,3 +188,15 @@ def test_private_things_are_recognised_and_ordinary_questions_are_not_mistaken_f
               "Do you have a driving licence?", "What does your birthplace mean to you?", "Which codebases have you worked on?", "Account management experience", "Describe your access control work"):
         assert not _NEVER_AUTOFILL.search(q), q
     assert _SIGN.search("By typing your name you agree to be bound by the terms") and _SIGN.search("Electronic signature") and not _SIGN.search("By when can you start?")
+
+
+@pytest.mark.parametrize("label, kind, answered", [
+    ("Do you have hands-on experience designing and running production backend systems using TypeScript/Node.js and Python, including asynchronous processing (queues, batch jobs), CI/CD, and cloud infrastructure?", "textarea", False),
+    ("Tell us about a time you moved a team from email to a shared phone line", "textarea", False),
+    ("Which batch jobs have you run?", "text", False),
+    ("Graduation year", "text", True), ("Batch", "text", True), ("Year of passing", "text", True)])
+def test_a_question_that_wants_sentences_is_never_answered_with_a_fact(label, kind, answered):
+    """28 December 2026: a real form asked about "batch jobs" in a large box, and got the year the person graduates."""
+    ctx = Context({"identity": {"email": "a@example.com", "phone": "+44 7700 900123"}, "education": {"graduation_year": "2026"}}, {}, {}, {})
+    got = resolve(Field("k", label, kind, True, []), ctx)
+    assert (got.value == "2026") is answered and (answered or got.confidence == ESCALATE)

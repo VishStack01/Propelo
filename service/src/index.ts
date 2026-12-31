@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { HonoRequest } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import * as allowance from "./allowance.ts";
 import * as auth from "./auth.ts";
 import { copyJobs, file } from "./files.ts";
 import * as link from "./link.ts";
@@ -74,6 +75,7 @@ type Field =
 	| "message"
 	| "name"
 	| "plan"
+	| "ref"
 	| "secret"
 	| "system"
 	| "trace"
@@ -91,6 +93,7 @@ const read = async (r: HonoRequest): Promise<Partial<Record<Field, string>>> => 
 		"message",
 		"name",
 		"plan",
+		"ref",
 		"secret",
 		"system",
 		"trace",
@@ -157,6 +160,7 @@ app.get("/api/me", async (c) => {
 		email: w.email,
 		...(await passes.planOf(w.user)),
 		onSale: { pro: passes.onSale("pro"), ultra: passes.onSale("ultra") },
+		allowance: await allowance.of(w.user),
 		places: results.map((r) => ({ ...r, here: r.id === w.session })),
 	});
 });
@@ -170,7 +174,7 @@ app.delete("/api/me/places/:id", async (c) => {
 /** Everything held about this person. */
 app.get("/api/me/export", async (c) => {
 	const w = await auth.need(c);
-	const [user, sessions, bought] = await env.DB.batch([
+	const [user, sessions, bought, uses] = await env.DB.batch([
 		env.DB.prepare("SELECT email, created_at FROM users WHERE id = ?").bind(w.user),
 		env.DB.prepare(
 			"SELECT kind, name, created_at, seen_at, expires_at FROM sessions WHERE user_id = ?",
@@ -178,12 +182,14 @@ app.get("/api/me/export", async (c) => {
 		env.DB.prepare(
 			"SELECT payment_id, plan, starts_at, ends_at, refunded_at FROM passes WHERE user_id = ?",
 		).bind(w.user),
+		env.DB.prepare("SELECT kind, at FROM uses WHERE user_id = ?").bind(w.user),
 	]);
 	c.header("Content-Disposition", 'attachment; filename="propelo-account.json"');
 	return c.json({
 		account: user?.results[0],
 		signedIn: sessions?.results,
 		passes: bought?.results,
+		used: uses?.results,
 	});
 });
 app.delete("/api/me", async (c) => {
@@ -201,6 +207,15 @@ app.delete("/api/me", async (c) => {
 	await env.MAIL.send({ kind: "deleted", to: w.email, id: `deleted-${token(12)}` });
 	auth.forget(c);
 	return c.json({ ok: true });
+});
+
+/** The app sent an application for this person. */
+app.post("/api/use", async (c) => {
+	const w = await auth.need(c);
+	if (w.kind !== "app") {
+		throw new Refusal(403, "Only the app can say this.");
+	}
+	return c.json({ allowance: await allowance.used(w.user, (await read(c.req)).ref) });
 });
 
 app.post("/api/link", async (c) => c.json(await link.start((await read(c.req)).name)));
