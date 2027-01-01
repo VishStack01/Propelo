@@ -23,6 +23,16 @@ ME = {"first_name": "Asha", "last_name": "Rao", "email": "asha@example.com", "ph
 DIE = [0]
 
 
+def die():
+    """End this program at once, the way a crash or a power cut does: no goodbye, no tidying up. It never returns. On a
+    Mac a thread other than the first can run a little longer after the process is told to die, long enough to send one
+    more message to Chrome. Three Mac runs on 28 December 2026 had the application go out in the case that is killed just
+    before Submit is pressed (AG-28). So the thread that asks for the kill stops here and does nothing more."""
+    os.kill(os.getpid(), signal.SIGKILL)
+    while True:
+        time.sleep(60)
+
+
 def main(folder: str, url: str, program: str, die_at: int, truth: str) -> None:
     here, writes, DIE[0] = Path(folder), [0], die_at
     armed = [False]
@@ -33,7 +43,7 @@ def main(folder: str, url: str, program: str, die_at: int, truth: str) -> None:
         if armed[0] and not sql.lstrip().upper().startswith("SELECT"):
             writes[0] += 1
             if writes[0] == die_at:
-                os.kill(os.getpid(), signal.SIGKILL)       # no goodbye, no tidying up
+                die()       # no goodbye, no tidying up
         return out
     Store._q = counted
     store = Store(here / "p.db")
@@ -89,17 +99,17 @@ def drive(a) -> None:
 
             def pressed(place, js, arg=None, **k):
                 if k.get("once") and DIE[0] == -3:
-                    os.kill(os.getpid(), signal.SIGKILL)
+                    die()
                 out = run(place, js, arg, **k)
                 if k.get("once"):
                     time.sleep(1)
-                    os.kill(os.getpid(), signal.SIGKILL)
+                    die()
                 return out
             a.chrome().run = pressed
         a.send(a.public()["seal"])
         return until("sent", "unsure")
     if DIE[0] == -1:                                       # the form is filled in and the person is still reading it
-        os.kill(os.getpid(), signal.SIGKILL)
+        die()
     if DIE[0] == -2:                                       # Propelo's next look is held back, so a fast computer can't see the answer first
         wait = a._stop.wait
         a._stop.wait = lambda s: wait(60)
@@ -107,7 +117,7 @@ def drive(a) -> None:
     a.chrome().ask("Runtime.evaluate", {"expression": "dob.value = '1999-01-02'; ok.checked = true; document.querySelector('[type=submit]').click()"}, a.chrome().page)
     if DIE[0] == -2:                                       # they pressed Submit, and Propelo hasn't looked yet
         time.sleep(1)                                      # long enough for the application to leave
-        os.kill(os.getpid(), signal.SIGKILL)
+        die()
     until("sent", "unsure")
 
 
