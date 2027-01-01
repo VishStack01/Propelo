@@ -64,6 +64,8 @@ footer a{text-decoration:none}footer a:hover{text-decoration:underline}
 .addon{display:flex;justify-content:space-between;gap:16px;align-items:center;background:var(--panel, #F2EADC);border-radius:20px;padding:18px 20px}
 .addon h3{margin:0;font-size:18px}.addon p{margin:4px 0 0}.aprice{font-weight:600;font-size:22px;white-space:nowrap;display:flex;gap:6px;align-items:baseline}.aprice small{font-weight:400;font-size:13px;opacity:.7}
 @media (max-width:640px){.addon{flex-direction:column;align-items:flex-start}}
+/* In the iPhone app the page runs under the clock and the camera cutout: keep clear of both. 0 everywhere else. */
+body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 </style>
 <style>
 /* ===== Propelo layer (see docs/design.md): cream and ink, one pink accent, Figtree at 400 to 600 ===== */
