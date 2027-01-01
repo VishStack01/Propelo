@@ -1444,7 +1444,8 @@ def create_app(cfg: Config | None = None, db: Database | None = None) -> FastAPI
 
     @app.post("/api/agent/jobs/{jid}/begin")
     def agent_begin(jid: str, body: dict = Body(default={}), p: Principal = Depends(principal)):
-        """Call right before pressing Submit. Refuses a second submission, ever.
+        """Call right before pressing Submit. Refuses a second submission, ever, and a role the
+        user paused, dismissed or never approved.
         Send {"jd": "<the posting's full text>"} to archive it if /fit didn't."""
         with db.tx() as c:
             d = _job(c, p.uid, jid)["data"]
@@ -1453,18 +1454,28 @@ def create_app(cfg: Config | None = None, db: Database | None = None) -> FastAPI
                 repo.update_doc(c, p.uid, "jobs", jid, {"jd": jd, "jdArchivedAt": now_iso()})
             if d.get("appliedAt"):
                 raise err(409, "Already applied to this role.", "already_submitted")
+            # The person may have changed their mind on another device since this role was handed out.
+            mode = (repo.get_doc(c, p.uid, "settings", "profile") or {"data": {}})["data"].get("approvalMode")
+            if mode == "paused":
+                raise err(409, "The user paused applications.", "paused")
+            if d.get("stage") in ("skipped", "withdrawn", "archived", "rejected"):
+                raise err(409, "The user dismissed this role.", "dismissed")
+            if d.get("stage") != "approved" and mode != "auto-when-clear":
+                raise err(409, "The user hasn't approved this role.", "not_approved")
             ok, why = evaluation_mod.apply_gate(d, chosen_by_user=d.get("stage") == "approved")
             if not ok:
                 raise err(409, why, "below_apply_line" if why.startswith("Scored") else "needs_evaluation")
             key, now = _app_key(d), now_iso()
-            row = c.one("SELECT state FROM applications WHERE user_id = ? AND key = ?", (p.uid, key))
-            if row and row["state"] == "submitted":
-                raise err(409, "Already applied to this role.", "already_submitted")
-            if row and row["state"] == "submitting":
+            # One statement decides who may submit: two computers asking at the same moment can't both get a row back.
+            won = c.one("INSERT INTO applications(user_id, key, job_id, company_key, state, attempts, created_at, updated_at) VALUES (?, ?, ?, ?, 'submitting', 1, ?, ?) "
+                        "ON CONFLICT (user_id, key) DO UPDATE SET state = 'submitting', attempts = applications.attempts + 1, updated_at = excluded.updated_at "
+                        "WHERE applications.state NOT IN ('submitting', 'submitted') RETURNING state",
+                        (p.uid, key, jid, company_key(d.get("company", "")), now, now))
+            if not won:
+                row = c.one("SELECT state FROM applications WHERE user_id = ? AND key = ?", (p.uid, key))
+                if row and row["state"] == "submitted":
+                    raise err(409, "Already applied to this role.", "already_submitted")
                 raise err(409, "A previous attempt may have gone through. The user must check before any retry.", "needs_check")
-            c.execute("INSERT INTO applications(user_id, key, job_id, company_key, state, attempts, created_at, updated_at) VALUES (?, ?, ?, ?, 'submitting', 1, ?, ?) "
-                      "ON CONFLICT (user_id, key) DO UPDATE SET state = 'submitting', attempts = applications.attempts + 1, updated_at = excluded.updated_at",
-                      (p.uid, key, jid, company_key(d.get("company", "")), now, now))
         return {"ok": True, "key": key}
 
     _SENSITIVE_LABEL = re.compile(r"password|otp|one[- ]time|aadhaa?r|\bpan\b|passport|bank|account number|ifsc|date of birth|\bdob\b|cvv|card number", re.I)
