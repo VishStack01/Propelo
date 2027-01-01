@@ -35,3 +35,11 @@ def until(page, js: str, seconds: float = 15):
     while not page.evaluate(js):
         assert time.monotonic() < end, f"never became true: {js}"
         page.wait_for_timeout(40)
+
+
+def still(page, seconds: float = 8):
+    """Wait until nothing on the screen is still arriving: every animation that has an end has ended. A check made while
+    a notice fades in measures colours that nobody is shown for more than a moment, and on a slow machine a fixed wait
+    lands in the middle of it (main, 31 December 2026: contrast 4.35 on a notice that passes once it has arrived)."""
+    page.wait_for_timeout(120)          # long enough for what was just pressed to have started moving
+    until(page, "document.getAnimations().every(a => a.playState !== 'running' || a.effect.getComputedTiming().iterations === Infinity)", seconds)

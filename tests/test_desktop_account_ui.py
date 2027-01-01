@@ -4,7 +4,7 @@ import pytest
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
-from desktop_window import SRC
+from desktop_window import SRC, still
 from test_desktop_account import Site, sent
 from test_desktop_hunt import feed_server  # noqa: F401 - a fixture
 from test_desktop_hunt_ui import fits, nav, shot, unnamed, win  # noqa: F401 - win is a fixture
@@ -26,7 +26,7 @@ def test_from_the_side_menu_to_signed_in_and_out_again(win, site, look):
     axe, bad = (SRC / "node_modules" / "axe-core" / "axe.min.js").read_text(encoding="utf-8") + ";0", []
 
     def pic(name):
-        page.wait_for_timeout(400)
+        still(page)
         shot(page, f"account-{look}-{name}")
         page.evaluate(axe)
         found = page.evaluate("axe.run(document, {runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']}).then(r => r.violations.flatMap(v => v.nodes.map(n => v.id + ' | ' + n.target.join(' ') + ' | ' + (n.any[0]?.message || n.help || ''))))")
