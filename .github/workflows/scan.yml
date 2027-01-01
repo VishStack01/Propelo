@@ -190,9 +190,12 @@ jobs:
           fi
           # The US, Canadian and Irish lists belong to registers.yml: never overwrite a newer copy with this run's older one.
           files=$(find feed -maxdepth 1 -type f ! -name summary.json ! -name us-sponsors.csv ! -name ca-sponsors.csv ! -name ie-sponsors.csv ! -name sponsor-companies.csv)
-          gh release upload feed-latest $files "$RUNNER_TEMP/feed-state.tar.gz" --clobber
+          # GitHub now and then answers 500 while a file is being replaced (twice on 1 January 2027, which failed
+          # the whole scan). Replacing is safe to repeat, so try up to three times before giving up.
+          up() { for n in 1 2 3; do gh release upload feed-latest "$@" --clobber && return 0; echo "Upload failed, try $n of 3"; sleep $((n * 20)); done; return 1; }
+          up $files "$RUNNER_TEMP/feed-state.tar.gz"
           # summary.json last: readers treat a new generatedAt as "the rest is ready".
-          [ -f feed/summary.json ] && gh release upload feed-latest feed/summary.json --clobber
+          [ -f feed/summary.json ] && up feed/summary.json
           python -c "import json; s=json.load(open('feed/summary.json')); print(f\"{s['openings']} openings from {s['boards']} company boards; remote boards: {s.get('remoteBoards')}\")" >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Warn when the feed is stale
