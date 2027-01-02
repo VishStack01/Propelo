@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import time
 import urllib.error
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -178,6 +179,28 @@ class _Body:
 
     def __exit__(self, *a):
         return False
+
+
+def test_a_slow_system_cannot_hold_a_runner_past_its_time(monkeypatch, tmp_path):
+    """The first trial: 96 readers queued behind Workable's pause of 15 seconds each, and no runner came back within its hour."""
+    for d in ("_locks", "_last"):
+        monkeypatch.setattr(http, d, {})
+    monkeypatch.setattr(http, "_slow", {"apply.workable.com": 15.0})
+    monkeypatch.setattr(http.urllib.request, "urlopen", lambda req, timeout=0: (_ for _ in ()).throw(urllib.error.HTTPError(req.full_url, 429, "busy", {"Retry-After": "0"}, None)))
+    listing = tmp_path / "c.csv"
+    listing.write_text("name,category,city,website,slugs,ats,token\n" + "".join(f"C{i},deep,,,,workable,c{i}\n" for i in range(60)))
+    monkeypatch.setattr(discover, "PROBE_INTERVAL", 0.01)
+    t, stop = time.monotonic(), http.stop_at
+    real = discover.run.__globals__["http"].stop_at
+    monkeypatch.setattr(discover, "_deadline", [float("inf")])
+    out = discover.run(listing, tmp_path / "b.json", workers=30, max_minutes=-0.49, log=quiet, mine=lambda c: True)     # 29 seconds ago: stop_at is now + 0.6 s
+    assert time.monotonic() - t < 5 and stop is real and stop == [float("inf")]
+    assert all(e["status"] == "pending" or e.get("retryDays") == 0.5 for e in out["companies"].values())
+
+
+def test_only_the_runner_that_may_read_workable_guesses():
+    assert {shards.slot_of(f"Acme {i}", {"category": "ai-native"}, 12) for i in range(300)} == {shards.slot("workable", "x", 12)}
+    assert len({shards.slot_of(f"Acme {i}", {"category": "sponsor"}, 12) for i in range(300)}) == 12
 
 
 def test_too_busy_is_not_taken_for_no_such_board(monkeypatch):

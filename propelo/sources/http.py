@@ -23,6 +23,8 @@ GROUP_INTERVAL = {"myworkdayjobs.com": 0.25, "teamtailor.com": 0.25, "recruitee.
                   "jobs.personio.de": 0.5, "pinpointhq.com": 0.5, "breezy.hr": 0.5}
 GROUP_SLOWEST = 4.0   # seconds: the longest pause between two requests to one group after a 429
 
+stop_at = [float("inf")]   # time.monotonic() after which nothing more is asked: a run that is out of time must not wait its turn
+
 _locks: dict[str, threading.Lock] = {}
 _last: dict[str, float] = {}
 _slow: dict[str, float] = {}  # per-host interval raised after a 429
@@ -33,6 +35,13 @@ class FetchError(RuntimeError):
     def __init__(self, msg: str, status: int | None = None):
         super().__init__(msg)
         self.status = status
+
+
+class OutOfTime(FetchError):
+    """Not asked at all. Carries 429 so nobody takes it for "no such page"."""
+
+    def __init__(self, url: str):
+        super().__init__(f"{url}: out of time", 429)
 
 
 def group_of(host: str) -> str:
@@ -46,11 +55,18 @@ def group_of(host: str) -> str:
 def _wait_turn(host: str, interval: float) -> None:
     with _guard:
         lock = _locks.setdefault(host, threading.Lock())
-    with lock:
+    left = stop_at[0] - time.monotonic()
+    if left <= 0 or not lock.acquire(timeout=-1 if left == float("inf") else left):
+        raise OutOfTime(host)
+    try:
         wait = _last.get(host, 0) + max(interval, _slow.get(host, 0.0)) - time.monotonic()
         if wait > 0:
+            if time.monotonic() + wait > stop_at[0]:
+                raise OutOfTime(host)
             time.sleep(wait)
         _last[host] = time.monotonic()
+    finally:
+        lock.release()
 
 
 def get_bytes(url: str, timeout: float = 20.0, retries: int = 2, interval: float | None = None,

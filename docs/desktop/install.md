@@ -22,7 +22,7 @@ build to anyone else as a finished product.
 ## First run
 
 1. Say what job you want, where you live and where you want to work. Add your resume if you like. Press
-   **Find my jobs**. The first search downloads today's jobs, about 60 MB.
+   **Find my jobs**. The first search downloads today's jobs for the countries you chose.
 2. **Approve** or **Skip** each one. Approved jobs move to **Applications**.
 3. On a Mac, press **Start the application**. Propelo asks what it doesn't know, fills in the employer's form in a
    separate Chrome window and shows you every answer. **Send it** sends it once. On Windows, open the employer's page

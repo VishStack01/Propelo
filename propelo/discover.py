@@ -404,6 +404,7 @@ def run(companies_csv: str | Path, cache_path: str | Path, refresh_days: int = 1
     log(f"Discovering boards for {len(todo)} of {len(companies)} companies…")
     _deadline[0] = time.monotonic() + max_minutes * 60 if max_minutes else float("inf")
     skipped = 0
+    http.stop_at[0] = _deadline[0] + 30
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futs = {pool.submit(discover_one, c): c for c in todo}
         for i, fut in enumerate(as_completed(futs), 1):
@@ -426,6 +427,7 @@ def run(companies_csv: str | Path, cache_path: str | Path, refresh_days: int = 1
                 log(f"  {i}/{len(todo)} checked")
                 cache_path.parent.mkdir(parents=True, exist_ok=True)  # keep progress if the run is cut short
                 cache_path.write_text(json.dumps(cache, indent=1, ensure_ascii=False), encoding="utf-8")
+    http.stop_at[0] = float("inf")
     listed = 0
     for c in companies:  # keep metadata current for every company
         if c.get("category") == "sponsor":
