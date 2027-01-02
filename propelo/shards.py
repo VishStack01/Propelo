@@ -36,8 +36,10 @@ SPREAD = {"greenhouse": 4, "smartrecruiters": 4, "ashby": 3, "lever": 2, "workda
 WORKERS = {"workday": 10, "teamtailor": 8, "icims": 8, "recruitee": 8}   # the rest: 5. The pace is set per host in sources/http.py
 KEEP_HOURS = 72
 EMPTY_HOURS = 12            # a page that listed nothing for us is looked at twice a day, the others every scan
-NEW_DETAILS = 25            # descriptions that need a request each: this many new ones a page first, the rest when every page is read
+NEW_DETAILS = 0             # descriptions that need a request each wait until every page's list is read, then the time left goes to them
+MORE_DETAILS = 400          # a page, in that second round
 GONE = re.compile(r"HTTP Error (?:404|410)\b")
+BUSY = re.compile(r"HTTP Error (?:429|5\d\d)\b")
 # Countries with a file of their own. Everything else is in "other".
 OWN_FILE = ("US", "GB", "IE", "NL", "DE", "CA", "AU", "NZ", "IT", "FR", "ES", "PT", "BE", "CH", "AT", "SE", "DK", "NO", "FI", "PL", "SG", "JP", "AE", "IN")
 ANYWHERE = {"remote-worldwide", "remote-open", "remote-india", "remote-unclear"}
@@ -139,25 +141,31 @@ def read(feed: str | Path, shard: int, shards: int, part: str | Path, minutes: f
     got: dict[str, list[dict]] = {}
     status: dict[str, str] = {}
     errors: list[str] = []
+    busy: set[str] = set()
     short: list[str] = []                 # pages with descriptions still to read
+    held: dict[str, list] = {}
 
     def one(n: str, cap: int) -> None:
         if time.monotonic() > end:
             status.setdefault(n, "late")
             return
         left = [cap]
-        recs, err = scan.scan_board(mine[n].get("as") or n, mine[n], left, pay, pay_budget, details=memory[board(n)])
+        recs, err = scan.scan_board(mine[n].get("as") or n, mine[n], left, pay, pay_budget, details=memory[board(n)], held=held)
         if err and time.monotonic() > end:
             status.setdefault(n, "late")
             return
         if err:
             if status.get(n) != "read":   # a second look that fails doesn't undo the first
                 status[n] = "gone" if GONE.search(err) else "failed"
+                if BUSY.search(err):
+                    busy.add(n)
                 errors.append(err)
             return
         got[n], status[n] = recs, "read"
-        if left[0] <= 0 and mine[n]["ats"] == "smartrecruiters":
+        if mine[n]["ats"] == "smartrecruiters" and any(not r.get("text") for r in recs):
             short.append(n)
+        else:
+            held.pop(mine[n]["token"], None)
 
     def sweep(names: list[str], cap: int) -> None:
         by: dict[str, list[str]] = {}
@@ -177,7 +185,8 @@ def read(feed: str | Path, shard: int, shards: int, part: str | Path, minutes: f
     sweep(todo, NEW_DETAILS)
     again, short = list(short), []
     if again and time.monotonic() < end:
-        sweep(again, 2000)
+        log(f"  Lists read after {(time.monotonic() - end) / 60 + minutes:.0f} minutes; {len(again)} pages have descriptions still to read")
+        sweep(again, MORE_DETAILS)
     roles = []
     for n, recs in list(got.items()):
         for r in recs:
@@ -194,8 +203,8 @@ def read(feed: str | Path, shard: int, shards: int, part: str | Path, minutes: f
         if status.get(n) == "read":
             e.pop("stale", None)
             e.update(scannedAt=iso(started), roles=len(got[n]))
-        elif status.get(n) in ("gone", "failed"):
-            e["stale"] = True
+        elif status.get(n) == "gone" or (status.get(n) == "failed" and n not in busy):
+            e["stale"] = True             # looked up again; a page that was only busy is simply read next time
         touched[n] = e
     with gzip.open(part / "pay.json.gz", "wt", encoding="utf-8") as f:
         seen = pay.pop("_seen")

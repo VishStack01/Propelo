@@ -18,10 +18,10 @@ HOST_INTERVAL = {"boards-api.greenhouse.io": 0.5, "api.lever.co": 0.5, "api.ashb
 
 # Hiring systems that give every employer an address of its own ("acme.teamtailor.com") still answer from the same
 # servers. All their addresses share one pace, and one "too many requests" slows them all. Without this a scan asked
-# sixteen Workday employers at once and most answered 429 (2 January 2027).
-GROUP_INTERVAL = {"myworkdayjobs.com": 0.25, "teamtailor.com": 0.25, "recruitee.com": 0.25, "icims.com": 0.5,
+# sixteen Workday employers at once and most answered 429 (2 January 2027). Four requests a second were too many as well.
+GROUP_INTERVAL = {"myworkdayjobs.com": 2.0, "teamtailor.com": 0.25, "recruitee.com": 0.25, "icims.com": 0.5,
                   "jobs.personio.de": 0.5, "pinpointhq.com": 0.5, "breezy.hr": 0.5}
-GROUP_SLOWEST = 4.0   # seconds: the longest pause between two requests to one group after a 429
+GROUP_SLOWEST = 8.0   # seconds: the longest pause between two requests to one group after a 429
 
 stop_at = [float("inf")]   # time.monotonic() after which nothing more is asked: a run that is out of time must not wait its turn
 
