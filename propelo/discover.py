@@ -307,6 +307,9 @@ def discover_one(company: dict) -> dict | None:
                    "boardName": found.get("board_name", ""), "openings": len(found.get("locations", [])), "checkedAt": now}
             if sponsor:
                 out["country"] = company.get("country") or ""
+            if company.get("source") == "Common Crawl":   # its name in our list is only the board's address (see crawl.py)
+                from .crawl import pretty
+                out["as"] = found.get("board_name") or pretty(out["token"])
             return out
         empty = empty or conf == "empty"
     out = {"status": "unmapped", "checkedAt": now, "probes": tried}

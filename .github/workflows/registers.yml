@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Comma-separated lists to refresh (us,ca,ie); empty for all"
+        description: "Comma-separated lists to refresh (us,ca,ie,boards); empty for all"
         type: string
         default: ""
 
@@ -19,11 +19,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: registers
+  group: registers-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   registers:
+    if: inputs.only != 'boards'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -43,6 +44,7 @@ jobs:
           for f in registers/*.csv; do [ -f "$f" ] && { echo "== $f: $(wc -l < "$f") lines"; head -6 "$f"; }; done || true
 
       - name: Publish next to the feed
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -50,3 +52,29 @@ jobs:
           if [ -z "$files" ]; then echo "::warning::No list was refreshed"; exit 0; fi
           python scripts/feed_release.py put $files registers/registers.log
           echo "Refreshed: $files" >> "$GITHUB_STEP_SUMMARY"
+
+  # New employers: boards on the big hiring systems that Common Crawl's public index of the web has seen and nobody has
+  # listed (propelo/crawl.py). It asks the index only, one question at a time; the scan looks at each new board itself.
+  boards:
+    if: inputs.only == '' || contains(inputs.only, 'boards')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Look for boards nobody has listed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p feed
+          gh release download feed-latest -D feed -p boards.json -p deep-companies.csv -p crawl-companies.csv --repo "$GITHUB_REPOSITORY" || true
+          propelo crawl-boards --minutes 40
+          { echo "New boards to look at: $(( $(wc -l < feed/crawl-companies.csv) - 1 ))"; echo '```'; cut -d, -f6 feed/crawl-companies.csv | sort | uniq -c; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish next to the feed
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/feed_release.py put feed/crawl-companies.csv
