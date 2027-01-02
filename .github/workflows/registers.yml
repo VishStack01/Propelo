@@ -48,6 +48,5 @@ jobs:
         run: |
           files=$(ls registers/*.csv 2>/dev/null || true)
           if [ -z "$files" ]; then echo "::warning::No list was refreshed"; exit 0; fi
-          gh release view feed-latest >/dev/null 2>&1 || gh release create feed-latest --prerelease --title "Job feed (latest)" --notes "Open roles from company career pages, replaced by every scan. See docs/feed.md."
-          gh release upload feed-latest $files registers/registers.log --clobber
+          python scripts/feed_release.py put $files registers/registers.log
           echo "Refreshed: $files" >> "$GITHUB_STEP_SUMMARY"
