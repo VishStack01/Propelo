@@ -15,7 +15,7 @@ This describes version 0.4 as built. It makes no claim of certification or outsi
 | A picture of the employer's confirmation page | A `records` folder beside it | Settings → Delete everything |
 | Sign-ins you make in the Chrome window Propelo opens | A `chrome` folder beside it, apart from your own Chrome | Settings → Delete everything |
 | The speech model, 124 or 672 MB, if you downloaded one, and the names and shortcuts you gave it | A `voice` folder beside it, and the same file | Settings → Remove, or Delete everything |
-| The public list of jobs, about 60 MB | A `jobs` folder beside it | Settings → Delete everything |
+| The public list of jobs for your countries | A `jobs` folder beside it | Settings → Delete everything |
 | API keys | macOS Keychain or Windows Credential Manager, under "Propelo Desktop" | Remove key, or Delete all |
 | Exports you make | Your Downloads folder | Delete the file |
 

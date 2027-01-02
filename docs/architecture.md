@@ -169,16 +169,16 @@ Kept out of git on purpose: `founder/` (private business notes), `config/*.toml`
 ## Data flow
 
 **1. Roles in, every hour.**
-The scan workflow starts at 23 minutes past each hour and takes 35 to 60 minutes. It reads about 2,400 boards a run,
-the ones waiting longest first, through each hiring system's public feed, attaches what the posting says about sponsorship and whether the
-employer is on an official list, and publishes the result as files on the `feed-latest` release. The UK and
-Dutch lists are refreshed daily inside the scan; the US, Canadian and Irish lists weekly by the `registers` workflow. The list holds
-at most 120,000 roles.
+The scan workflow starts at 23 minutes past each hour, and each scan starts the next. One job prepares the lists, twelve runners each look
+for new boards and read their own share of the pages through the hiring systems' public feeds, and a last job puts the shares together
+(`propelo/shards.py`). Each role gets what the posting says about sponsorship and whether the employer is on an official list. The result
+is published as one file per country on the `feed-latest` release. The UK and Dutch lists are refreshed daily inside the scan; the US,
+Canadian and Irish lists weekly by the `registers` workflow.
 
 ![From career pages to a short list: five steps on GitHub for everyone, four on the person's computer.](assets/diagram-job-scan.png)
 
 **2. Matching on the person's computer.**
-The app downloads the list (about 60 MB, at most every 6 hours) and runs 13 checks against what the person asked for. The request
+The app downloads the files of the countries the person chose (at most every 6 hours) and runs 13 checks against what the person asked for. The request
 says nothing about them. Jobs that offer sponsorship come first when they need it, and likely scams last.
 
 **3. From an approved job to a sent application.**
@@ -269,15 +269,15 @@ What holds today, and the first thing that breaks as it grows:
 |---|---|---|---|
 | The app | Each computer does its own work, so more people cost us almost nothing | Two computers for one person: nothing is shared between them | Optional sync through the account service |
 | App updates | None. A new version is a new download | The first person outside the project | Signed builds, then updates that install themselves |
-| The public list | Capped at 120,000 roles; 38,629 didn't fit on 27 December | Smaller countries lose jobs first | A fair share for each country (pull request 69), then a list per country |
-| Download size | About 60 MB for everyone | Slow or metered connections | Smaller files by country |
+| The public list | One file per country, no limit. One file of at most 120,000 roles stays for older apps and the website | The website: GitHub Pages allows 1 GB, and a role takes about 10 KB there | Read a role's full text when someone opens it |
+| Download size | The chosen countries only; the US file is the largest | Someone who picks the US on a slow line | Send only what changed since the last download |
 | Who pays for AI | The person, with their own account | People who don't want to set one up | Decide who pays before anything is sold |
 | *Earlier:* hosting plan | The free Render setup sleeps after 15 minutes without visitors and its free database is deleted 30 days after it is created | The first real user | Move to the paid blueprint (`render.yaml`) with database backups before inviting anyone. Register R-001 |
 | *Earlier:* web service | One instance; uploads on its disk | A second web instance | Move uploads to object storage (R-025), then add instances |
 | *Earlier:* worker | One worker; the queue already supports several | Matching falls behind the hourly scan | Add workers. No code change needed |
 | *Earlier:* matching | Every account matched against the new part of the feed | Tens of thousands of accounts | Match by segment (country, role family) before per-account rules |
 | *Earlier:* database | 32 tables on one PostgreSQL; the job inventory is about half a gigabyte | Storage on small plans | Archive closed roles older than 90 days |
-| Scan | GitHub Actions, hourly, 35 to 60 minutes a run | Sites that rate-limit shared runners; the run length | Move the scan to a small always-on worker with its own address |
+| Scan | GitHub Actions, twelve runners at the same time | Workday and Workable limit how fast one reader may go, so their pages take turns; GitHub's 20 jobs at a time | Move the scan to a small always-on worker with its own address |
 | *Earlier:* app page | One 770 KB HTML file | Slow first load on phones; hard reviews | Remove dead style blocks (R-063), then split scripts by place |
 | *Earlier:* `cloud/app.py` | One 2,700-line module with most routes | Slower reviews | Split by area (accounts, billing, partners, staff) with the next large feature |
 | *Earlier:* AI cost | Metered per account, capped per plan | A provider price change | The provider is a setting; members can bring their own key |
