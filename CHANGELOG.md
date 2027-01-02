@@ -4,6 +4,13 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### The job list: every career page, every scan
+- **Twelve runners read at the same time.** Before, one runner read 2,400 pages an hour and a full round took about twelve hours. Two hiring systems, Workday and Workable, limit how fast they can be read, so their pages still take turns.
+- **No more limit of 120,000 jobs.** Each country has its own file, and the app downloads only the countries you chose.
+- **Filled jobs go at once.** When an employer's page no longer lists a job, the next scan removes it. When a page can't be read, its jobs stay for 72 hours at most. Before, one bad answer from a page made all its jobs vanish.
+- **Descriptions are remembered.** SmartRecruiters and Workday give each description separately. Most of those jobs had none, so their visa, experience and pay lines were missing.
+- **A lost upload can't wipe the list.** On 1 January 2027 one did: the scan went from 24,911 known pages to 1,868. New files now go up before old ones go away, and a scan that finds no saved list stops instead of starting from nothing.
+
 ### Propelo Desktop: help with the answers
 - **Write a draft.** On a question that wants sentences, press it and the AI writes an answer from your resume, your kept answers and the posting. Type a few notes first and it writes those up. The draft lands in the box for you to read and change. It is an answer only when you send it.
 - **It doesn't make things up.** If your resume says nothing about what is asked, it tells you what it needs. A number it wrote that is in nothing you gave is pointed out, and so are words that read as written by a machine.

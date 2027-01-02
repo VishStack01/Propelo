@@ -54,7 +54,7 @@ def make_pdf(text: str) -> bytes:
 
 
 class Feed(BaseHTTPRequestHandler):
-    rows, generated, slow, hits, broken = FEED, "2026-12-24T08:00:00Z", 0.0, [], False
+    rows, files, generated, slow, hits, broken = FEED, {}, "2026-12-24T08:00:00Z", 0.0, [], False
 
     def log_message(self, *a):
         pass
@@ -62,9 +62,10 @@ class Feed(BaseHTTPRequestHandler):
     def do_GET(self):
         Feed.hits.append(self.path)
         if self.path.endswith("summary.json"):
-            data = json.dumps({"generatedAt": Feed.generated, "companies": 3, "openings": len(Feed.rows)}).encode()
+            data = json.dumps({"generatedAt": Feed.generated, "companies": 3, "openings": len(Feed.rows), "files": {n: {"jobs": len(r), "bytes": 1} for n, r in Feed.files.items()}}).encode()
         else:
-            data = b"not a job file" if Feed.broken else gzip.compress("\n".join(json.dumps(r) for r in Feed.rows).encode())
+            rows = Feed.files.get(self.path.rsplit("/", 1)[1], Feed.rows)
+            data = b"not a job file" if Feed.broken else gzip.compress("\n".join(json.dumps(r) for r in rows).encode())
         self.send_response(200)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -79,7 +80,7 @@ class Feed(BaseHTTPRequestHandler):
 
 @pytest.fixture()
 def feed_server():
-    Feed.rows, Feed.generated, Feed.slow, Feed.hits, Feed.broken = list(FEED), "2026-12-24T08:00:00Z", 0.0, [], False
+    Feed.rows, Feed.files, Feed.generated, Feed.slow, Feed.hits, Feed.broken = list(FEED), {}, "2026-12-24T08:00:00Z", 0.0, [], False
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Feed)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{srv.server_address[1]}"
@@ -151,6 +152,24 @@ def test_the_job_file_is_downloaded_once_while_it_is_fresh(h):
     find(h)
     find(h)
     assert sum(p.endswith(".gz") for p in Feed.hits) == 1
+
+
+def test_only_the_files_for_the_chosen_countries_are_downloaded(h):
+    """A scan with a file for each country: the person's countries, and for remote jobs the remote file and their own country's."""
+    gb, us = role("both", "Acme", "Data Analyst", "London, UK"), role("us", "Acme", "Data Analyst", "Austin, TX")
+    far = role("far", "Globex", "Data Analyst", "Remote, worldwide", mode="remote", scope="worldwide", scopeEligible=True)
+    Feed.files = {"jobs-gb.jsonl.gz": [gb], "jobs-us.jsonl.gz": [gb, us], "jobs-remote.jsonl.gz": [far], "jobs-other.jsonl.gz": [], "jobs-de.jsonl.gz": [role("de", "Acme", "Data Analyst", "Berlin")]}
+    p = {"roles": ["Data Analyst"], "years": 1, "home": "IN", "countries": ["GB"], "remote": False, "needsVisa": False}
+    h.save_profile(p)
+    assert find(h)["read"] == 1 and sorted(f.name for f in h.downloaded()) == ["jobs-gb.jsonl.gz"]
+    Feed.hits.clear()
+    h.save_profile({**p, "countries": ["GB", "US", "BR"], "remote": True})
+    run = find(h)
+    assert run["state"] == "completed" and run["read"] == 3                       # the job in two files counts once
+    assert sorted(x.rsplit("/", 1)[1] for x in Feed.hits) == ["jobs-other.jsonl.gz", "jobs-remote.jsonl.gz", "jobs-us.jsonl.gz"]   # what it had is used again
+    h.save_profile(p)
+    find(h)
+    assert [f.name for f in h.downloaded()] == ["jobs-gb.jsonl.gz"] and len(list(h.records())) == 1
 
 
 def test_changing_what_you_look_for_takes_back_only_undecided_jobs(h):

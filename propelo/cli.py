@@ -216,6 +216,28 @@ def cmd_discover(a):
                  extra=a.extra or [])
 
 
+def cmd_read_pages(a):
+    from . import discover, shards
+    i, n = (int(x) for x in a.shard.split("/"))
+    feed, part = Path(a.feed), Path(a.part)
+    part.mkdir(parents=True, exist_ok=True)
+    cache = feed / "boards.json"
+    before = json.loads(cache.read_text(encoding="utf-8"))["companies"] if cache.exists() else {}
+    if a.discover_minutes:
+        extra = [feed / f for f in ("radar-companies.csv", "yc-companies.csv", "deep-companies.csv", "sponsor-companies.csv")]
+        discover.run(a.companies, cache, workers=96, limit=a.limit, max_minutes=a.discover_minutes, extra=extra,
+                     mine=lambda c: shards.slot_of(c["name"], c, n) == i - 1)
+    shards.found(feed, before, part)
+    shards.read(feed, i - 1, n, part, minutes=a.minutes)
+    sys.stdout.flush()
+    os._exit(0)          # a career page that hangs must not hold the runner
+
+
+def cmd_merge_pages(a):
+    from . import shards
+    shards.merge(a.feed, a.parts)
+
+
 def cmd_scan(a):
     from . import scan
     summary = scan.run(a.boards, a.out, workers=a.workers, detail_cap=a.detail_cap, aggregators=not a.no_remote_boards,
@@ -484,6 +506,21 @@ def main(argv: list[str] | None = None) -> None:
     sp.add_argument("--max-boards", type=int, default=int(os.environ.get("CAREEROS_SCAN_MAX_BOARDS") or 0),
                     help="Read at most this many boards per run, the most overdue first; the others keep last run's roles (0 = all)")
     sp.set_defaults(fn=cmd_scan)
+
+    sp = sub.add_parser("read-pages", help="One runner's share of the hourly scan: look for new boards, then read every page that is its own")
+    sp.add_argument("--feed", default="feed")
+    sp.add_argument("--shard", required=True, help="Which share, for example 3/12")
+    sp.add_argument("--part", default="part", help="Folder for what this runner brings back")
+    sp.add_argument("--companies", default="config/companies/companies.csv")
+    sp.add_argument("--discover-minutes", type=float, default=10, help="Time for looking for new boards (0 = don't)")
+    sp.add_argument("--limit", type=int, default=6000, help="Most companies to look up in one go")
+    sp.add_argument("--minutes", type=float, default=30, help="Time for reading pages; the ones not reached keep their jobs")
+    sp.set_defaults(fn=cmd_read_pages)
+
+    sp = sub.add_parser("merge-pages", help="Put the runners' shares together into the published job list")
+    sp.add_argument("--feed", default="feed")
+    sp.add_argument("--parts", default="parts")
+    sp.set_defaults(fn=cmd_merge_pages)
 
     sp = sub.add_parser("filter-feed", help="Apply your filters to the India feed")
     sp.add_argument("--feed", default="https://github.com/VishStack01/Propelo/releases/download/feed-latest/india.jsonl.gz")

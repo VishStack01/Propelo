@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -28,6 +29,8 @@ TAG = "feed-latest"
 STATE, BEFORE, NEXT = "feed-state.tar.gz", "feed-state-before.tar.gz", "next-"
 # These belong to registers.yml: a scan never puts its older copy over a newer one. sponsor-companies.csv is rebuilt each run.
 NOT_OURS = {"us-sponsors.csv", "ca-sponsors.csv", "ie-sponsors.csv", "sponsor-companies.csv"}
+# The published lists are written from feed/state/all.jsonl.gz by every scan, so the saved state doesn't carry them twice.
+MADE_AGAIN = re.compile(r"^feed/(jobs-[a-z]+\.jsonl\.gz|(india|full)\.jsonl\.gz|propelo\.pyz|careeros\.pyz)$")
 KEEP_SHARE = 0.5      # a scan that knows fewer than half the career pages of the last one is not published
 
 
@@ -171,13 +174,17 @@ def publish(gh: GitHub, feed: Path, start_over: bool = False) -> None:
             raise Problem(f"This scan knows {now:,} career pages and the last one knew {last:,}. Something was lost, so the published list stays as it is.")
     with tempfile.TemporaryDirectory() as tmp:
         state = Path(tmp) / STATE
-        with tarfile.open(state, "w:gz", compresslevel=6) as t:
-            t.add(feed, arcname="feed")
+        with tarfile.open(state, "w:gz", compresslevel=1) as t:
+            t.add(feed, arcname="feed", filter=lambda i: None if MADE_AGAIN.search(i.name) else i)
         put(gh, rid, [state], keep_before=True)           # the state first: whatever fails later, the next scan has it
     files = sorted(f for f in feed.iterdir() if f.is_file() and f.name not in NOT_OURS and f.name != "summary.json")
     put(gh, rid, files)
     if (feed / "summary.json").exists():                   # last: readers take a new generatedAt as "the rest is ready"
         put(gh, rid, [feed / "summary.json"])
+    made = {f.name for f in files}
+    for name, asset in gh.assets(rid).items():
+        if re.match(r"jobs-[a-z]+\.jsonl\.gz$", name) and name not in made:
+            gh.delete(asset)                              # a country with no jobs left
 
 
 def main(argv: list[str]) -> int:

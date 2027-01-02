@@ -159,15 +159,24 @@ def _read_first(items: list[dict]) -> set[int]:
     return set(picks[:DETAIL_CAP])
 
 
-def fetch(token: str, company: str | None = None) -> list[Job]:
+_KEEP = ("jobDescription", "location", "additionalLocations", "startDate", "remoteType", "externalUrl", "title")
+
+
+def fetch(token: str, company: str | None = None, known: dict | None = None) -> list[Job]:
+    """Every role on a site. `known` holds the details earlier scans read, by address, so only new roles are asked for."""
     items = listings(token)
-    read = _read_first(items)
+    key = lambda it: api(token) + (it.get("externalPath") or "")  # noqa: E731
+    had = known if known is not None else {}
+    read = _read_first([{} if key(it) in had else it for it in items])
     jobs = []
     for i, item in enumerate(items):
-        detail = None
+        detail = {"jobPostingInfo": had[key(item)]["i"]} if key(item) in had else None
         if i in read:
             try:
-                detail = get_json(api(token) + item["externalPath"], timeout=20, retries=1)
+                detail = get_json(key(item), timeout=20, retries=1)
+                if known is not None:
+                    info = detail.get("jobPostingInfo") or {}
+                    known[key(item)] = {"i": {k: info[k] for k in _KEEP if info.get(k)}}
             except FetchError:
                 detail = None
         jobs.append(normalize(item, token, company or parse_token(token)[0], detail))

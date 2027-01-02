@@ -155,4 +155,19 @@ def test_the_workflows_use_it_and_publish_nothing_after_a_failed_restore():
     both = scan + (ROOT / ".github/workflows/registers.yml").read_text(encoding="utf-8")
     assert "--clobber" not in both and "feed_release.py restore" in scan and "feed_release.py publish" in scan and "feed_release.py put" in both
     after = scan[scan.index("Publish the feed"):scan.index("Start the next scan")]
-    assert all("steps.restore.outcome == 'success'" in x for x in after.splitlines() if "if: always()" in x)
+    assert all("steps.merge.outcome == 'success' && github.ref == 'refs/heads/main'" in x for x in after.splitlines() if "if: always()" in x)
+    assert "needs.prepare.result == 'success'" in scan          # the restore is in the first job
+
+
+def test_the_saved_state_leaves_out_what_every_scan_writes_again(tmp_path):
+    d = feed(tmp_path, 5)
+    (d / "state").mkdir()
+    for n in ("state/all.jsonl.gz", "state/details.jsonl.gz", "jobs-us.jsonl.gz", "full.jsonl.gz", "history.json.gz"):
+        (d / n).write_bytes(b"x")
+    rel = Release()
+    fr.publish(gh(rel), d)
+    (tmp_path / "s.tar.gz").write_bytes(rel.files["feed-state.tar.gz"])
+    with tarfile.open(tmp_path / "s.tar.gz") as t:
+        names = set(t.getnames())
+    assert {"feed/state/all.jsonl.gz", "feed/state/details.jsonl.gz", "feed/history.json.gz", "feed/boards.json"} <= names
+    assert not names & {"feed/jobs-us.jsonl.gz", "feed/full.jsonl.gz", "feed/india.jsonl.gz"} and "jobs-us.jsonl.gz" in rel.files
