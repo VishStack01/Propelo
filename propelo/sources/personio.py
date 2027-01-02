@@ -44,7 +44,8 @@ def normalize(pos: ET.Element, company: str, token: str) -> Job:
         description=text,
         posted_at=_t(pos, "createdAt"),
         req_id=jid,
-        raw={"experience_header": _years(years), "seniority": _t(pos, "seniority")},
+        raw={"experience_header": _years(years), "seniority": _t(pos, "seniority"),
+             "type": " ".join(x for x in (_t(pos, "employmentType"), _t(pos, "schedule")) if x and not (x == "permanent" and _t(pos, "schedule") == "part-time"))},
     )
 
 

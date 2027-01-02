@@ -36,7 +36,7 @@ def normalize(item: dict, company: str) -> Job:
         description=text,
         posted_at=item.get("published_on") or item.get("created_at") or "",
         req_id=str(item.get("shortcode") or item.get("code") or ""),
-        raw={"experience_header": item.get("experience") or ""},
+        raw={"experience_header": item.get("experience") or "", "type": item.get("employment_type") or ""},
     )
 
 

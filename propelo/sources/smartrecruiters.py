@@ -29,7 +29,7 @@ def normalize(item: dict, company: str, token: str) -> Job:
         work_mode=extract.work_mode(structured=mode, location=location),
         posted_at=item.get("releasedDate", ""),
         req_id=str(item.get("refNumber") or item.get("id") or ""),
-        raw={"experience_header": level if level.lower() in ("entry level", "internship", "associate") else "",
+        raw={"type": (item.get("typeOfEmployment") or {}).get("label", ""), "experience_header": level if level.lower() in ("entry level", "internship", "associate") else "",
              "level": level, "detail_url": DETAIL.format(token=token, id=item.get("id")), "needs_detail": True},
     )
 

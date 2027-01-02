@@ -46,7 +46,7 @@ def normalize(item: dict, company: str) -> Job:
         posted_at=posted,
         salary_text=salary,
         req_id=str(item.get("id", "")),
-        raw={"commitment": cats.get("commitment", "")},
+        raw={"type": cats.get("commitment", "")},
     )
 
 

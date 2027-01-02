@@ -147,7 +147,7 @@ def normalize(item: dict, token: str, company: str, detail: dict | None = None, 
         description=text,
         posted_at=posted,
         req_id=str((item.get("bulletFields") or [""])[0] or path.rsplit("_", 1)[-1]),
-        raw={"externalPath": path},
+        raw={"externalPath": path, "type": str(info.get("timeType") or item.get("timeType") or "")},
     )
 
 
@@ -159,7 +159,7 @@ def _read_first(items: list[dict]) -> set[int]:
     return set(picks[:DETAIL_CAP])
 
 
-_KEEP = ("jobDescription", "location", "additionalLocations", "startDate", "remoteType", "externalUrl", "title")
+_KEEP = ("jobDescription", "location", "additionalLocations", "startDate", "remoteType", "externalUrl", "title", "timeType")
 
 
 def fetch(token: str, company: str | None = None, known: dict | None = None) -> list[Job]:

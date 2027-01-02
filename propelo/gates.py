@@ -369,6 +369,9 @@ def gate_sponsorship(job: Job, region: str, s: Settings) -> Check | None:
     nl = v.get("nlSalary") or {}
     if nl.get("status") == "below" and not nl.get("fromYear"):
         return Check("Visa sponsorship", False, f"Pays €{nl['amount']:,} a month, below the Dutch highly skilled migrant criteria.", nl.get("quote", ""))
+    au = v.get("auSalary") or {}
+    if au.get("status") == "below":
+        return Check("Visa sponsorship", False, f"Pays A${au['amount']:,} a year, below the minimum for Australia's Skills in Demand visa.", au.get("quote", ""))
     if v.get("status") == "offers":
         return Check("Visa sponsorship", True, sponsors.label(v), v.get("quote", ""))
     return Check("Visa sponsorship", True, sponsors.label(v) + ". Unclear: ask before applying.",

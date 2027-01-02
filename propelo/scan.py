@@ -150,6 +150,19 @@ def loc_class(job: Job, f: dict) -> tuple[str, str]:
     return "unknown", job.location
 
 
+def remote_from(f: dict, location: str) -> dict:
+    """Who a remote role is open to: {"kind": "anywhere"}, {"kind": "region", "region"}, {"kind": "countries", "countries"}, or
+    {"kind": "not stated"} for a posting that only says "remote"."""
+    where = sorted(countries.resolve(location or ""))
+    scope = f.get("scope") or ""
+    if scope == "worldwide":
+        return {"kind": "anywhere"}
+    if scope in ("europe", "americas", "apac", "emea") and len(where) != 1:
+        return {"kind": "region", "region": scope}
+    where = where or {"us": ["US"], "india": ["IN"]}.get(scope, [])
+    return {"kind": "countries", "countries": where} if where else {"kind": "not stated"}
+
+
 def days_open(posted_at, first_seen: str, today) -> int | None:
     """Days since the listing went up: the earlier of the posting's own date and the day the scan first
     saw it. A posting date more than POSTED_TRUST_DAYS old is not trusted (evergreen listings and boards
@@ -177,6 +190,8 @@ def to_feed(job: Job, company: dict, via: str = "careers") -> dict:
     if ty is not None and (f.get("expMin") is None or ty > f["expMin"]):
         f["expMin"], f["expQuote"] = ty, job.title  # the title's own figure, when the text gave none or less
     f["loc"], f["locQuote"] = loc_class(job, f)
+    if job.work_mode == "remote":
+        f["remoteFrom"] = remote_from(f, job.location)
     lang = signals.language_need(job.description, job.title)
     if lang:
         f["language"] = lang  # a language other than English the posting asks for, welcomes or is written in
@@ -195,7 +210,7 @@ def to_feed(job: Job, company: dict, via: str = "careers") -> dict:
         "geo": "south" if where["south"] else "india" if where["india"] else "abroad" if where["abroad"] else "",
         "countries": sorted(countries.resolve(job.location)),  # ISO codes, including ones the location only implies ("Austin, TX")
         "facts": f, "summary": summary, "via": via,
-        "tags": tags.tag(job.title, text, f),
+        "tags": tags.tag(job.title, text, f, str(job.raw.get("type") or "")),
         "text": text,  # full posting; kept out of india.jsonl.gz, published for the job board
         **({"applyTo": job.raw["apply"]} if job.raw.get("apply") else {}),  # where the post says to apply (HN posts)
     }
