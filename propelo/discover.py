@@ -25,7 +25,7 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from . import countries, geo
 from .models import iso
@@ -89,7 +89,7 @@ def probe(ats: str, slug: str) -> dict | None:
             return {"token": token, "board_name": "", "locations": [((j.get("categories") or {}).get("location") or "") + (" remote" if j.get("workplaceType") == "remote" else "") for j in data],
                     "titles": [j.get("text", "") for j in data]}
         if ats == "ashby":
-            data = _get(f"https://api.ashbyhq.com/posting-api/job-board/{quote(slug)}")
+            data = _get(f"https://api.ashbyhq.com/posting-api/job-board/{quote(unquote(slug))}")
             if "jobs" not in data:
                 return None
             return {"board_name": "", "locations": [(j.get("location") or "") + (" remote" if j.get("isRemote") else "") for j in data["jobs"]],

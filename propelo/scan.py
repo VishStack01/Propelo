@@ -220,15 +220,21 @@ def greenhouse_pay(job: Job, token: str, cache: dict, budget: list[int]) -> None
 
 
 def scan_board(name: str, entry: dict, detail_budget: list[int], pay_cache: dict | None = None,
-               pay_budget: list[int] | None = None, details: dict | None = None) -> tuple[list[dict], str | None]:
-    """A board's roles, or why it couldn't be read. `details` remembers the descriptions that take a request each."""
+               pay_budget: list[int] | None = None, details: dict | None = None, held: dict | None = None) -> tuple[list[dict], str | None]:
+    """A board's roles, or why it couldn't be read. `details` remembers the descriptions that take a request each. `held` keeps
+    a list whose descriptions aren't all read, so that reading more of them doesn't ask for the list again."""
     scout = SCOUTS.get(entry.get("ats", ""))
     if not scout:
         return [], f"{name}: unknown ATS {entry.get('ats')}"
     try:
-        jobs = scout(entry["token"], name, known=details) if entry["ats"] == "workday" and details is not None else scout(entry["token"], name)
+        if held is not None and entry["token"] in held:
+            jobs = held.pop(entry["token"])
+        else:
+            jobs = scout(entry["token"], name, known=details) if entry["ats"] == "workday" and details is not None else scout(entry["token"], name)
     except Exception as e:  # one odd board never stops the scan
         return [], f"{name} ({entry.get('ats')}:{entry.get('token')}): {type(e).__name__}: {e}"[:300]
+    if held is not None and entry["ats"] == "smartrecruiters":
+        held[entry["token"]] = jobs
     out = []
     for j in jobs:
         try:
