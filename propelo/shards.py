@@ -28,6 +28,7 @@ from pathlib import Path
 
 from . import company_names, scan, signals
 from .models import iso
+from .sources import http
 
 SHARDS = 12
 SPREAD = {"greenhouse": 4, "smartrecruiters": 4, "ashby": 3, "lever": 2, "workday": 1, "workable": 1, "teamtailor": 2, "icims": 2, "recruitee": 2,
@@ -58,8 +59,11 @@ def slot(ats: str, token: str, shards: int) -> int:
 
 
 def slot_of(name: str, e: dict, shards: int) -> int:
-    """An employer whose hiring system isn't known yet can be looked up by any runner."""
-    return slot(e["ats"], e["token"], shards) if e.get("ats") in SPREAD and e.get("token") else zlib.crc32(name.encode()) % shards
+    """An employer whose hiring system isn't known yet is tried on all of them, Workable too, so the one runner that may
+    read Workable looks these up. Names from the sponsor registers are only tried on three fast systems: any runner can."""
+    if e.get("ats") in SPREAD and e.get("token"):
+        return slot(e["ats"], e["token"], shards)
+    return zlib.crc32(name.encode()) % shards if e.get("category") == "sponsor" else slot("workable", "", shards)
 
 
 def _hours(stamp: str | None, now: datetime) -> float:
@@ -120,6 +124,7 @@ def read(feed: str | Path, shard: int, shards: int, part: str | Path, minutes: f
     feed, part = Path(feed), Path(part)
     part.mkdir(parents=True, exist_ok=True)
     started, end = datetime.now(timezone.utc), time.monotonic() + minutes * 60
+    http.stop_at[0] = end + 20
     companies = json.loads((feed / "boards.json").read_text(encoding="utf-8")).get("companies", {})
     mine = {n: e for n, e in companies.items() if e.get("status") == "mapped" and slot_of(n, e, shards) == shard}
     todo = sorted((n for n, e in mine.items() if due(e, started)), key=lambda n: -_hours(mine[n].get("scannedAt"), started))
@@ -142,6 +147,9 @@ def read(feed: str | Path, shard: int, shards: int, part: str | Path, minutes: f
             return
         left = [cap]
         recs, err = scan.scan_board(mine[n].get("as") or n, mine[n], left, pay, pay_budget, details=memory[board(n)])
+        if err and time.monotonic() > end:
+            status.setdefault(n, "late")
+            return
         if err:
             if status.get(n) != "read":   # a second look that fails doesn't undo the first
                 status[n] = "gone" if GONE.search(err) else "failed"
@@ -159,7 +167,7 @@ def read(feed: str | Path, shard: int, shards: int, part: str | Path, minutes: f
         futs = [(n, pool.submit(one, n, cap)) for pool, ns in pools for n in ns]
         for n, f in futs:
             try:
-                f.result(timeout=max(1.0, end + 60 - time.monotonic()))
+                f.result(timeout=max(0.01, end + 60 - time.monotonic()))
             except Exception as e:  # noqa: BLE001 - a page that hangs is late; one that breaks is a failure; neither stops the rest
                 if status.get(n) != "read":
                     status[n] = "late" if isinstance(e, TimeoutError) else "failed"
@@ -175,6 +183,7 @@ def read(feed: str | Path, shard: int, shards: int, part: str | Path, minutes: f
         for r in recs:
             r["board"], r["lastSeen"] = board(n), iso(started)
             roles.append(r)
+    http.stop_at[0] = float("inf")
     lists = scan.Lists(feed)
     scan.enrich(roles, lists)
     _write(part / "roles.jsonl.gz", roles)
@@ -192,11 +201,17 @@ def read(feed: str | Path, shard: int, shards: int, part: str | Path, minutes: f
         seen = pay.pop("_seen")
         json.dump({k: v for k, v in pay.items() if k in seen}, f)
     count = {k: sum(1 for v in status.values() if v == k) for k in ("read", "gone", "failed", "late")}
-    report = {"shard": shard, "pages": len(mine), "due": len(todo), **count, "roles": len(roles), "noText": sum(1 for r in roles if not r.get("text")),
+    systems: dict[str, dict] = {}
+    for n in todo:
+        k = systems.setdefault(mine[n]["ats"], {})
+        k[status.get(n, "late")] = k.get(status.get(n, "late"), 0) + 1
+    report = {"systems": systems, "shard": shard, "pages": len(mine), "due": len(todo), **count, "roles": len(roles), "noText": sum(1 for r in roles if not r.get("text")),
               "minutes": round((datetime.now(timezone.utc) - started).total_seconds() / 60, 1), "errors": errors}
     (part / "part.json").write_text(json.dumps({"report": report, "status": status, "companies": touched}, ensure_ascii=False), encoding="utf-8")
     log(f"  {count['read']} read, {count['gone']} gone, {count['failed']} failed, {count['late']} not reached; {len(roles)} roles, "
         f"{report['noText']} without a description, in {report['minutes']} minutes")
+    for ats, k in sorted(systems.items()):
+        log(f"    {ats}: " + ", ".join(f"{v} {w}" for w, v in sorted(k.items())))
     for e in errors[:15]:
         log(f"  ! {e}")
     return report

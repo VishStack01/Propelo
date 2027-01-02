@@ -24,6 +24,8 @@ from .sources import http, workday
 
 INDEX = "https://index.commoncrawl.org"
 PAUSE = 1.5
+PART = "pageSize=1"      # the smallest parts: on 2 January 2027 the usual size often ended in "504 Gateway Time-out"
+GIVE_UP = 6              # unanswered parts in a row before the next hiring system
 # (hiring system, what to ask the index for)
 ASK = [("ashby", "jobs.ashbyhq.com/*"), ("lever", "jobs.lever.co/*"), ("lever", "jobs.eu.lever.co/*"), ("greenhouse", "job-boards.greenhouse.io/*"),
        ("greenhouse", "boards.greenhouse.io/*"), ("workable", "apply.workable.com/*"), ("smartrecruiters", "careers.smartrecruiters.com/*"), ("smartrecruiters", "jobs.smartrecruiters.com/*"),
@@ -75,15 +77,20 @@ def look(minutes: float = 40, get=None, log=print, week: int | None = None, slee
     share = minutes * 60 / len(ASK)
     for i, (ats, pattern) in enumerate(ASK):
         stop = min(end, time.monotonic() + share * 2)             # a big one may take two shares; what is left over goes to the others
-        before, read = len(found), 0
+        before, read, pages, missed = len(found), 0, 0, 0
         try:
-            pages = int(json.loads(get(f"{api}?url={quote(pattern, safe='*')}&output=json&showNumPages=true")).get("pages") or 0)
+            pages = int(json.loads(get(f"{api}?url={quote(pattern, safe='*')}&output=json&{PART}&showNumPages=true")).get("pages") or 0)
             order = [(p + week * 7) % pages for p in range(pages)] if pages else []
             for p in order:
-                if time.monotonic() > stop:
+                if time.monotonic() > stop or missed >= GIVE_UP:
                     break
-                body = get(f"{api}?url={quote(pattern, safe='*')}&output=json&fl=url&page={p}")
-                read += 1
+                try:
+                    body = get(f"{api}?url={quote(pattern, safe='*')}&output=json&fl=url&{PART}&page={p}")
+                except http.FetchError as e:
+                    missed += 1
+                    log(f"  ! {pattern}, part {p}: {str(e)[-60:]}")
+                    continue
+                read, missed = read + 1, 0
                 for line in body.splitlines():
                     try:
                         url = json.loads(line)["url"]
@@ -94,7 +101,6 @@ def look(minutes: float = 40, get=None, log=print, week: int | None = None, slee
                         found.setdefault((ats, b), url)
         except (http.FetchError, ValueError, AttributeError) as e:  # one question without an answer doesn't stop the others
             log(f"  ! {pattern}: {str(e)[:160]}")
-            pages = 0
         log(f"  {pattern}: {read} of {pages} parts read, {len(found) - before} boards")
     return found
 
