@@ -12,7 +12,7 @@ import pytest
 
 from propelo import discover, scan, shards
 from propelo.models import Job
-from propelo.sources import http, lever, smartrecruiters, workday
+from propelo.sources import ashby, http, lever, smartrecruiters, workday
 
 NOW = datetime.now(timezone.utc)
 quiet = lambda *_: None  # noqa: E731
@@ -114,6 +114,21 @@ def test_the_same_opening_listed_twice_is_one_job_and_two_cities_are_two(world):
     assert world.go()["openings"] == 2
 
 
+def test_a_page_that_was_only_busy_is_not_looked_up_again(world):
+    world.pages.update(a=http.FetchError("https://x: HTTP Error 429: Too Many Requests", 429), b=http.FetchError("https://x: HTTP Error 404: Not Found", 404))
+    world.boards(A={"ats": "workday", "token": "a"}, B={"ats": "lever", "token": "b"})
+    world.go()
+    assert "stale" not in world.companies()["A"] and world.companies()["B"]["stale"]
+
+
+def test_a_board_name_with_a_space_is_written_once(monkeypatch):
+    asked = []
+    monkeypatch.setattr(ashby, "get_json", lambda url, **k: asked.append(url) or {"jobs": []})
+    for token in ("marathon fusion", "marathon%20fusion"):
+        ashby.fetch(token)
+    assert len(set(asked)) == 1 and "/marathon%20fusion?" in asked[0]
+
+
 def test_an_empty_page_is_read_twice_a_day_and_the_rest_every_time():
     assert shards.due({}, NOW) and shards.due({"roles": 3, "scannedAt": ago(0.1)}, NOW)
     assert not shards.due({"roles": 0, "scannedAt": ago(3)}, NOW) and shards.due({"roles": 0, "scannedAt": ago(13)}, NOW)
@@ -133,10 +148,13 @@ def test_a_description_is_asked_for_once(world, monkeypatch):
     """SmartRecruiters needs a request for each description. 400 a scan, always the same first 400, left 16,034 of 16,434 jobs without one."""
     asked = []
     monkeypatch.setattr(smartrecruiters, "get_json", lambda url, **k: asked.append(url) or {"jobAd": {"sections": {"jobDescription": {"text": "We sponsor visas: visa sponsorship is available."}}}})
-    monkeypatch.setattr(shards, "NEW_DETAILS", 2)
+    lists = []
+    plain = scan.SCOUTS["smartrecruiters"]
+    monkeypatch.setitem(scan.SCOUTS, "smartrecruiters", lambda token, name=None: lists.append(token) or plain(token))
     world.pages["sr"] = [lambda i=i: job("x", f"Nurse {i}", "London, UK", i, "", needs_detail=True, detail_url=f"https://api.test/{i}") for i in range(5)]
     world.boards(Sr={"ats": "smartrecruiters", "token": "sr"})
-    assert world.go()["noText"] == 0 and sorted(set(asked)) == sorted(asked) and len(asked) == 5      # two first, the rest when every page was read
+    assert world.go()["noText"] == 0 and sorted(set(asked)) == sorted(asked) and len(asked) == 5      # once every page's list was read
+    assert lists == ["sr"]                                                                            # and without asking for the list again
     world.pages["sr"] = world.pages["sr"][:3]
     s = world.go()
     assert len(asked) == 5 and s["noText"] == 0 and s["visa"]["offers"] == 3

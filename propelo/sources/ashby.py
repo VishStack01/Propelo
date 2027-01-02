@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from .. import extract
 from ..models import Job
@@ -35,5 +35,5 @@ def normalize(item: dict, company: str) -> Job:
 
 
 def fetch(org: str, company: str | None = None) -> list[Job]:
-    data = get_json(API.format(org=quote(org)))
+    data = get_json(API.format(org=quote(unquote(org))))
     return [normalize(j, company or org) for j in data.get("jobs", []) if j.get("isListed", True)]
