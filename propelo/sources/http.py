@@ -44,12 +44,16 @@ class OutOfTime(FetchError):
         super().__init__(f"{url}: out of time", 429)
 
 
-def group_of(host: str) -> str:
-    """The servers behind an employer's own address: "wd5.myworkdayjobs.com", "teamtailor.com", or "" when it has its own."""
-    for g in GROUP_INTERVAL:
-        if host.endswith("." + g):
-            return ".".join(host.split(".")[-3:]) if g == "myworkdayjobs.com" else g   # each wdN is a data centre of its own
-    return ""
+def group_of(host: str) -> tuple[str, float]:
+    """The servers behind an employer's own address and the seconds between two requests to them: ("wd5.myworkdayjobs.com", 2.0),
+    ("teamtailor.com", 0.25), or ("", 0.0) when the address has servers of its own."""
+    labels = host.split(".")
+    for name, pace in GROUP_INTERVAL.items():
+        own = name.split(".")
+        if len(labels) > len(own) and labels[-len(own):] == own:
+            # Workday: each wdN is a data centre of its own
+            return (".".join(labels[-3:]) if name == "myworkdayjobs.com" else name), pace
+    return "", 0.0
 
 
 def _wait_turn(host: str, interval: float) -> None:
@@ -72,7 +76,7 @@ def _wait_turn(host: str, interval: float) -> None:
 def get_bytes(url: str, timeout: float = 20.0, retries: int = 2, interval: float | None = None,
               accept: str = "application/json", data: bytes | None = None, headers: dict | None = None) -> bytes:
     host = urlparse(url).netloc
-    group = group_of(host)
+    group, pace = group_of(host)
     slow = group or host       # what a 429 slows down
     delay = 1.5
     last: Exception | None = None
@@ -80,7 +84,7 @@ def get_bytes(url: str, timeout: float = 20.0, retries: int = 2, interval: float
     for attempt in range(retries + 1):
         _wait_turn(host, min(MIN_INTERVAL, HOST_INTERVAL.get(host, MIN_INTERVAL)) if interval is None else interval)
         if group:
-            _wait_turn(group, GROUP_INTERVAL["myworkdayjobs.com" if group.endswith("myworkdayjobs.com") else group])
+            _wait_turn(group, pace)
         req = urllib.request.Request(url, data=data, headers={"User-Agent": USER_AGENT, "Accept": accept,
                                                                **({"Content-Type": "application/json"} if data else {}), **(headers or {})})
         try:

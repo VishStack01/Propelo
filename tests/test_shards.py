@@ -172,8 +172,8 @@ def test_workday_details_are_remembered(monkeypatch):
 
 
 def test_employers_on_one_system_share_its_pace(monkeypatch):
-    assert http.group_of("acme.wd5.myworkdayjobs.com") == "wd5.myworkdayjobs.com" and http.group_of("acme.teamtailor.com") == "teamtailor.com"
-    assert http.group_of("boards-api.greenhouse.io") == "" and http.group_of("teamtailor.com") == ""
+    assert http.group_of("acme.wd5.myworkdayjobs.com") == ("wd5.myworkdayjobs.com", 2.0) and http.group_of("acme.teamtailor.com") == ("teamtailor.com", 0.25)
+    assert all(http.group_of(h) == ("", 0.0) for h in ("boards-api.greenhouse.io", "teamtailor.com", "acme.nottteamtailor.com", "teamtailor.com.evil.test"))
     calls, answers = [], [429, 200]
 
     def urlopen(req, timeout=0):
