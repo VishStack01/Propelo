@@ -150,7 +150,7 @@ def read(feed: str | Path, shard: int, shards: int, part: str | Path, minutes: f
             status.setdefault(n, "late")
             return
         left = [cap]
-        recs, err = scan.scan_board(n, mine[n], left, pay, pay_budget, details=memory[board(n)], held=held)
+        recs, err = scan.scan_board(mine[n].get("as") or n, mine[n], left, pay, pay_budget, details=memory[board(n)], held=held)
         if err and time.monotonic() > end:
             status.setdefault(n, "late")
             return

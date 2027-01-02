@@ -28,7 +28,7 @@ from pathlib import Path
 TAG = "feed-latest"
 STATE, BEFORE, NEXT = "feed-state.tar.gz", "feed-state-before.tar.gz", "next-"
 # These belong to registers.yml: a scan never puts its older copy over a newer one. sponsor-companies.csv is rebuilt each run.
-NOT_OURS = {"us-sponsors.csv", "ca-sponsors.csv", "ie-sponsors.csv", "sponsor-companies.csv"}
+NOT_OURS = {"us-sponsors.csv", "ca-sponsors.csv", "ie-sponsors.csv", "crawl-companies.csv", "sponsor-companies.csv"}
 # The published lists are written from feed/state/all.jsonl.gz by every scan, so the saved state doesn't carry them twice.
 MADE_AGAIN = re.compile(r"^feed/(jobs-[a-z]+\.jsonl\.gz|(india|full)\.jsonl\.gz|propelo\.pyz|careeros\.pyz)$")
 KEEP_SHARE = 0.5      # a scan that knows fewer than half the career pages of the last one is not published

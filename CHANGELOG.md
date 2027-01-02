@@ -11,6 +11,9 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 - **Descriptions are remembered.** SmartRecruiters and Workday give each description separately. Most of those jobs had none, so their visa, experience and pay lines were missing.
 - **A lost upload can't wipe the list.** On 1 January 2027 one did: the scan went from 24,911 known pages to 1,868. New files now go up before old ones go away, and a scan that finds no saved list stops instead of starting from nothing.
 
+### New employers every week
+- A weekly job looks in Common Crawl's free, public index of the web for companies with a board on the hiring systems Propelo reads, and adds the ones nobody had listed. Propelo then looks at each new board itself.
+
 ### Jobs: Australia, Germany, Italy, and job types in five languages
 - **Visa lines for Australia, Germany and Italy.** A posting's own offer or refusal is read in English, German, Italian, French, Spanish and Dutch. Pay is checked against Germany's Blue Card minimums for 2027, Italy's Blue Card minimum and Australia's minimums for the Skills in Demand visa.
 - **No sponsor list for Australia.** Its government publishes none. Only old lists exist, given out on request, so Propelo doesn't say which Australian employers can sponsor.

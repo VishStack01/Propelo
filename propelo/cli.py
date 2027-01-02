@@ -216,6 +216,11 @@ def cmd_discover(a):
                  extra=a.extra or [])
 
 
+def cmd_crawl_boards(a):
+    from . import crawl
+    crawl.run(a.boards, a.deep, a.out, minutes=a.minutes)
+
+
 def cmd_read_pages(a):
     from . import discover, shards
     i, n = (int(x) for x in a.shard.split("/"))
@@ -224,7 +229,7 @@ def cmd_read_pages(a):
     cache = feed / "boards.json"
     before = json.loads(cache.read_text(encoding="utf-8"))["companies"] if cache.exists() else {}
     if a.discover_minutes:
-        extra = [feed / f for f in ("radar-companies.csv", "yc-companies.csv", "deep-companies.csv", "sponsor-companies.csv")]
+        extra = [feed / f for f in ("radar-companies.csv", "yc-companies.csv", "deep-companies.csv", "crawl-companies.csv", "sponsor-companies.csv")]
         discover.run(a.companies, cache, workers=96, limit=a.limit, max_minutes=a.discover_minutes, extra=extra,
                      mine=lambda c: shards.slot_of(c["name"], c, n) == i - 1)
     shards.found(feed, before, part)
@@ -506,6 +511,13 @@ def main(argv: list[str] | None = None) -> None:
     sp.add_argument("--max-boards", type=int, default=int(os.environ.get("CAREEROS_SCAN_MAX_BOARDS") or 0),
                     help="Read at most this many boards per run, the most overdue first; the others keep last run's roles (0 = all)")
     sp.set_defaults(fn=cmd_scan)
+
+    sp = sub.add_parser("crawl-boards", help="Find career pages nobody has listed yet, in Common Crawl's public index of the web")
+    sp.add_argument("--boards", default="feed/boards.json")
+    sp.add_argument("--deep", default="feed/deep-companies.csv")
+    sp.add_argument("--out", default="feed/crawl-companies.csv")
+    sp.add_argument("--minutes", type=float, default=40)
+    sp.set_defaults(fn=cmd_crawl_boards)
 
     sp = sub.add_parser("read-pages", help="One runner's share of the hourly scan: look for new boards, then read every page that is its own")
     sp.add_argument("--feed", default="feed")

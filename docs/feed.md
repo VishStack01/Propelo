@@ -178,3 +178,10 @@ The sponsor registers say who can sponsor; the sweep finds where those employers
 - An employer with no board found is looked at again after 120 days. Only checked names are stored in `boards.json`.
 - Boards found this way are read every four hours when they had roles last time, once a day when they had none.
 - `summary.json` reports `sponsorSweep: {checked, kept}`.
+
+## New boards from Common Crawl
+
+`propelo crawl-boards` (weekly, in `registers.yml`) asks Common Crawl's public index which companies have a board on the hiring systems
+we read. It reads addresses from the index only and visits no career page. Boards that neither the scan nor the open inventory knows go into
+`crawl-companies.csv`, and the scan looks at each of them once like any other. The index often times out, so it asks for small parts, passes
+over the ones that don't answer, and starts somewhere else the next week.
