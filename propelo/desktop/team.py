@@ -14,14 +14,12 @@ FEATURES is the owner's full list of 56 features. Every one is here with an hone
 
 from __future__ import annotations
 
-import gzip
-import json
 import re
 from collections import Counter
 from datetime import UTC, date, datetime
 
 from .. import ats, countries, drill, followups, gates, jd, keywords, matchscore, referrals, sponsorbrief, sponsors, visaclock
-from .hunt import FEED_FILE, Hunt, can_sponsor
+from .hunt import Hunt, can_sponsor
 from .store import Store, now
 
 BOTS = [   # id, name, colour, part of the hunt, what it does in one line
@@ -308,22 +306,20 @@ class Team:
 
     # Researcher
     def _employers(self, given: dict) -> dict:
-        p, f = self.store.get("hunt:profile"), self.hunt.dir / FEED_FILE
-        if not p or not f.exists():
+        p = self.store.get("hunt:profile")
+        if not p or not self.hunt.downloaded():
             raise ValueError(f"Ask {self.names()['scout']} to find jobs first. This uses the same list.")
         if not p["countries"]:
             raise ValueError("Choose at least one country in Jobs, under Change search.")
         s, want, by = self.hunt._settings(p), set(p["countries"]), {}
-        with gzip.open(f, "rt", encoding="utf-8") as lines:
-            for line in lines:
-                r = json.loads(line)
-                v = (r.get("facts") or {}).get("visa") or {}
-                if v.get("status") == "no" or not want & set(r.get("countries") or []) or not gates.title_fits(r["title"], s) or not can_sponsor({"visa": v}):
-                    continue
-                e = by.setdefault(r["company"], {"n": 0, "why": sponsors.label(v), "ev": False, "titles": []})
-                e["n"] += 1
-                e["ev"] = e["ev"] or bool(v.get("eVerify"))
-                e["titles"].append(r["title"])
+        for r in self.hunt.records():
+            v = (r.get("facts") or {}).get("visa") or {}
+            if v.get("status") == "no" or not want & set(r.get("countries") or []) or not gates.title_fits(r["title"], s) or not can_sponsor({"visa": v}):
+                continue
+            e = by.setdefault(r["company"], {"n": 0, "why": sponsors.label(v), "ev": False, "titles": []})
+            e["n"] += 1
+            e["ev"] = e["ev"] or bool(v.get("eVerify"))
+            e["titles"].append(r["title"])
         top = sorted(by.items(), key=lambda x: (-x[1]["n"], x[0].casefold()))[:40]
         rows = [{"title": f"{c}, {e['n']} open", "text": f"{e['why']}.{' The posting says it uses E-Verify.' if e['ev'] else ''} For example: {e['titles'][0]}."} for c, e in top]
         return {"headline": (f"{len(by):,} employers are hiring for this and have a record of sponsoring" if len(by) > 1 else "One employer is hiring for this and has a record of sponsoring") if by else "No employer found", "rows": rows,

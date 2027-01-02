@@ -10,6 +10,12 @@ from ..textutil import html_to_text
 from .http import get_json
 
 API = "https://api.lever.co/v0/postings/{company}?mode=json"
+EU_API = "https://api.eu.lever.co/v0/postings/{company}?mode=json"   # employers who keep their data in Europe
+
+
+def api(token: str) -> str:
+    """The address of a board. Boards on Lever's European servers are kept as "eu:name"."""
+    return EU_API.format(company=token[3:]) if token.startswith("eu:") else API.format(company=token)
 
 
 def normalize(item: dict, company: str) -> Job:
@@ -45,5 +51,5 @@ def normalize(item: dict, company: str) -> Job:
 
 
 def fetch(company: str, name: str | None = None) -> list[Job]:
-    data = get_json(API.format(company=company))
-    return [normalize(j, name or company) for j in data or []]
+    data = get_json(api(company))
+    return [normalize(j, name or company.removeprefix("eu:")) for j in data or []]

@@ -34,15 +34,23 @@ def normalize(item: dict, company: str, token: str) -> Job:
     )
 
 
-def describe(job: Job) -> Job:
-    """Fill in the description from the posting detail endpoint."""
+def describe(job: Job, known: dict | None = None) -> Job:
+    """Fill in the description from the posting detail endpoint, or from `known` when an earlier scan read it."""
     url = job.raw.get("detail_url")
     if not url:
+        return job
+    had = known.get(url) if known is not None else None
+    if had is not None:
+        job.description = had["t"]
+        job.work_mode = extract.work_mode(structured=job.work_mode, location=job.location, text=job.description)
+        job.raw["needs_detail"] = False
         return job
     data = get_json(url)
     sections = ((data.get("jobAd") or {}).get("sections") or {})
     parts = [html_to_text((sections.get(k) or {}).get("text", "")) for k in ("jobDescription", "qualifications", "additionalInformation")]
     job.description = "\n".join(p for p in parts if p)
+    if known is not None:
+        known[url] = {"t": job.description[:20000]}
     job.work_mode = extract.work_mode(structured=job.work_mode, location=job.location, text=job.description)
     job.raw["needs_detail"] = False
     return job

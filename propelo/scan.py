@@ -220,12 +220,13 @@ def greenhouse_pay(job: Job, token: str, cache: dict, budget: list[int]) -> None
 
 
 def scan_board(name: str, entry: dict, detail_budget: list[int], pay_cache: dict | None = None,
-               pay_budget: list[int] | None = None) -> tuple[list[dict], str | None]:
+               pay_budget: list[int] | None = None, details: dict | None = None) -> tuple[list[dict], str | None]:
+    """A board's roles, or why it couldn't be read. `details` remembers the descriptions that take a request each."""
     scout = SCOUTS.get(entry.get("ats", ""))
     if not scout:
         return [], f"{name}: unknown ATS {entry.get('ats')}"
     try:
-        jobs = scout(entry["token"], name)
+        jobs = scout(entry["token"], name, known=details) if entry["ats"] == "workday" and details is not None else scout(entry["token"], name)
     except Exception as e:  # one odd board never stops the scan
         return [], f"{name} ({entry.get('ats')}:{entry.get('token')}): {type(e).__name__}: {e}"[:300]
     out = []
@@ -234,12 +235,14 @@ def scan_board(name: str, entry: dict, detail_budget: list[int], pay_cache: dict
             j.company = name
             if not wanted_title(j.title) or not relevant_location(j):
                 continue
-            if j.raw.get("needs_detail") and detail_budget[0] > 0:
-                detail_budget[0] -= 1
-                try:
-                    smartrecruiters.describe(j)
-                except Exception:
-                    pass
+            if j.raw.get("needs_detail"):
+                had = details is not None and j.raw.get("detail_url") in details
+                if had or detail_budget[0] > 0:
+                    detail_budget[0] -= 0 if had else 1
+                    try:
+                        smartrecruiters.describe(j, details)
+                    except Exception:
+                        pass
             if entry.get("ats") == "greenhouse" and pay_cache is not None:
                 greenhouse_pay(j, entry["token"], pay_cache, pay_budget or [0])
             out.append(to_feed(j, entry))
@@ -346,6 +349,126 @@ def pick_boards(mapped: dict, max_boards: int, now: datetime) -> tuple[dict, lis
     return {n: mapped[n] for n in take}, sorted(n for n in mapped if n not in chosen)
 
 
+def same_role(r: dict) -> str:
+    """One opening, however often it is listed: the same employer, role and place give the same key."""
+    place = ",".join(sorted(r.get("countries") or ())) + "|" + re.sub(r"[^a-z0-9]+", " ", (r.get("location") or "").lower()).strip()
+    return hashlib.sha256(f"{fingerprint(r['company'], r['title'])}|{r['title'].strip().lower()}|{place}".encode()).hexdigest()[:20]
+
+
+def unique_roles(records: list[dict]) -> list[dict]:
+    """Each role once, newest first. When a remote board re-lists a company's role, the company's own posting is kept."""
+    seen, fps, places, unique = set(), set(), set(), []
+    for r in sorted(records, key=lambda r: (r.get("via") == "board", -_ts(r.get("postedAt")))):
+        fp, place = fingerprint(r["company"], r["title"]), same_role(r)
+        if r["url"] in seen or place in places or (r.get("via") == "board" and fp in fps):
+            continue
+        seen.add(r["url"])
+        fps.add(fp)
+        places.add(place)
+        unique.append(r)
+    unique.sort(key=lambda r: -_ts(r.get("postedAt")))
+    return unique
+
+
+class Lists:
+    """What every role is checked against: when it was first seen, and the sponsor lists."""
+
+    def __init__(self, folder: Path):
+        self.history = signals.RepostHistory(folder / "history.json.gz")
+        self.uk = sponsors.UkRegister.from_csv(folder / "uk-sponsors.csv")
+        self.nl = sponsors.NlRegister.from_csv(folder / "nl-sponsors.csv")
+        self.counts = sponsors.load_count_registers(folder)  # US, Canada, Ireland: employers that have sponsored (registers.py)
+
+
+def enrich(roles: list[dict], lists: Lists) -> None:
+    """Remember every listing so a role that is taken down and listed again is noticed, rate each posting's legitimacy
+    (age, re-listing, closure banner, vague or contradictory asks), and note how long it has been open and what is known
+    about visa sponsorship: the posting's own words, the registers and the salary floors."""
+    lists.history.observe(roles)
+    today = datetime.now(timezone.utc).date()
+    for r in roles:
+        rp = lists.history.reposts(r["company"], r["title"], r["url"])
+        r["facts"]["reposts"] = rp
+        r["facts"]["legit"] = signals.legitimacy(r["title"], r.get("text", ""), r["facts"], r.get("postedAt", ""), rp)
+        first = lists.history.first_seen(r["company"], r["title"], r["url"])
+        r["facts"]["firstSeen"] = first
+        r["facts"]["daysOpen"] = days_open(r.get("postedAt"), first, today)
+        v = sponsors.visa_facts(r["company"], r.get("location") or "", r.get("text") or r.get("summary") or "", r.get("salary") or "", lists.uk, lists.nl, lists.counts)
+        if v:
+            r["facts"]["visa"] = v
+
+
+def write_feed(out_dir: Path, roles: list[dict]) -> None:
+    with gzip.open(out_dir / "india.jsonl.gz", "wt", encoding="utf-8") as f, \
+            gzip.open(out_dir / "full.jsonl.gz", "wt", encoding="utf-8") as full:
+        for r in roles:
+            f.write(json.dumps({k: v for k, v in r.items() if k != "text"}, ensure_ascii=False, default=str) + "\n")
+            full.write(json.dumps({"id": r["id"], "text": r.get("text") or r.get("summary", "")}, ensure_ascii=False) + "\n")
+
+
+def remote_boards(out_dir: Path, now: datetime) -> tuple[list[dict], dict[str, int], list[str]]:
+    """Roles from the remote job boards with public feeds, how many each gave, and what went wrong."""
+    records: list[dict] = []
+    counts: dict[str, int] = {}
+    errors: list[str] = []
+    if AGGREGATORS:
+        with ThreadPoolExecutor(max_workers=len(AGGREGATORS)) as pool:
+            futs = {pool.submit(scan_aggregator, n, out_dir / "boards-cache", now): n for n in AGGREGATORS}
+            for fut in as_completed(futs):
+                recs, err, _fresh = fut.result()
+                counts[futs[fut]] = len(recs)
+                records += recs
+                if err:
+                    errors.append(err)
+    return records, counts, errors
+
+
+def summarise(out_dir: Path, companies: dict, unique: list[dict], lists: Lists, errors: list[str], boards: int, trimmed: int, remote: dict, **more) -> dict:
+    """The scan's numbers, and the list of employers whose career site has no public feed (unmapped.csv)."""
+    with (out_dir / "unmapped.csv").open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["name", "category", "city", "website"])
+        for n, e in sorted(companies.items()):
+            if e.get("status") != "mapped" and e.get("category") not in ("deep", "sponsor"):  # swept boards and register names aren't leads
+                w.writerow([n, e.get("category", ""), e.get("city", ""), e.get("website", "")])
+    summary = {
+        "generatedAt": iso(datetime.now(timezone.utc)),
+        "legitimacy": {t: sum(1 for r in unique if r["facts"]["legit"]["tier"] == t) for t in ("high", "caution", "suspicious")},
+        "relisted": sum(1 for r in unique if r["facts"]["reposts"].get("count")),
+        "visa": {"offers": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("status") == "offers"),
+                 "no": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("status") == "no"),
+                 "ukRoles": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("uk")),
+                 "ukOnRegister": sum(1 for r in unique if ((r["facts"].get("visa") or {}).get("ukRegister") or {}).get("listed")),
+                 "registerSize": len(lists.uk),
+                 "nlRoles": sum(1 for r in unique if "nlRegister" in (r["facts"].get("visa") or {})),
+                 "nlOnRegister": sum(1 for r in unique if ((r["facts"].get("visa") or {}).get("nlRegister") or {}).get("listed")),
+                 "nlRegisterSize": len(lists.nl),
+                 "usSponsors": len(lists.counts["usLca"]), "usMatched": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("usLca")),
+                 "caSponsors": len(lists.counts["caLmia"]), "caMatched": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("caLmia")),
+                 "ieSponsors": len(lists.counts["iePermits"]), "ieMatched": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("iePermits")),
+                 "optYes": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("opt") == "yes"),
+                 "optNo": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("opt") == "no"),
+                 "eVerify": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("eVerify")),
+                 "citizensOnly": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("why") == "citizens")},
+        "companies": sum(1 for e in companies.values() if e.get("category") not in ("deep", "sponsor") or e.get("status") == "mapped"),
+        "boards": boards, "openings": len(unique),
+        "deepSweep": {"checked": sum(1 for e in companies.values() if e.get("category") == "deep" and e.get("checkedAt")),
+                      "kept": sum(1 for e in companies.values() if e.get("category") == "deep" and e.get("status") == "mapped")},
+        "sponsorSweep": {"checked": sum(1 for e in companies.values() if e.get("category") == "sponsor" and e.get("checkedAt")),
+                         "kept": sum(1 for e in companies.values() if e.get("category") == "sponsor" and e.get("status") == "mapped")},
+        "remoteBoards": remote, "trimmed": trimmed, "byAts": {}, "byGeo": {}, "byCountry": {}, "errors": len(errors), "errorSamples": errors[:20],
+        **more,
+        "erroredCompanies": sorted(n for n, e in companies.items() if e.get("stale")),
+    }
+    for r in unique:
+        summary["byAts"][r["source"]] = summary["byAts"].get(r["source"], 0) + 1
+        summary["byGeo"][r["geo"] or "remote/unknown"] = summary["byGeo"].get(r["geo"] or "remote/unknown", 0) + 1
+        for cc in r.get("countries") or ():
+            summary["byCountry"][cc] = summary["byCountry"].get(cc, 0) + 1
+    summary["byCountry"] = dict(sorted(summary["byCountry"].items(), key=lambda kv: -kv[1]))
+    return summary
+
+
 def run(boards_path: str | Path, out_dir: str | Path, workers: int = 16, detail_cap: int = 400,
         aggregators: bool = True, log=print, pay_cap: int = 200, deadline_min: float = 0, max_boards: int = 0) -> dict:
     boards = json.loads(Path(boards_path).read_text())
@@ -403,98 +526,18 @@ def run(boards_path: str | Path, out_dir: str | Path, workers: int = 16, detail_
     stated = sum(1 for k in pay_cache["_seen"] if pay_cache.get(k))
     _save_pay_cache(pay_path, pay_cache)
     board_counts: dict[str, int] = {}
-    if aggregators and AGGREGATORS:
-        now = datetime.now(timezone.utc)
-        with ThreadPoolExecutor(max_workers=len(AGGREGATORS)) as pool:
-            futs = {pool.submit(scan_aggregator, n, out_dir / "boards-cache", now): n for n in AGGREGATORS}
-            for fut in as_completed(futs):
-                recs, err, _fresh = fut.result()
-                board_counts[futs[fut]] = len(recs)
-                records += recs
-                if err:
-                    errors.append(err)
-    # Company pages first: when a remote board re-lists a company's role, keep the company's own posting.
-    seen, fps, unique = set(), set(), []
-    for r in sorted(records, key=lambda r: (r.get("via") == "board", -_ts(r.get("postedAt")))):
-        fp = fingerprint(r["company"], r["title"])
-        if r["url"] in seen or (r.get("via") == "board" and fp in fps):
-            continue
-        seen.add(r["url"])
-        fps.add(fp)
-        unique.append(r)
-    unique.sort(key=lambda r: -_ts(r.get("postedAt")))
-    unique, trimmed = cap_feed(unique)
-    # Remember every listing so a role that is taken down and listed again is noticed, then rate
-    # each posting's legitimacy (age, re-listing, closure banner, vague or contradictory asks).
-    history = signals.RepostHistory(out_dir / "history.json.gz")
-    history.observe(unique)
-    for r in unique:
-        rp = history.reposts(r["company"], r["title"], r["url"])
-        r["facts"]["reposts"] = rp
-        r["facts"]["legit"] = signals.legitimacy(r["title"], r.get("text", ""), r["facts"], r.get("postedAt", ""), rp)
-    history.prune()
-    history.save()
-    # How long each listing has been open, and what we know about visa sponsorship (the posting's own
-    # words; for UK roles also the Home Office sponsor register and the Skilled Worker salary floors).
-    register = sponsors.UkRegister.from_csv(out_dir / "uk-sponsors.csv")
-    nl_register = sponsors.NlRegister.from_csv(out_dir / "nl-sponsors.csv")
-    counts = sponsors.load_count_registers(out_dir)  # US, Canada, Ireland: employers that have sponsored (registers.py)
-    today = datetime.now(timezone.utc).date()
-    for r in unique:
-        first = history.first_seen(r["company"], r["title"], r["url"])
-        r["facts"]["firstSeen"] = first
-        r["facts"]["daysOpen"] = days_open(r.get("postedAt"), first, today)
-        v = sponsors.visa_facts(r["company"], r.get("location") or "", r.get("text") or r.get("summary") or "", r.get("salary") or "", register, nl_register, counts)
-        if v:
-            r["facts"]["visa"] = v
-    with gzip.open(out_dir / "india.jsonl.gz", "wt", encoding="utf-8") as f, \
-            gzip.open(out_dir / "full.jsonl.gz", "wt", encoding="utf-8") as full:
-        for r in unique:
-            text = r.pop("text", "")
-            f.write(json.dumps(r, ensure_ascii=False, default=str) + "\n")
-            full.write(json.dumps({"id": r["id"], "text": text or r.get("summary", "")}, ensure_ascii=False) + "\n")
-    with (out_dir / "unmapped.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["name", "category", "city", "website"])
-        for n, e in sorted(companies.items()):
-            if e.get("status") != "mapped" and e.get("category") not in ("deep", "sponsor"):  # swept boards and register names aren't leads
-                w.writerow([n, e.get("category", ""), e.get("city", ""), e.get("website", "")])
-    summary = {
-        "generatedAt": iso(datetime.now(timezone.utc)),
-        "legitimacy": {t: sum(1 for r in unique if r["facts"]["legit"]["tier"] == t) for t in ("high", "caution", "suspicious")},
-        "relisted": sum(1 for r in unique if r["facts"]["reposts"].get("count")),
-        "visa": {"offers": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("status") == "offers"),
-                 "no": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("status") == "no"),
-                 "ukRoles": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("uk")),
-                 "ukOnRegister": sum(1 for r in unique if ((r["facts"].get("visa") or {}).get("ukRegister") or {}).get("listed")),
-                 "registerSize": len(register),
-                 "nlRoles": sum(1 for r in unique if "nlRegister" in (r["facts"].get("visa") or {})),
-                 "nlOnRegister": sum(1 for r in unique if ((r["facts"].get("visa") or {}).get("nlRegister") or {}).get("listed")),
-                 "nlRegisterSize": len(nl_register),
-                 "usSponsors": len(counts["usLca"]), "usMatched": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("usLca")),
-                 "caSponsors": len(counts["caLmia"]), "caMatched": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("caLmia")),
-                 "ieSponsors": len(counts["iePermits"]), "ieMatched": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("iePermits")),
-                 "optYes": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("opt") == "yes"),
-                 "optNo": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("opt") == "no"),
-                 "eVerify": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("eVerify")),
-                 "citizensOnly": sum(1 for r in unique if (r["facts"].get("visa") or {}).get("why") == "citizens")},
-        "companies": sum(1 for e in companies.values() if e.get("category") not in ("deep", "sponsor") or e.get("status") == "mapped"),
-        "boards": len(mapped), "openings": len(unique),
-        "deepSweep": {"checked": sum(1 for e in companies.values() if e.get("category") == "deep" and e.get("checkedAt")),
-                      "kept": sum(1 for e in companies.values() if e.get("category") == "deep" and e.get("status") == "mapped")},
-        "sponsorSweep": {"checked": sum(1 for e in companies.values() if e.get("category") == "sponsor" and e.get("checkedAt")),
-                         "kept": sum(1 for e in companies.values() if e.get("category") == "sponsor" and e.get("status") == "mapped")},
-        "greenhousePay": {"lookedUp": looked_up, "withPay": stated},
-        "remoteBoards": board_counts, "trimmed": trimmed, "byAts": {}, "byGeo": {}, "byCountry": {}, "errors": len(errors), "errorSamples": errors[:20], "lateBoards": len(late),
-        "boardsRead": len(todo) - len(late), "boardsKept": len(carried),
-        "erroredCompanies": sorted(n for n, e in companies.items() if e.get("stale")),
-    }
-    for r in unique:
-        summary["byAts"][r["source"]] = summary["byAts"].get(r["source"], 0) + 1
-        summary["byGeo"][r["geo"] or "remote/unknown"] = summary["byGeo"].get(r["geo"] or "remote/unknown", 0) + 1
-        for cc in r.get("countries") or ():
-            summary["byCountry"][cc] = summary["byCountry"].get(cc, 0) + 1
-    summary["byCountry"] = dict(sorted(summary["byCountry"].items(), key=lambda kv: -kv[1]))
+    if aggregators:
+        recs, board_counts, errs = remote_boards(out_dir, datetime.now(timezone.utc))
+        records += recs
+        errors += errs
+    unique, trimmed = cap_feed(unique_roles(records))
+    lists = Lists(out_dir)
+    enrich(unique, lists)
+    lists.history.prune()
+    lists.history.save()
+    write_feed(out_dir, unique)
+    summary = summarise(out_dir, companies, unique, lists, errors, boards=len(mapped), trimmed=trimmed, remote=board_counts, lateBoards=len(late),
+                        boardsRead=len(todo) - len(late), boardsKept=len(carried), greenhousePay={"lookedUp": looked_up, "withPay": stated})
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     Path(boards_path).write_text(json.dumps(boards, indent=1, ensure_ascii=False), encoding="utf-8")
     log(f"Feed: {len(unique)} open roles ({trimmed} older ones left out to keep the files small) from {len(mapped)} company boards "

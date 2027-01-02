@@ -31,8 +31,8 @@ from ..scamcheck import check as scam_check
 from .store import Store, now
 
 FEED_BASE = "https://github.com/VishStack01/Propelo/releases/download/feed-latest"
-FEED_FILE = "india.jsonl.gz"           # the scan's historic file name; it holds every country
-MAX_FEED = 200 * 1024 * 1024
+FEED_FILE = "india.jsonl.gz"           # every country in one file, cut to 120,000 jobs: used when the scan has no file for each country
+MAX_FEED = 200 * 1024 * 1024           # for one file
 MAX_RESUME = 5_000_000                 # bytes
 MAX_FOUND = 200                        # jobs waiting for a decision at one time
 # Where each decision may lead. "applied" can only follow "approved": nobody applies to a job they never chose.
@@ -108,7 +108,7 @@ def read_resume(name: str, data: bytes) -> tuple[str, int]:
 class Hunt:
     def __init__(self, store: Store, data_dir: str | Path, feed_base: str = FEED_BASE, opener=open_in_browser):
         self.store, self.dir, self.feed_base, self.opener = store, Path(data_dir) / "jobs", feed_base.rstrip("/"), opener
-        self.max_age = 6 * 3600.0      # the job file is about 60 MB: use it again until it is this old
+        self.max_age = 6 * 3600.0      # the job files are tens of megabytes: use them again until they are this old
         self._stop, self._thread, self._lock = threading.Event(), None, threading.Lock()
         self._run: dict | None = None
 
@@ -245,61 +245,103 @@ class Hunt:
         except (urllib.error.URLError, OSError) as e:
             raise FeedProblem("Propelo couldn't reach the list of jobs. Check your internet connection.") from e
 
-    def _jobs_file(self) -> tuple[Path, dict]:
-        """The job file and what the scan says about it, downloaded only when there is a newer one."""
-        f, about = self.dir / FEED_FILE, self.dir / "about.json"
-        old = json.loads(about.read_text(encoding="utf-8")) if f.exists() and about.exists() else None
+    @staticmethod
+    def _wanted(p: dict, summary: dict) -> list[str]:
+        """The job files for this person: one for each country they chose, and for remote jobs the "remote" file and their own
+        country's. A scan without country files has one file with everything."""
+        there = summary.get("files") or {}
+        if not there:
+            return [FEED_FILE]
+        want = list(p["countries"]) + ([p["home"]] if p["remote"] else [])
+        names = [n if (n := f"jobs-{c.lower()}.jsonl.gz") in there else "jobs-other.jsonl.gz" for c in want] + (["jobs-remote.jsonl.gz"] if p["remote"] else [])
+        return [n for n in dict.fromkeys(names) if n in there]
+
+    def _jobs_files(self, p: dict) -> tuple[list[Path], dict]:
+        """The job files this person needs and what the scan says about them, downloaded only when there are newer ones."""
+        about = self.dir / "about.json"
+        try:
+            old = json.loads(about.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            old = None
         if old and time.time() - old["checked"] < self.max_age:
-            return f, old["summary"]
-        self._say("Checking for new jobs…")
-        with self._get("summary.json") as r:
-            try:
-                summary = json.loads(r.read(5_000_000))
-            except ValueError as e:
-                raise FeedProblem("The list of jobs couldn't be read.") from e
-        if not old or old["summary"].get("generatedAt") != summary.get("generatedAt"):
-            self.dir.mkdir(parents=True, exist_ok=True)
-            part = f.with_suffix(".part")
-            with self._get(FEED_FILE) as r, part.open("wb") as out:
-                total, size = int(r.headers.get("Content-Length") or 0), 0
+            summary, checked = old["summary"], old["checked"]
+        else:
+            self._say("Checking for new jobs…")
+            with self._get("summary.json") as r:
                 try:
-                    while chunk := r.read1(256 * 1024):
-                        self._check()
-                        size += len(chunk)
-                        if size > MAX_FEED:
-                            raise FeedProblem("The list of jobs is larger than it should be, so it wasn't used.")
-                        out.write(chunk)
-                        self._say(f"Downloading today's jobs… {size // 1048576} of {total // 1048576} MB" if total > 1048576 else "Downloading today's jobs…")
-                except OSError as e:
-                    raise FeedProblem("The download was cut off. Check your internet connection.") from e
-            if total and size != total:
-                raise FeedProblem("The download was cut off. Check your internet connection.")
-            part.replace(f)
-        about.write_text(json.dumps({"checked": time.time(), "summary": summary}), encoding="utf-8")
-        return f, summary
+                    summary, checked = json.loads(r.read(20_000_000)), time.time()
+                except ValueError as e:
+                    raise FeedProblem("The list of jobs couldn't be read.") from e
+        names = self._wanted(p, summary)
+        same = old and old["summary"].get("generatedAt") == summary.get("generatedAt")
+        need = [n for n in names if not (same and (self.dir / n).exists())]
+        self.dir.mkdir(parents=True, exist_ok=True)
+        size = {n: (summary.get("files") or {}).get(n, {}).get("bytes", 0) for n in need}
+        done = 0
+        for n in need:
+            done += self._download(n, done, sum(size.values()))
+        for f in self.dir.glob("*.jsonl.gz"):
+            if f.name not in names:
+                f.unlink(missing_ok=True)      # yesterday's, or a country they no longer want
+        about.write_text(json.dumps({"checked": checked, "summary": summary}), encoding="utf-8")
+        return [self.dir / n for n in names], summary
+
+    def downloaded(self) -> list[Path]:
+        return sorted(self.dir.glob("*.jsonl.gz"))
+
+    def records(self, files: list[Path] | None = None):
+        """Every job in the downloaded files, once each: a job in two countries is in two files."""
+        once: set[str] = set()
+        for path in files if files is not None else self.downloaded():
+            try:
+                with gzip.open(path, "rt", encoding="utf-8") as f:
+                    for line in f:
+                        r = json.loads(line)
+                        if r["id"] not in once:
+                            once.add(r["id"])
+                            yield r
+            except (OSError, EOFError, ValueError, KeyError) as e:   # never read a damaged file twice
+                path.unlink(missing_ok=True)
+                raise FeedProblem("The list of jobs couldn't be read, so Propelo will download it again next time.") from e
+
+    def _download(self, name: str, before: int, whole: int) -> int:
+        f = self.dir / name
+        part = f.with_suffix(".part")
+        with self._get(name) as r, part.open("wb") as out:
+            total, size = int(r.headers.get("Content-Length") or 0), 0
+            whole = whole or total
+            try:
+                while chunk := r.read1(256 * 1024):
+                    self._check()
+                    size += len(chunk)
+                    if size > MAX_FEED:
+                        raise FeedProblem("The list of jobs is larger than it should be, so it wasn't used.")
+                    out.write(chunk)
+                    at = min(before + size, whole)
+                    self._say(f"Downloading today's jobs… {at // 1048576} of {whole // 1048576} MB" if whole > 1048576 else "Downloading today's jobs…")
+            except OSError as e:
+                raise FeedProblem("The download was cut off. Check your internet connection.") from e
+        if total and size != total:
+            raise FeedProblem("The download was cut off. Check your internet connection.")
+        part.replace(f)
+        return size
 
     def _find(self, p: dict) -> str:
-        path, summary = self._jobs_file()
+        paths, summary = self._jobs_files(p)
         settings = self._settings(p)
         known = [(j["id"], {**j, "stage": "found" if j["stage"] == "found" else "approved"}) for j in self.jobs()]
         known_ids, about, read = {i for i, _ in known}, {}, 0
 
         def records():
             nonlocal read
-            try:
-                with gzip.open(path, "rt", encoding="utf-8") as f:
-                    for line in f:
-                        if read % 500 == 0:
-                            self._check()
-                            self._say(f"Checking jobs… {read:,} read", read=read)
-                        read += 1
-                        r = json.loads(line)
-                        if r["id"] in known_ids or gates.title_fits(r["title"], settings):
-                            about[r["id"]] = r.get("summary", "")
-                            yield r
-            except (OSError, EOFError, ValueError, KeyError) as e:   # never read a damaged file twice
-                path.unlink(missing_ok=True)
-                raise FeedProblem("The list of jobs couldn't be read, so Propelo will download it again next time.") from e
+            for r in self.records(paths):
+                if read % 500 == 0:
+                    self._check()
+                    self._say(f"Checking jobs… {read:,} read", read=read)
+                read += 1
+                if r["id"] in known_ids or gates.title_fits(r["title"], settings):
+                    about[r["id"]] = r.get("summary", "")
+                    yield r
         undecided = {i for i, j in known if j["stage"] == "found"}
         res = feed.match(records(), settings, known, summary, max_kept=max(0, MAX_FOUND - len(undecided)), max_skips=0,
                          recheck=undecided if self.store.get("hunt:recheck") else None)

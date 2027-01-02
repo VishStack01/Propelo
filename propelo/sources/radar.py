@@ -173,7 +173,10 @@ def merge(found: dict, cache: dict, csv_path: str | Path, probe: Callable, accep
         name = info["company"] or token
         if known.get(name, {}).get("status") == "mapped":
             continue
-        got = probe(ats, token)
+        try:
+            got = probe(ats, token)
+        except Exception:  # the hiring system was too busy to say
+            got = None
         if not got:
             continue
         ok, conf = accept({"name": name, "category": "radar"}, got)

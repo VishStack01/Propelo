@@ -25,10 +25,11 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from . import countries, geo
 from .models import iso
-from .sources import http
+from .sources import http, lever
 
 # Pinpoint and Teamtailor carry many UK, Irish and Dutch employers. iCIMS boards come from the inventory and links only.
 ATS_ORDER = ["greenhouse", "lever", "ashby", "smartrecruiters", "recruitee", "breezy", "personio", "pinpoint", "teamtailor", "workable"]
@@ -55,6 +56,10 @@ def names_match(a: str, b: str) -> bool:
     return na == nb or (len(min(na, nb, key=len)) >= 4 and (na in nb or nb in na))
 
 
+class Busy(Exception):
+    """The hiring system said "too many requests" or failed. That says nothing about whether the board exists."""
+
+
 def _get(url):
     return http.get_json(url, timeout=10, retries=1, min_interval=PROBE_INTERVAL)
 
@@ -71,13 +76,20 @@ def probe(ats: str, slug: str) -> dict | None:
             return {"board_name": name, "locations": [(j.get("location") or {}).get("name", "") for j in jobs],
                     "titles": [j.get("title", "") for j in jobs]}
         if ats == "lever":
-            data = _get(f"https://api.lever.co/v0/postings/{slug}?mode=json")
+            token = slug
+            try:
+                data = _get(lever.api(token))
+            except http.FetchError as e:
+                if e.status != 404 or token.startswith("eu:"):
+                    raise
+                token = "eu:" + slug                     # not on the US servers: some European employers are only on Lever's own
+                data = _get(lever.api(token))
             if not isinstance(data, list):
                 return None
-            return {"board_name": "", "locations": [((j.get("categories") or {}).get("location") or "") + (" remote" if j.get("workplaceType") == "remote" else "") for j in data],
+            return {"token": token, "board_name": "", "locations": [((j.get("categories") or {}).get("location") or "") + (" remote" if j.get("workplaceType") == "remote" else "") for j in data],
                     "titles": [j.get("text", "") for j in data]}
         if ats == "ashby":
-            data = _get(f"https://api.ashbyhq.com/posting-api/job-board/{slug}")
+            data = _get(f"https://api.ashbyhq.com/posting-api/job-board/{quote(slug)}")
             if "jobs" not in data:
                 return None
             return {"board_name": "", "locations": [(j.get("location") or "") + (" remote" if j.get("isRemote") else "") for j in data["jobs"]],
@@ -155,7 +167,11 @@ def probe(ats: str, slug: str) -> dict | None:
             root = ET.fromstring(text)
             return {"board_name": "", "locations": [(p.findtext("office") or "") for p in root.findall("position")],
                     "titles": [(p.findtext("name") or "") for p in root.findall("position")]}
-    except (http.FetchError, ET.ParseError, ValueError, AttributeError):
+    except http.FetchError as e:
+        if e.status == 429 or (e.status or 0) >= 500:
+            raise Busy(str(e)) from e
+        return None
+    except (ET.ParseError, ValueError, AttributeError):
         return None
     return None
 
@@ -269,21 +285,25 @@ def discover_one(company: dict) -> dict | None:
     for ats in (SPONSOR_ATS if sponsor else ATS_ORDER):
         for slug in slugs[: SLUGS_PER_ATS.get(ats, len(slugs))]:
             pairs.append((ats, slug))
-    empty = False
+    empty = busy = False
     for ats, slug in pairs:
         if time.monotonic() > _deadline[0] + 180:
             return None  # well past the time budget: leave the rest of this company for the next run
         if sponsor and (ats, slug.lower()) in _taken:
             continue     # that board is already read under another company's name
         tried += 1
-        found = probe(ats, slug)
+        try:
+            found = probe(ats, slug)
+        except Busy:
+            busy = True
+            continue
         if not found:
             continue
         if (ats, slug) == explicit and company.get("category") != "deep":
             found = dict(found, explicit=True)
         ok, conf = accept(company, dict(found, slug=slug))
         if ok:
-            out = {"status": "mapped", "ats": ats, "token": slug, "confidence": conf,
+            out = {"status": "mapped", "ats": ats, "token": found.get("token") or slug, "confidence": conf,
                    "boardName": found.get("board_name", ""), "openings": len(found.get("locations", [])), "checkedAt": now}
             if sponsor:
                 out["country"] = company.get("country") or ""
@@ -297,6 +317,8 @@ def discover_one(company: dict) -> dict | None:
         out["retryDays"] = 3  # an empty board may be real and start hiring soon
     if company.get("category") == "deep":
         out["retryDays"] = 21  # hiring changes; look at the board again in three weeks
+    if busy:
+        out["retryDays"] = 0.5  # never told whether the board is there: ask again today, not in three weeks
     return out
 
 
@@ -339,7 +361,7 @@ def share_out(todo: list[dict], limit: int) -> list[dict]:
 
 
 def run(companies_csv: str | Path, cache_path: str | Path, refresh_days: int = 14, workers: int = 32,
-        limit: int | None = None, max_minutes: float | None = None, log=print, extra: list[str | Path] | None = None) -> dict:
+        limit: int | None = None, max_minutes: float | None = None, log=print, extra: list[str | Path] | None = None, mine=None) -> dict:
     companies = load_companies(companies_csv)
     seen = {c["name"] for c in companies}
     for path in extra or []:  # e.g. feed/radar-companies.csv: companies the hiring radar saw hiring
@@ -370,7 +392,7 @@ def run(companies_csv: str | Path, cache_path: str | Path, refresh_days: int = 1
             return True
         return now - last > timedelta(days=e.get("retryDays", refresh_days))
 
-    todo = [c for c in companies if due(c)]
+    todo = [c for c in companies if (mine is None or mine(c)) and due(c)]   # mine: this runner's share (see shards.py)
     if limit:
         todo = share_out(todo, limit)
     _books.clear()
@@ -400,7 +422,7 @@ def run(companies_csv: str | Path, cache_path: str | Path, refresh_days: int = 1
             if res.get("status") == "mapped" and res.get("token"):
                 _taken.add((res.get("ats"), str(res["token"]).lower()))
             known[c["name"]] = {"category": c.get("category", ""), "city": c.get("city", ""), "website": c.get("website", ""), **res}
-            if i % 50 == 0:
+            if i % (50 if mine is None else 1000) == 0:
                 log(f"  {i}/{len(todo)} checked")
                 cache_path.parent.mkdir(parents=True, exist_ok=True)  # keep progress if the run is cut short
                 cache_path.write_text(json.dumps(cache, indent=1, ensure_ascii=False), encoding="utf-8")
