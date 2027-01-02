@@ -11,6 +11,13 @@ All notable changes to Propelo. The format follows [Keep a Changelog](https://ke
 - **Descriptions are remembered.** SmartRecruiters and Workday give each description separately. Most of those jobs had none, so their visa, experience and pay lines were missing.
 - **A lost upload can't wipe the list.** On 1 January 2027 one did: the scan went from 24,911 known pages to 1,868. New files now go up before old ones go away, and a scan that finds no saved list stops instead of starting from nothing.
 
+### Jobs: Australia, Germany, Italy, and job types in five languages
+- **Visa lines for Australia, Germany and Italy.** A posting's own offer or refusal is read in English, German, Italian, French, Spanish and Dutch. Pay is checked against Germany's Blue Card minimums for 2027, Italy's Blue Card minimum and Australia's minimums for the Skills in Demand visa.
+- **No sponsor list for Australia.** Its government publishes none. Only old lists exist, given out on request, so Propelo doesn't say which Australian employers can sponsor.
+- **Full-time, part-time, contract or internship** now comes from the hiring system's own field when the title doesn't say, and words such as Teilzeit, tempo parziale and stage are understood.
+- **Relocation help is its own tag.** It doesn't count as visa sponsorship.
+- **Fixed:** a pay range written with a long dash was read to its low end, and a learning budget was taken for pay. Both could hide a job from someone who needs a visa.
+
 ### Propelo Desktop: help with the answers
 - **Write a draft.** On a question that wants sentences, press it and the AI writes an answer from your resume, your kept answers and the posting. Type a few notes first and it writes those up. The draft lands in the box for you to read and change. It is an answer only when you send it.
 - **It doesn't make things up.** If your resume says nothing about what is asked, it tells you what it needs. A number it wrote that is in nothing you gave is pointed out, and so are words that read as written by a machine.

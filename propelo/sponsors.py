@@ -46,6 +46,32 @@ _OFFERS = re.compile(
     re.I)
 
 
+# The same in the words of Australia, Germany and Italy, and for postings written in German, Italian, French, Spanish or Dutch.
+# A visa's name alone is no offer ("applicants on a 482 visa may apply"), so each needs a word of giving beside it.
+_ROUTE = (r"(?:(?:subclass|visa|sc)\s*(?:482|186|494)(?:\s*visa)?|(?:482|186|494)\s*(?:tss\s*)?visa|skills in demand(?:\s*\(?(?:sid|subclass 482|482)\)?)?(?:\s*visa)?|"
+          r"(?:eu |germany'?s? )?blue card|blaue karte(?: eu)?|carta blu(?: ue)?|nulla osta|critical skills (?:employment )?permit|highly skilled migrant(?: visa| permit)?|kennismigrant\w*)")
+_OFFERS_MORE = re.compile(
+    rf"\b{_ROUTE} (?:sponsorship|nomination) (?:is |can be |may be |will be )?(?:available|offered|provided|possible|considered|on offer)\b"
+    rf"|\b(?:we (?:can |will |do |also )?(?:offer|provide|sponsor|support|arrange)|(?:offer|provid|sponsor|support|arrang)ing) (?:you with |an? |the |your |for an? )?{_ROUTE}\b"
+    rf"|\b(?:sponsorship|support|assistance|help) (?:for|with|in obtaining|to obtain|to get|through) (?:an? |the |your )?{_ROUTE}\b"
+    r"|\bemployer[- ]sponsored visa (?:is )?(?:available|offered|provided)\b"
+    r"|\b(?:unterst(?:ü|ue)tz\w+|hilfe|hilf\w*) (?:\w+ ){0,3}(?:bei|beim|mit) (?:\w+ ){0,3}(?:visum|visa|blauen? karte|arbeitserlaubnis|aufenthaltstitel)\w*"
+    r"|\bvisa[- ]?sponsoring (?:ist |wird )?(?:m(?:ö|oe)glich|angeboten|verf(?:ü|ue)gbar)\b"
+    r"|\bsponsorizzazione (?:del |di un )?visto (?:disponibile|possibile|offerta)\b|\b(?:supporto|assistenza) (?:\w+ ){0,3}(?:per|con) (?:\w+ ){0,3}(?:visto|nulla osta|carta blu|permesso di soggiorno)\b"
+    r"|\b(?:prise en charge|accompagnement) (?:\w+ ){0,3}(?:du|de votre|pour le|pour votre) visa\b"
+    r"|\b(?:patrocinio|apoyo|ayuda) (?:\w+ ){0,2}(?:de|con|para) (?:\w+ ){0,2}visado\b"
+    r"|\bvisumsponsoring (?:is )?(?:mogelijk|beschikbaar)\b",
+    re.I)
+_NO_MORE = re.compile(
+    rf"\b{_ROUTE} (?:sponsorship|nomination) (?:is |will )?(?:not|un)\s?(?:be )?(?:available|offered|provided|possible|considered)\b"
+    r"|\b(?:kein|keine|ohne) (?:visa|visum)\w*[- ]?(?:sponsoring|sponsorship|unterst(?:ü|ue)tzung)\b"
+    r"|\bnon (?:offriamo|(?:è|e') (?:possibile|prevista)|possiamo offrire) (?:\w+ ){0,2}(?:sponsorizzazione|sponsorship)\b"
+    r"|\b(?:must|need to|should) (?:already )?(?:have|hold|possess) (?:the |an |existing |current |full |valid |unrestricted |permanent )*(?:right to work|work(?:ing)? rights|work authori[sz]ation)[^.]{0,40}"
+    r"\b(?:sponsorship (?:is )?not|no sponsorship|without sponsorship)\b"
+    r"|\b(?:must be (?:an? )?|only |restricted to |open only to )(?:australian|new zealand|nz)(?: (?:or|and|/) (?:australian|new zealand|nz))? (?:citizens?|permanent residents?)(?: (?:or|and) permanent residents?)?(?: only)?\b",
+    re.I)
+
+
 # Roles a person on a student or work visa can't take whatever the sponsorship line says.
 _CITIZENS = re.compile(
     r"\b(?:u\.?s\.? citizenship (?:is )?required|must be (?:a |an )?(?:u\.?s\.?|united states|american|british|uk|canadian|australian) citizens?\b"
@@ -88,13 +114,13 @@ def sponsorship(text: str) -> dict:
     A clear "no" wins over a hopeful line elsewhere: being wrong in that direction costs an applicant
     a wasted application, being wrong the other way costs them a visa."""
     text = text or ""
-    m = _NO.search(text)
+    m = _NO.search(text) or _NO_MORE.search(text)
     if m:
         return {"status": "no", "quote": quote_around(text, *m.span())}
     m = _CITIZENS.search(text)
     if m:
         return {"status": "no", "why": "citizens", "quote": quote_around(text, *m.span())}
-    m = _OFFERS.search(text)
+    m = _OFFERS.search(text) or _OFFERS_MORE.search(text)
     if m:
         return {"status": "offers", "quote": quote_around(text, *m.span())}
     return {}
@@ -287,7 +313,7 @@ def load_count_registers(feed_dir: str | Path) -> dict:
 UK_GENERAL_FLOOR = 41_700
 UK_NEW_ENTRANT_FLOOR = 33_400
 
-_GBP = re.compile(r"£\s?(\d{2,3})(?:[,.](\d{3})|\s?(k)\b)(?:\s?(?:-|–|to)\s?£?\s?(\d{2,3})(?:[,.](\d{3})|\s?(k)\b))?", re.I)
+_GBP = re.compile(r"£\s?(\d{2,3})(?:[,.](\d{3})|\s?(k)\b)(?:\s?(?:-|–|—|to)\s?£?\s?(\d{2,3})(?:[,.](\d{3})|\s?(k)\b))?", re.I)
 _NOT_ANNUAL = re.compile(r"per (?:hour|day|month|week)|/\s?(?:hr|hour|day|month)|an hour|a day|daily rate|hourly", re.I)
 
 
@@ -326,10 +352,29 @@ NL_HSM_30 = 5_942
 NL_HSM_UNDER_30 = 4_357
 NL_HSM_REDUCED = 3_122      # the reduced criterion, for example after a Dutch degree or the orientation year
 
+# Germany's EU Blue Card minimums for 2027, gross a year (Federal Ministry of the Interior, Federal Gazette BAnz AT 22.12.2026 B2:
+# https://www.bundesanzeiger.de/pub/publication/A27XnceQ8Ml0GZYYyQ9). The lower one is for shortage occupations, people who finished
+# their degree in the last three years and IT specialists without one. They change every January.
+DE_BLUE_CARD = 53_100
+DE_BLUE_CARD_LOWER = 48_108.60
+# Italy's EU Blue Card: pay may not be below the average gross pay ISTAT reports, last stated as 36,278.51 euro a year by the region of
+# Friuli Venezia Giulia (https://www.regione.fvg.it, "Carta blu UE", read 2 January 2027), nor below the job's collective agreement.
+IT_BLUE_CARD = 36_278.51
+# Australia, Skills in Demand visa (subclass 482), for nominations from 1 July 2026 to 30 June 2027, Australian dollars a year without super
+# (Migration Regulations, F2026L00874). The market rate for the job applies as well. They change every July.
+AU_CORE = 79_423
+AU_SPECIALIST = 146_576
+
 _EUR = re.compile(r"(?:€|\beur\b|\beuro?s?\b)\s?(\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,]-|[.,]00)?(\s?k\b)?"
-                  r"(?:\s?(?:-|–|to|tot)\s?(?:€|eur\s?)?\s?(\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,]-|[.,]00)?(\s?k\b)?)?", re.I)
+                  r"(?:\s?(?:-|–|—|to|tot)\s?(?:€|eur\s?)?\s?(\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,]-|[.,]00)?(\s?k\b)?)?", re.I)
 _MONTHLY = re.compile(r"per (?:month|maand)|/\s?(?:month|maand|mo)\b|a month|monthly|bruto per maand|p\.?m\.?\b|maandsalaris", re.I)
 _NOT_PAY = re.compile(r"per (?:hour|uur|day|dag|week)|/\s?(?:hr|hour|uur|day|dag)\b|an hour|hourly|uurloon|daily rate", re.I)
+
+
+# "€965 annual learning & development", "€50 monthly wellness allowance": money beside the pay, not the pay.
+_EXTRA = re.compile(r"^\W*(?:(?:annual|yearly|monthly|per|a|each|year|month|gross|net|for|in|of|your|towards?)\W+){0,3}"
+                    r"(?:learning|training|development|education|fitness|wellness|wellbeing|home[- ]office|equipment|travel|referral|sign(?:ing)?[- ]on|meal|food|lunch|mobility|commut\w+|"
+                    r"holiday allowance|budget|allowance|stipend|voucher|credit|benefits?)\b", re.I)
 
 
 def _euro(num: str, k: str | None) -> int:
@@ -342,7 +387,7 @@ def euro_salary(text: str) -> dict:
     text = text or ""
     for m in _EUR.finditer(text):
         window = text[m.end(): m.end() + 40]
-        if _NOT_PAY.search(window):
+        if _NOT_PAY.search(window) or _EXTRA.match(text[m.end(): m.end() + 60]):
             continue
         high = _euro(m.group(3), m.group(4)) if m.group(3) else _euro(m.group(1), m.group(2))
         per = "month" if _MONTHLY.search(window) or _MONTHLY.search(text[max(0, m.start() - 30): m.start()]) else "year"
@@ -378,6 +423,55 @@ def nl_salary_line(text: str) -> dict:
     return {"status": status, "amount": month, "quote": sal["quote"], "fromYear": sal["per"] == "year"}
 
 
+def _year_euro(text: str) -> tuple[int, str]:
+    sal = euro_salary(text)
+    return (sal["amount"] * 12 if sal["per"] == "month" else sal["amount"], sal["quote"]) if sal else (0, "")
+
+
+def de_salary_line(text: str) -> dict:
+    """A euro salary against Germany's Blue Card minimums: {"status": "blue-card"|"lower"|"below", "amount" a year, "quote"}, or {}.
+    "below" rules nothing out: a skilled worker's visa (section 18a or 18b) has no such minimum for most people under 45."""
+    year, quote = _year_euro(text)
+    return {"status": "blue-card" if year >= DE_BLUE_CARD else "lower" if year >= DE_BLUE_CARD_LOWER else "below", "amount": year, "quote": quote} if year else {}
+
+
+def it_salary_line(text: str) -> dict:
+    """A euro salary against Italy's Blue Card minimum: {"status": "blue-card"|"below", "amount" a year, "quote"}, or {}."""
+    year, quote = _year_euro(text)
+    return {"status": "blue-card" if year >= IT_BLUE_CARD else "below", "amount": year, "quote": quote} if year else {}
+
+
+_AUD = re.compile(r"(?:\bAUD|\bA\$|\$)\s?(\d{2,3})(?:,(\d{3})|\s?(k)\b)(?:\.\d\d)?(?:\s?(?:-|–|—|to)\s?(?:AUD|A\$|\$)?\s?(\d{2,3})(?:,(\d{3})|\s?(k)\b))?", re.I)
+
+
+def au_salary_line(text: str) -> dict:
+    """An annual salary in dollars, for a role in Australia, against the Skills in Demand minimums:
+    {"status": "specialist"|"core"|"below", "amount", "quote"}, or {} when no annual figure is stated."""
+    text = text or ""
+    for m in _AUD.finditer(text):
+        if _NOT_ANNUAL.search(text[m.end(): m.end() + 30]) or not extract_pay_words(text, *m.span()):
+            continue
+        val = lambda a, b, k: int(a) * 1000 if (k or b is None) else int(a + b)  # noqa: E731
+        high = val(m.group(4), m.group(5), m.group(6)) if m.group(4) else val(m.group(1), m.group(2), m.group(3))
+        if 30_000 <= high <= 1_000_000:
+            near = text[max(0, m.start() - 6): m.end() + 8]
+            if re.search(r"\bUSD?\b", near) and not re.search(r"AUD|A\$", near):
+                continue                                    # the range for the same role in the US
+            status = "specialist" if high >= AU_SPECIALIST else "core" if high >= AU_CORE else "below"
+            # A bare "$" may be US dollars, which are worth more: that can't show the pay is too low.
+            if status == "below" and not re.search(r"AUD|A\$|\bsuper", text[max(0, m.start() - 40): m.end() + 60], re.I):
+                return {}
+            bare = not re.search(r"AUD|A\$", near)
+            return {"status": status, "amount": high, "quote": quote_around(text, *m.span()), **({"bare": True} if bare else {})}
+    return {}
+
+
+def extract_pay_words(text: str, start: int, end: int) -> bool:
+    """Is this sum the pay? "$50,000 in grants" and "a $120k budget" are not."""
+    near = text[max(0, start - 60): end + 50]
+    return len(text) < 60 or bool(re.search(r"salary|package|super(?:annuation)?\b|per annum|\bp\.?a\b|remuneration|\bpay\b|base\b|a year|per year|/\s?year|compensation", near, re.I))
+
+
 # ---------------------------------------------------------------- one record
 
 def visa_facts(company: str, location: str, text: str, salary_text: str = "", register: UkRegister | None = None,
@@ -408,6 +502,11 @@ def visa_facts(company: str, location: str, text: str, salary_text: str = "", re
         line = ie_salary_line(salary_text) or ie_salary_line(text)
         if line:
             out["ieSalary"] = line
+    for code, key, line_of in (("DE", "deSalary", de_salary_line), ("IT", "itSalary", it_salary_line), ("AU", "auSalary", au_salary_line)):
+        if code in where:
+            line = line_of(salary_text) or line_of(text)
+            if line:
+                out[key] = line
     if "GB" in where:
         out["uk"] = True
         if register is not None and len(register):
@@ -467,4 +566,16 @@ def label(v: dict) -> str:
                       "under30": f"{about}€{nl['amount']:,} a month meets the highly skilled migrant criterion for under-30s",
                       "reduced": f"{about}€{nl['amount']:,} a month meets only the reduced criterion (for example after a Dutch degree or the orientation year)",
                       "below": f"{about}€{nl['amount']:,} a month is below the highly skilled migrant criteria"}[nl["status"]])
+    de, it, au = v.get("deSalary"), v.get("itSalary"), v.get("auSalary")
+    if de:
+        parts.append({"blue-card": f"€{de['amount']:,} a year meets Germany's Blue Card minimum for 2027",
+                      "lower": f"€{de['amount']:,} a year meets only the lower Blue Card minimum (shortage jobs, recent graduates, IT)",
+                      "below": f"€{de['amount']:,} a year is below Germany's Blue Card minimums; other work visas may still fit"}[de["status"]])
+    if it:
+        parts.append({"blue-card": f"€{it['amount']:,} a year meets Italy's Blue Card minimum, if the job's collective agreement doesn't ask for more",
+                      "below": f"€{it['amount']:,} a year is below Italy's Blue Card minimum"}[it["status"]])
+    if au:
+        parts.append({"specialist": f"{'$' if au.get('bare') else 'A$'}{au['amount']:,} a year meets both Australian minimums for the Skills in Demand visa (482)",
+                      "core": f"{'$' if au.get('bare') else 'A$'}{au['amount']:,} a year meets the Core Skills minimum for the Skills in Demand visa (482), if the job is on that list",
+                      "below": f"{'$' if au.get('bare') else 'A$'}{au['amount']:,} a year is below the minimum for the Skills in Demand visa (482)"}[au["status"]])
     return "; ".join(parts)

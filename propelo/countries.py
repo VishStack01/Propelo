@@ -144,6 +144,13 @@ _AU_NAME = re.compile(r"(?<![A-Za-z])(New South Wales|Queensland|Tasmania|Wester
 _IN_CODE = re.compile(r"(?<![A-Za-z])IND?(?![A-Za-z])\s?[-,]|,\s?IND?$|(?<![A-Za-z])IND(?![A-Za-z])")
 
 
+# Employers also write the country's code first. Two letters only where they can't be a US state or a word ("IN", "DE", "CA", "IT", "NO" are left out).
+_CODE_FIRST = re.compile(r"^\s*(?:(GB|UK|NL|FR|ES|IE|PL|CH|AT|BE|DK|FI|PT|SG|JP|NZ|AU|SE)\s*[-–|:]\s*(?=[A-ZÀ-Þ])|(GB)\s+(?=[A-Z][a-z])|"
+                         r"(GBR|NLD|FRA|ESP|IRL|POL|CHE|AUT|BEL|DNK|FIN|PRT|SGP|JPN|NZL|AUS|SWE|NOR|DEU|ITA|USA|CAN|IND)\s*(?:[-–|:,]\s*|\s)(?=[A-ZÀ-Þ]))")
+_CODE3 = {"GBR": "GB", "NLD": "NL", "FRA": "FR", "ESP": "ES", "IRL": "IE", "POL": "PL", "CHE": "CH", "AUT": "AT", "BEL": "BE", "DNK": "DK", "FIN": "FI", "PRT": "PT",
+          "SGP": "SG", "JPN": "JP", "NZL": "NZ", "AUS": "AU", "SWE": "SE", "NOR": "NO", "DEU": "DE", "ITA": "IT", "USA": "US", "CAN": "CA", "IND": "IN", "UK": "GB"}
+
+
 _PARTS = re.compile(r"\s*(?:;|\||/|\bor\b)\s*")
 
 
@@ -233,6 +240,11 @@ def _resolve_one(t: str) -> set[str]:
             return {"US"}  # "Cambridge, MA", "Dublin, CA", "Birmingham, AL": the state settles it
     elif state:
         out.add("US")
+    if not out:
+        first = _CODE_FIRST.match(t)
+        if first:
+            code = next(g for g in first.groups() if g)
+            out.add(_CODE3.get(code, code))
     return out
 
 

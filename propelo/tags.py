@@ -85,7 +85,8 @@ SKILLS = [
     ("Django", r"\bdjango\b"), ("FastAPI", r"\bfastapi\b"), ("Spring", r"\bspring( boot)?\b"), ("GraphQL", r"\bgraphql\b"),
 ]
 
-_INTERN = re.compile(r"\bintern(ship)?\b|\btrainee\b|\bapprentice", re.I)
+_INTERN = re.compile(r"\bintern(ship)?\b|\btrainee\b|\bapprentice|\b(tirocinio|tirocinante|stagista|praktikum|praktikant(in)?\w*|stagiaire|alternance|alternant\w*|"
+                     r"becari[oa]s?|pr(á|a)cticas|stageplaats|stageplek|afstudeerstage|ausbildung|azubi)\b|(^|[-–|(,]\s*)stage\b(?! (manager|director|hand|4|[abc]\b))", re.I)
 # Placements a student does during a degree count with internships.
 _UNDERGRAD = re.compile(r"\b(undergraduate|placement (year|students?|programmes?|programs?)|industrial placements?|year in industry|summer analysts?|co-?op)\b", re.I)
 # Early-career titles that rarely state years. A graduate scheme, a new-grad role or a rotational programme is
@@ -95,10 +96,25 @@ _GRAD = re.compile(r"\b(graduates?|grad (schemes?|programmes?|programs?|roles?)|
                    r"class of 20\d\d|20\d\d (graduates?|grads?|starts?|intakes?))\b", re.I)
 _JUNIOR = re.compile(r"\b(junior|jr\.?|entry[- ]level|associate (software )?(engineers?|developers?))(?!\w)", re.I)
 _CONTRACT = re.compile(r"\bcontract(or)?\b|\bfreelance\b|\bfixed[- ]term\b", re.I)
-_PART = re.compile(r"\bpart[- ]time\b", re.I)
+_PART = re.compile(r"\bpart[- ]time\b|\b(tempo parziale|teilzeit|temps partiel|tiempo parcial|media jornada|jornada parcial|deeltijd|parttime|werkstudent\w*|working students?)\b", re.I)
+_HOURS = re.compile(r"\b(\d{1,2})(?:\s*(?:-|–|to|bis|à|a)\s*(\d{1,2}))?\s*(?:hours?|hrs?|h|stunden|ore|heures|horas|uur|uren)\b\s*(?:\.|/|per|a|each|pro|alla|par|por)?\s*(?:week|wk|woche|settimana|settimanali|semaine|semana|w\b)", re.I)
+# What the hiring system itself says, in the spellings they use ("FULL_TIME", "Full-time", "FullTime", "Tempo indeterminato").
+_FIELD = [("Internship", r"intern|trainee|apprentice|stage\b|tirocinio|praktik|ausbildung|alternance|co.?op|placement"),
+          ("Part-time", r"part.?time|werkstudent|working.?student|teilzeit|parziale|partiel|parcial|deeltijd"),
+          ("Contract", r"contract(?!ual)|contractor|freelance|temporary|\btemp\b|fixed.?term|befristet|determinato(?<!indeterminato)|interim|\bcdd\b|seasonal|zeitarbeit"),
+          ("Full-time", r"full.?time|permanent|regular|vollzeit|tempo pieno|temps plein|\bcdi\b|indeterminato|jornada completa|voltijd|fulltime|employee")]
+
+
+def field_type(value: str) -> str:
+    """Full-time, Part-time, Internship or Contract from the hiring system's own field, or "" when it says something else."""
+    v = re.sub(r"[_-]", " ", value or "")
+    return next((name for name, rx in _FIELD if re.search(rx, v, re.I)), "")
 _VISA = re.compile(r"visa sponsorship (is )?(available|provided|offered)|we (can |will )?sponsor (your )?visa|relocation and visa", re.I)
 _NO_VISA = re.compile(r"(no|not|unable to|cannot|can't|do not) (offer |provide )?(visa )?sponsor", re.I)
-_RELOCATION = re.compile(r"relocation (support|assistance|package|bonus)", re.I)
+_RELOCATION = re.compile(r"\brelocation (?:support|assistance|package|bonus|allowance|help|benefits?|costs? (?:covered|paid)|(?:is |can be )?(?:provided|offered|available|covered|paid|supported))|"
+                         r"\b(?:help|support|assist)\w* (?:you )?(?:with |to )?(?:your )?relocat\w+|\bumzugs(?:hilfe|kosten|unterst(?:ü|ue)tzung|paket)|\b(?:supporto|contributo|pacchetto)(?: \w+){0,2} (?:trasferimento|relocation)|"
+                         r"\baide (?:à|a) la (?:mobilit(?:é|e)|relocalisation)|\bayuda (?:de|para la) reubicaci(?:ó|o)n", re.I)
+_NO_RELOCATION = re.compile(r"\b(?:no|not|without|unable to|cannot|can't|don't|does not|do not)\b[^.]{0,30}\brelocat|\brelocation[^.]{0,25}\b(?:not|isn't|unavailable)\b", re.I)
 
 
 def level(title: str, facts: dict) -> str:
@@ -118,11 +134,25 @@ def level(title: str, facts: dict) -> str:
     return "Mid"
 
 
-def job_type(title: str, text: str) -> str:
+# "full-time or part-time", "Vollzeit/Teilzeit": both are possible, so the posting isn't for part-time people only.
+_EITHER = re.compile(r"(full[- ]?time|vollzeit|tempo pieno|temps plein|tiempo completo|voltijd)\W{1,4}(or|oder|und|and|o|ou|of|y)?\W{0,3}(in )?(part[- ]?time|teilzeit|parziale|partiel|parcial|deeltijd)|"
+                     r"(part[- ]?time|teilzeit)\W{1,4}(or|oder|und|and)?\W{0,3}(full[- ]?time|vollzeit)", re.I)
+
+
+def job_type(title: str, text: str, field: str = "") -> str:
+    """The title first, then the hiring system's own field, then the posting's words. Full-time when nothing says otherwise."""
     blob = f"{title}\n{text[:3000]}"
     if _INTERN.search(title or "") or _UNDERGRAD.search(title or ""):
         return "Internship"
-    if _PART.search(blob):
+    if _PART.search(title or "") and not _EITHER.search(title or ""):
+        return "Part-time"
+    said = field_type(field)
+    if said:
+        return said
+    if _PART.search(blob) and not _EITHER.search(blob):
+        return "Part-time"
+    h = _HOURS.search(blob)
+    if h and 4 <= int(h.group(2) or h.group(1)) <= 30:
         return "Part-time"
     if _CONTRACT.search(title or "") or re.search(r"\b(employment type|job type)\W+(contract|freelance)", blob, re.I):
         return "Contract"
@@ -171,7 +201,7 @@ def perks(text: str) -> list[str]:
     out = []
     if _VISA.search(text or "") and not _NO_VISA.search(text or ""):
         out.append("Visa sponsorship")
-    if _RELOCATION.search(text or ""):
+    if _RELOCATION.search(text or "") and not _NO_RELOCATION.search(text or ""):
         out.append("Relocation")
     return out
 
@@ -185,7 +215,7 @@ def pay_tier(facts: dict) -> str:
     return "20+" if hi >= 20 else "10-20" if hi >= 10 else "under-10"
 
 
-def tag(title: str, text: str, facts: dict) -> dict:
+def tag(title: str, text: str, facts: dict, field: str = "") -> dict:
     from .signals import archetype  # signals imports this module
-    return {"level": level(title, facts), "type": job_type(title, text), "family": family(title), "categories": categories(title),
+    return {"level": level(title, facts), "type": job_type(title, text, field), "family": family(title), "categories": categories(title),
             "skills": skills(title, text), "perks": perks(text), "archetype": archetype(title, text), "payTier": pay_tier(facts)}
